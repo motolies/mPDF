@@ -1,0 +1,227 @@
+/*
+ * 주석 오버레이 스타일입니다. 주석 자체의 색은 주석 값(style)으로 SVG 속성에 넣고,
+ * 선택 테두리·조절점·편집기처럼 앱 UI 에 속한 부분만 토큰을 씁니다.
+ */
+.annot-overlay {
+  position: absolute;
+  inset: 0;
+  /* 선택 도구에서는 터치 스크롤을 뷰어에 맡깁니다. */
+  touch-action: pan-x pan-y;
+}
+
+/* 그리기 도구에서는 끌기가 스크롤이 되지 않게 합니다(휠 스크롤·확대는 그대로 뷰어 몫). */
+.annot-overlay[data-drawing] {
+  touch-action: none;
+}
+
+/*
+ * 손 도구에서는 오버레이가 포인터를 받지 않습니다. 쪽 위를 끌면 아래의 뷰어가 받아 화면을 옮기고(dragToPan),
+ * 주석은 고르지도 옮기지도 않습니다. 커서도 지정하지 않아 뷰어의 grab 커서가 보입니다.
+ * pointer-events 는 상속되므로 안쪽 요소도 함께 받지 않습니다(손 도구에서는 편집기·포커스 자리를 그리지 않음).
+ * 안쪽 요소에 pointer-events 를 auto·stroke 등으로 따로 지정하면 손 도구에서 그 요소가 다시 포인터를 받아
+ * 뷰어의 끌기를 가로채므로, 안쪽 요소에는 none 만 씁니다.
+ */
+.annot-overlay[data-tool='hand'] {
+  pointer-events: none;
+  touch-action: auto;
+}
+
+.annot-svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* 형광펜은 종이와 곱하기 혼합합니다(PDFium 외형의 /BM /Multiply 와 같음). */
+.annot-svg--multiply {
+  mix-blend-mode: multiply;
+}
+
+.annot-text {
+  white-space: pre;
+}
+
+.annot-text-hint {
+  fill: var(--color-selection);
+  stroke: none;
+}
+
+.annot-selection {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+/* 남의 주석은 위치만 알리는 옅은 점선입니다(조절점 없음). */
+.annot-selection[data-foreign] {
+  stroke: var(--color-text-muted);
+  stroke-dasharray: 2 2;
+}
+
+.annot-handle {
+  fill: #fff;
+  stroke: var(--color-accent);
+  stroke-width: 1;
+}
+
+/*
+ * 영역 선택으로 끄는 동안 글자(텍스트 상자 SVG 글자 등)가 선택되지 않게 합니다.
+ * 꺼내기 도구는 글자·영역을 직접 고르므로 화면 글자 선택이 겹치지 않게 늘 막습니다.
+ */
+.annot-overlay[data-marquee],
+.annot-overlay[data-tool='extract'] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 영역 선택 상자입니다. */
+.annot-marquee {
+  fill: var(--color-selection);
+  stroke: var(--color-accent);
+  stroke-width: 1;
+}
+
+/* 여러 선택(또는 영역 선택에 걸린 것)의 주석별 얇은 윤곽입니다. 묶음 테두리보다 옅게 그립니다. */
+.annot-selection-item {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1;
+  stroke-opacity: 0.45;
+}
+
+/* 지우개가 닿아 손을 떼면 지워질 부분입니다. */
+.annot-erasing {
+  opacity: 0.25;
+}
+
+/*
+ * 지우개 커서입니다. 크기는 CSS 픽셀로 고정이라 확대해도 화면에서 같은 크기입니다.
+ * 종이(밝음)·종이색 반전(어두움) 어느 위에서도 보이도록 테마와 무관한 검은 선 + 흰 테두리를 씁니다.
+ */
+.annot-eraser-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  border: 1.5px solid rgb(0 0 0 / 75%);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 35%);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 85%);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.annot-eraser-cursor[data-visible] {
+  visibility: visible;
+}
+
+/*
+ * 선택한 주석의 키보드 포커스 자리입니다. 포커스는 선택한 주석에만 있으므로 선택 테두리·조절점이
+ * 곧 포커스 표시입니다(포커스 고리를 겹쳐 그리지 않음).
+ */
+.annot-focus {
+  position: absolute;
+  pointer-events: none;
+  outline: none;
+}
+
+/*
+ * 텍스트 상자 편집기입니다. 줄바꿈 규칙은 text-layout.ts 의 wrapText 와 같습니다.
+ * 테두리 대신 outline 을 써서 글자 위치가 저장 결과와 어긋나지 않게 합니다.
+ */
+.annot-editor {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  border: 0;
+  outline: 1px dashed var(--color-accent);
+  background: transparent;
+  resize: none;
+  /*
+   * 편집기를 스크롤 상자로 두고 연쇄를 막습니다. 그렇지 않으면 더 움직일 수 없는 Home·End·PageDown 이
+   * 바깥 뷰어로 번져 문서 끝·처음까지 스크롤됩니다(Chromium 에서 확인). 높이는 글에 맞춰 늘리므로 스크롤바는 생기지 않습니다.
+   */
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  transform-origin: 0 0;
+  caret-color: var(--color-accent);
+}
+
+.annot-note-editor {
+  position: absolute;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-popover);
+  font: inherit;
+  font-size: var(--font-size-md);
+  resize: none;
+}
+
+.annot-note-editor:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+/*
+ * 꺼내기 선택 옆의 막대입니다. 화면 크기(CSS 픽셀)로 그려 확대해도 같은 크기이고,
+ * 종이 위에 떠 있는 판처럼 테두리·그림자를 둡니다.
+ */
+.annot-extract-bar {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.annot-extract-bar__actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.annot-extract-bar__button {
+  min-inline-size: 24px;
+  min-block-size: 26px;
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .annot-extract-bar__button:not([aria-disabled='true']):hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+/* 복사하는 동안은 단추를 흐리게 두고 누름을 무시합니다(포커스는 그대로 남음). */
+.annot-extract-bar__button[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 진행 상태 알림 자리입니다. 비어 있어도 접근성 트리에 남겨 두고(낭독), 글이 있을 때만 자리를 차지합니다. */
+.annot-extract-bar__status:not(:empty) {
+  padding: 0 var(--space-2);
+  color: var(--color-text-muted);
+}

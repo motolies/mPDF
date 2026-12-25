@@ -1,0 +1,6791 @@
+{
+  "1_apLenAfterRenderInSession": {
+    "mpdf-ci-0001": 199,
+    "mpdf-ft-0001": 175,
+    "mpdf-hl-0001": 97,
+    "mpdf-ink-0001": 118,
+    "mpdf-note-0001": 228,
+    "mpdf-so-0001": 64,
+    "mpdf-sq-0001": 67,
+    "mpdf-ul-0001": 64
+  },
+  "1_create": {
+    "circle": {
+      "apLenAfterCreate": 0,
+      "set C": true,
+      "set Contents": true,
+      "set F(Print)": true,
+      "set IC": true,
+      "set M": true,
+      "set MPDFKind": true,
+      "set NM": true,
+      "set T": true,
+      "set border": true,
+      "set rect": true
+    },
+    "freeText": {
+      "apLenAfterCreate": 0,
+      "set C(배경)": true,
+      "set Contents": true,
+      "set DA": true,
+      "set F(Print)": true,
+      "set M": true,
+      "set MPDFKind": true,
+      "set NM": true,
+      "set T": true,
+      "set border": true,
+      "set rect": true
+    },
+    "highlight": {
+      "apLenAfterCreate": 0,
+      "append quads": [
+        true
+      ],
+      "set C+CA": true,
+      "set Contents": true,
+      "set F(Print)": true,
+      "set M": true,
+      "set MPDFKind": true,
+      "set NM": true,
+      "set T": true,
+      "set rect": true
+    },
+    "ink": {
+      "add stroke1": 0,
+      "add stroke2": 1,
+      "apLenAfterCreate": 0,
+      "set C": true,
+      "set F(Print)": true,
+      "set M": true,
+      "set MPDFKind": true,
+      "set NM": true,
+      "set T": true,
+      "set border": true,
+      "set rect": true
+    },
+    "note": {
+      "apLenAfterCreate": 0,
+      "set C": true,
+      "set Contents": true,
+      "set F(Print)": true,
+      "set M": true,
+      "set MPDFKind": true,
+      "set NM": true,
+      "set T": true,
+      "set rect": true
+    },
+    "square": {
+      "apLenAfterCreate": 0,
+      "set C": true,
+      "set Contents": true,
+      "set F(Print)": true,
+      "set IC": true,
+      "set M": true,
+      "set MPDFKind": true,
+      "set NM": true,
+      "set T": true,
+      "set border": true,
+      "set rect": true
+    },
+    "strikeout": {
+      "apLenAfterCreate": 0,
+      "append quads": [
+        true
+      ],
+      "set C+CA": true,
+      "set Contents": true,
+      "set F(Print)": true,
+      "set M": true,
+      "set MPDFKind": true,
+      "set NM": true,
+      "set T": true,
+      "set rect": true
+    },
+    "underline": {
+      "apLenAfterCreate": 0,
+      "append quads": [
+        true
+      ],
+      "set C+CA": true,
+      "set Contents": true,
+      "set F(Print)": true,
+      "set M": true,
+      "set MPDFKind": true,
+      "set NM": true,
+      "set T": true,
+      "set rect": true
+    }
+  },
+  "2_inspect_rt1_norender.pdf": {
+    "bytes": 13460,
+    "file": "<scratch>/annot/out/rt1_norender.pdf",
+    "pages": [
+      {
+        "annotations": [
+          {
+            "AP": {
+              "present": false
+            },
+            "C": [
+              1,
+              0.835,
+              0
+            ],
+            "CA": 0.502,
+            "Contents": "형광펜 메모",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "highlight",
+            "NM": "mpdf-hl-0001",
+            "QuadPointsLen": 8,
+            "Rect": [
+              60.656,
+              678.896,
+              258.816,
+              693.056
+            ],
+            "Subtype": "/Highlight",
+            "T": "mPDF",
+            "keys": [
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "QuadPoints",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "17 0 R"
+          },
+          {
+            "AP": {
+              "present": false
+            },
+            "C": [
+              0.863,
+              0,
+              0
+            ],
+            "CA": 1,
+            "Contents": "밑줄 메모",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "underline",
+            "NM": "mpdf-ul-0001",
+            "QuadPointsLen": 8,
+            "Rect": [
+              61.328,
+              638.896,
+              258.816,
+              653.056
+            ],
+            "Subtype": "/Underline",
+            "T": "mPDF",
+            "keys": [
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "QuadPoints",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "18 0 R"
+          },
+          {
+            "AP": {
+              "present": false
+            },
+            "C": [
+              0,
+              0,
+              0.863
+            ],
+            "CA": 1,
+            "Contents": "취소선 메모",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "strikeout",
+            "NM": "mpdf-so-0001",
+            "QuadPointsLen": 8,
+            "Rect": [
+              60.464,
+              598.896,
+              268.448,
+              613.056
+            ],
+            "Subtype": "/StrikeOut",
+            "T": "mPDF",
+            "keys": [
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "QuadPoints",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "19 0 R"
+          },
+          {
+            "AP": {
+              "present": false
+            },
+            "Border": [
+              0,
+              0,
+              1
+            ],
+            "C": [
+              1,
+              1,
+              0.8
+            ],
+            "CA": 1,
+            "Contents": "FreeText ABC 123",
+            "DA": "/Helv 14 Tf 0 0 1 rg",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "freeText",
+            "NM": "mpdf-ft-0001",
+            "Rect": [
+              60,
+              440,
+              300,
+              480
+            ],
+            "Subtype": "/FreeText",
+            "T": "mPDF",
+            "keys": [
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "DA",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "20 0 R"
+          },
+          {
+            "AP": {
+              "present": false
+            },
+            "Border": [
+              0,
+              0,
+              3
+            ],
+            "C": [
+              0.902,
+              0,
+              0
+            ],
+            "CA": 0.8,
+            "Contents": "도형 메모",
+            "F": 4,
+            "IC": [
+              1,
+              1,
+              0.667
+            ],
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "square",
+            "NM": "mpdf-sq-0001",
+            "Rect": [
+              330,
+              420,
+              450,
+              490
+            ],
+            "Subtype": "/Square",
+            "T": "mPDF",
+            "keys": [
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "IC",
+              "M",
+              "MPDFKind",
+              "NM",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "21 0 R"
+          },
+          {
+            "AP": {
+              "present": false
+            },
+            "Border": [
+              0,
+              0,
+              2
+            ],
+            "C": [
+              0,
+              0.588,
+              0
+            ],
+            "CA": 1,
+            "Contents": "도형 메모",
+            "F": 4,
+            "IC": [
+              0.784,
+              0.902,
+              1
+            ],
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "circle",
+            "NM": "mpdf-ci-0001",
+            "Rect": [
+              470,
+              420,
+              560,
+              490
+            ],
+            "Subtype": "/Circle",
+            "T": "mPDF",
+            "keys": [
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "IC",
+              "M",
+              "MPDFKind",
+              "NM",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "22 0 R"
+          },
+          {
+            "AP": {
+              "present": false
+            },
+            "Border": [
+              0,
+              0,
+              2
+            ],
+            "C": [
+              1,
+              0.471,
+              0
+            ],
+            "CA": 1,
+            "F": 4,
+            "InkListLen": 2,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "ink",
+            "NM": "mpdf-ink-0001",
+            "Rect": [
+              55,
+              305,
+              225,
+              385
+            ],
+            "Subtype": "/Ink",
+            "T": "mPDF",
+            "keys": [
+              "Border",
+              "C",
+              "CA",
+              "F",
+              "InkList",
+              "M",
+              "MPDFKind",
+              "NM",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "23 0 R"
+          },
+          {
+            "AP": {
+              "present": false
+            },
+            "C": [
+              1,
+              0.863,
+              0
+            ],
+            "CA": 1,
+            "Contents": "메모: 한글 UTF-16 왕복 확인 😀 ✓",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "note",
+            "NM": "mpdf-note-0001",
+            "Rect": [
+              520,
+              340,
+              544,
+              364
+            ],
+            "Subtype": "/Text",
+            "T": "mPDF",
+            "keys": [
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "24 0 R"
+          }
+        ],
+        "page": 0
+      },
+      {
+        "annotations": [],
+        "page": 1
+      }
+    ]
+  },
+  "2_inspect_rt1_rendered.pdf": {
+    "bytes": 16866,
+    "file": "<scratch>/annot/out/rt1_rendered.pdf",
+    "pages": [
+      {
+        "annotations": [
+          {
+            "AP": {
+              "BBox": [
+                60.656,
+                678.896,
+                258.816,
+                693.056
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs 1 .8352941 0 rg\n60.656 693.056 m 258.816 693.056 l 258.816 678.896 l 60.656 678.896 l h f\n",
+              "contentLen": 97,
+              "fonts": [],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState"
+              ]
+            },
+            "C": [
+              1,
+              0.835,
+              0
+            ],
+            "CA": 0.502,
+            "Contents": "형광펜 메모",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "highlight",
+            "NM": "mpdf-hl-0001",
+            "QuadPointsLen": 8,
+            "Rect": [
+              60.656,
+              678.896,
+              258.816,
+              693.056
+            ],
+            "Subtype": "/Highlight",
+            "T": "mPDF",
+            "keys": [
+              "AP",
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "QuadPoints",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "17 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                61.328,
+                638.896,
+                258.816,
+                653.056
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs .8627451 0 0 RG\n1 w 61.328 639.896 m 258.816 639.896 l S\n",
+              "contentLen": 64,
+              "fonts": [],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState"
+              ]
+            },
+            "C": [
+              0.863,
+              0,
+              0
+            ],
+            "CA": 1,
+            "Contents": "밑줄 메모",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "underline",
+            "NM": "mpdf-ul-0001",
+            "QuadPointsLen": 8,
+            "Rect": [
+              61.328,
+              638.896,
+              258.816,
+              653.056
+            ],
+            "Subtype": "/Underline",
+            "T": "mPDF",
+            "keys": [
+              "AP",
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "QuadPoints",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "18 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                60.464,
+                598.896,
+                268.448,
+                613.056
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs 0 0 .8627451 RG\n1 w 60.464 605.976 m 268.448 605.976 l S\n",
+              "contentLen": 64,
+              "fonts": [],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState"
+              ]
+            },
+            "C": [
+              0,
+              0,
+              0.863
+            ],
+            "CA": 1,
+            "Contents": "취소선 메모",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "strikeout",
+            "NM": "mpdf-so-0001",
+            "QuadPointsLen": 8,
+            "Rect": [
+              60.464,
+              598.896,
+              268.448,
+              613.056
+            ],
+            "Subtype": "/StrikeOut",
+            "T": "mPDF",
+            "keys": [
+              "AP",
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "QuadPoints",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "19 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                60,
+                440,
+                300,
+                480
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs q\n1 1 .8 rg\n60.5 440.5 239 39 re f\nQ\nq\n0 0 1 rg\n60 440 240 40 re\n61 441 238 38 re f*\nQ\n/Tx BMC\nq\nBT\n0 0 1 rg\n61 455.14197 Td\n/Helv 14 Tf\n(FreeText ABC 12",
+              "contentLen": 175,
+              "fonts": [
+                {
+                  "BaseFont": "/Helvetica",
+                  "Encoding": "/WinAnsiEncoding",
+                  "Subtype": "/Type1",
+                  "embedded": false,
+                  "res": "Helv"
+                }
+              ],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState",
+                "Font"
+              ]
+            },
+            "Border": [
+              0,
+              0,
+              1
+            ],
+            "C": [
+              1,
+              1,
+              0.8
+            ],
+            "CA": 1,
+            "Contents": "FreeText ABC 123",
+            "DA": "/Helv 14 Tf 0 0 1 rg",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "freeText",
+            "NM": "mpdf-ft-0001",
+            "Rect": [
+              60,
+              440,
+              300,
+              480
+            ],
+            "Subtype": "/FreeText",
+            "T": "mPDF",
+            "keys": [
+              "AP",
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "DA",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "20 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                330,
+                420,
+                450,
+                490
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs 1 1 .6666667 rg\n.9019608 0 0 RG\n3 w 331.5 421.5 117 67 re b\n",
+              "contentLen": 67,
+              "fonts": [],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState"
+              ]
+            },
+            "Border": [
+              0,
+              0,
+              3
+            ],
+            "C": [
+              0.902,
+              0,
+              0
+            ],
+            "CA": 0.8,
+            "Contents": "도형 메모",
+            "F": 4,
+            "IC": [
+              1,
+              1,
+              0.667
+            ],
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "square",
+            "NM": "mpdf-sq-0001",
+            "Rect": [
+              330,
+              420,
+              450,
+              490
+            ],
+            "Subtype": "/Square",
+            "T": "mPDF",
+            "keys": [
+              "AP",
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "IC",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "21 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                470,
+                420,
+                560,
+                490
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs .78431374 .9019608 1 rg\n0 .5882353 0 RG\n2 w 515 489 m\n539.301 489 559 473.778 559 455 c\n559 436.222 539.301 421 515 421 c\n490.699 421 471 436.222 471 455",
+              "contentLen": 199,
+              "fonts": [],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState"
+              ]
+            },
+            "Border": [
+              0,
+              0,
+              2
+            ],
+            "C": [
+              0,
+              0.588,
+              0
+            ],
+            "CA": 1,
+            "Contents": "도형 메모",
+            "F": 4,
+            "IC": [
+              0.784,
+              0.902,
+              1
+            ],
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "circle",
+            "NM": "mpdf-ci-0001",
+            "Rect": [
+              470,
+              420,
+              560,
+              490
+            ],
+            "Subtype": "/Circle",
+            "T": "mPDF",
+            "keys": [
+              "AP",
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "IC",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "22 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                54,
+                304,
+                226,
+                386
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs 1 .47058824 0 RG\n2 w 60 330 m 60 330 l 100 380 l 140 330 l 180 380 l 220 330 l S\n60 310 m 60 310 l 220 310 l S\n",
+              "contentLen": 118,
+              "fonts": [],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState"
+              ]
+            },
+            "Border": [
+              0,
+              0,
+              2
+            ],
+            "C": [
+              1,
+              0.471,
+              0
+            ],
+            "CA": 1,
+            "F": 4,
+            "InkListLen": 2,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "ink",
+            "NM": "mpdf-ink-0001",
+            "Rect": [
+              54,
+              304,
+              226,
+              386
+            ],
+            "Subtype": "/Ink",
+            "T": "mPDF",
+            "keys": [
+              "AP",
+              "Border",
+              "C",
+              "CA",
+              "F",
+              "InkList",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "23 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                520,
+                340,
+                540,
+                360
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs 1 1 0 rg\n0 0 0 RG\n1 w\n520.5 344.5 m\n520.5 359.5 l\n539.5 359.5 l\n539.5 344.5 l\n528.5 344.5 l\n526.5 340.5 l\n524.5 344.5 l\n520.5 344.5 l\n522.5 355.75 m\n537.",
+              "contentLen": 228,
+              "fonts": [],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState"
+              ]
+            },
+            "C": [
+              1,
+              0.863,
+              0
+            ],
+            "CA": 1,
+            "Contents": "메모: 한글 UTF-16 왕복 확인 😀 ✓",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "note",
+            "NM": "mpdf-note-0001",
+            "Rect": [
+              520,
+              340,
+              540,
+              360
+            ],
+            "Subtype": "/Text",
+            "T": "mPDF",
+            "keys": [
+              "AP",
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "24 0 R"
+          }
+        ],
+        "page": 0
+      },
+      {
+        "annotations": [],
+        "page": 1
+      }
+    ]
+  },
+  "2_pdfkit_rt1_norender.pdf": {
+    "file": "<scratch>/annot/out/rt1_norender.pdf",
+    "pages": [
+      {
+        "annotations": [
+          {
+            "/NM": "mpdf-hl-0001",
+            "borderWidth": null,
+            "bounds": [
+              60.66,
+              678.9,
+              198.16,
+              14.16
+            ],
+            "color": [
+              1,
+              0.835,
+              0,
+              1
+            ],
+            "contents": "형광펜 메모",
+            "interiorColor": null,
+            "keys": [
+              "/C",
+              "/Contents",
+              "/F",
+              "/M",
+              "/NM",
+              "/QuadPoints",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 4,
+            "type": "Highlight",
+            "userName": "mPDF"
+          },
+          {
+            "/NM": "mpdf-ul-0001",
+            "borderWidth": null,
+            "bounds": [
+              61.33,
+              638.9,
+              197.49,
+              14.16
+            ],
+            "color": [
+              0.863,
+              0,
+              0,
+              1
+            ],
+            "contents": "밑줄 메모",
+            "interiorColor": null,
+            "keys": [
+              "/C",
+              "/Contents",
+              "/F",
+              "/M",
+              "/NM",
+              "/QuadPoints",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 4,
+            "type": "Underline",
+            "userName": "mPDF"
+          },
+          {
+            "/NM": "mpdf-so-0001",
+            "borderWidth": null,
+            "bounds": [
+              60.46,
+              598.9,
+              207.98,
+              14.16
+            ],
+            "color": [
+              0,
+              0,
+              0.863,
+              1
+            ],
+            "contents": "취소선 메모",
+            "interiorColor": null,
+            "keys": [
+              "/C",
+              "/Contents",
+              "/F",
+              "/M",
+              "/NM",
+              "/QuadPoints",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 4,
+            "type": "StrikeOut",
+            "userName": "mPDF"
+          },
+          {
+            "/DA": "/Helvetica 14 Tf 0 0 1 rg",
+            "/NM": "mpdf-ft-0001",
+            "borderWidth": 1,
+            "bounds": [
+              60,
+              440,
+              240,
+              40
+            ],
+            "color": [
+              1,
+              1,
+              0.8,
+              1
+            ],
+            "contents": "FreeText ABC 123",
+            "fontColor": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "fontName": "Helvetica",
+            "fontSize": 14,
+            "interiorColor": null,
+            "keys": [
+              "/Border",
+              "/C",
+              "/Contents",
+              "/DA",
+              "/F",
+              "/M",
+              "/NM",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 0,
+            "type": "FreeText",
+            "userName": "mPDF"
+          },
+          {
+            "/NM": "mpdf-sq-0001",
+            "borderWidth": 3,
+            "bounds": [
+              330,
+              420,
+              120,
+              70
+            ],
+            "color": [
+              0.902,
+              0,
+              0,
+              1
+            ],
+            "contents": "도형 메모",
+            "interiorColor": [
+              1,
+              1,
+              0.667,
+              1
+            ],
+            "keys": [
+              "/Border",
+              "/C",
+              "/Contents",
+              "/F",
+              "/IC",
+              "/M",
+              "/NM",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 0,
+            "type": "Square",
+            "userName": "mPDF"
+          },
+          {
+            "/NM": "mpdf-ci-0001",
+            "borderWidth": 2,
+            "bounds": [
+              470,
+              420,
+              90,
+              70
+            ],
+            "color": [
+              0,
+              0.588,
+              0,
+              1
+            ],
+            "contents": "도형 메모",
+            "interiorColor": [
+              0.784,
+              0.902,
+              1,
+              1
+            ],
+            "keys": [
+              "/Border",
+              "/C",
+              "/Contents",
+              "/F",
+              "/IC",
+              "/M",
+              "/NM",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 0,
+            "type": "Circle",
+            "userName": "mPDF"
+          },
+          {
+            "/NM": "mpdf-ink-0001",
+            "borderWidth": 2,
+            "bounds": [
+              55,
+              305,
+              170,
+              80
+            ],
+            "color": [
+              1,
+              0.471,
+              0,
+              1
+            ],
+            "contents": null,
+            "inkPaths": 2,
+            "interiorColor": null,
+            "keys": [
+              "/Border",
+              "/C",
+              "/F",
+              "/InkList",
+              "/M",
+              "/NM",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 0,
+            "type": "Ink",
+            "userName": "mPDF"
+          },
+          {
+            "/NM": "mpdf-note-0001",
+            "borderWidth": null,
+            "bounds": [
+              520,
+              340,
+              24,
+              24
+            ],
+            "color": [
+              1,
+              0.863,
+              0,
+              1
+            ],
+            "contents": "메모: 한글 UTF-16 왕복 확인 😀 ✓",
+            "interiorColor": null,
+            "keys": [
+              "/C",
+              "/Contents",
+              "/F",
+              "/M",
+              "/NM",
+              "/Name",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 0,
+            "type": "Text",
+            "userName": "mPDF"
+          }
+        ],
+        "page": 0
+      },
+      {
+        "annotations": [],
+        "page": 1
+      }
+    ]
+  },
+  "2_pdfkit_rt1_rendered.pdf": {
+    "file": "<scratch>/annot/out/rt1_rendered.pdf",
+    "pages": [
+      {
+        "annotations": [
+          {
+            "/NM": "mpdf-hl-0001",
+            "borderWidth": null,
+            "bounds": [
+              60.66,
+              678.9,
+              198.16,
+              14.16
+            ],
+            "color": [
+              1,
+              0.835,
+              0,
+              1
+            ],
+            "contents": "형광펜 메모",
+            "interiorColor": null,
+            "keys": [
+              "/C",
+              "/Contents",
+              "/F",
+              "/M",
+              "/NM",
+              "/QuadPoints",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 4,
+            "type": "Highlight",
+            "userName": "mPDF"
+          },
+          {
+            "/NM": "mpdf-ul-0001",
+            "borderWidth": null,
+            "bounds": [
+              61.33,
+              638.9,
+              197.49,
+              14.16
+            ],
+            "color": [
+              0.863,
+              0,
+              0,
+              1
+            ],
+            "contents": "밑줄 메모",
+            "interiorColor": null,
+            "keys": [
+              "/C",
+              "/Contents",
+              "/F",
+              "/M",
+              "/NM",
+              "/QuadPoints",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 4,
+            "type": "Underline",
+            "userName": "mPDF"
+          },
+          {
+            "/NM": "mpdf-so-0001",
+            "borderWidth": null,
+            "bounds": [
+              60.46,
+              598.9,
+              207.98,
+              14.16
+            ],
+            "color": [
+              0,
+              0,
+              0.863,
+              1
+            ],
+            "contents": "취소선 메모",
+            "interiorColor": null,
+            "keys": [
+              "/C",
+              "/Contents",
+              "/F",
+              "/M",
+              "/NM",
+              "/QuadPoints",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 4,
+            "type": "StrikeOut",
+            "userName": "mPDF"
+          },
+          {
+            "/DA": "/Helvetica 14 Tf 0 0 1 rg",
+            "/NM": "mpdf-ft-0001",
+            "borderWidth": 1,
+            "bounds": [
+              60,
+              440,
+              240,
+              40
+            ],
+            "color": [
+              1,
+              1,
+              0.8,
+              1
+            ],
+            "contents": "FreeText ABC 123",
+            "fontColor": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "fontName": "Helvetica",
+            "fontSize": 14,
+            "interiorColor": null,
+            "keys": [
+              "/Border",
+              "/C",
+              "/Contents",
+              "/DA",
+              "/F",
+              "/M",
+              "/NM",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 0,
+            "type": "FreeText",
+            "userName": "mPDF"
+          },
+          {
+            "/NM": "mpdf-sq-0001",
+            "borderWidth": 3,
+            "bounds": [
+              330,
+              420,
+              120,
+              70
+            ],
+            "color": [
+              0.902,
+              0,
+              0,
+              1
+            ],
+            "contents": "도형 메모",
+            "interiorColor": [
+              1,
+              1,
+              0.667,
+              1
+            ],
+            "keys": [
+              "/Border",
+              "/C",
+              "/Contents",
+              "/F",
+              "/IC",
+              "/M",
+              "/NM",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 0,
+            "type": "Square",
+            "userName": "mPDF"
+          },
+          {
+            "/NM": "mpdf-ci-0001",
+            "borderWidth": 2,
+            "bounds": [
+              470,
+              420,
+              90,
+              70
+            ],
+            "color": [
+              0,
+              0.588,
+              0,
+              1
+            ],
+            "contents": "도형 메모",
+            "interiorColor": [
+              0.784,
+              0.902,
+              1,
+              1
+            ],
+            "keys": [
+              "/Border",
+              "/C",
+              "/Contents",
+              "/F",
+              "/IC",
+              "/M",
+              "/NM",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 0,
+            "type": "Circle",
+            "userName": "mPDF"
+          },
+          {
+            "/NM": "mpdf-ink-0001",
+            "borderWidth": 2,
+            "bounds": [
+              54,
+              304,
+              172,
+              82
+            ],
+            "color": [
+              1,
+              0.471,
+              0,
+              1
+            ],
+            "contents": null,
+            "inkPaths": 2,
+            "interiorColor": null,
+            "keys": [
+              "/Border",
+              "/C",
+              "/F",
+              "/InkList",
+              "/M",
+              "/NM",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 0,
+            "type": "Ink",
+            "userName": "mPDF"
+          },
+          {
+            "/NM": "mpdf-note-0001",
+            "borderWidth": null,
+            "bounds": [
+              520,
+              336,
+              24,
+              24
+            ],
+            "color": [
+              1,
+              0.863,
+              0,
+              1
+            ],
+            "contents": "메모: 한글 UTF-16 왕복 확인 😀 ✓",
+            "interiorColor": null,
+            "keys": [
+              "/C",
+              "/Contents",
+              "/F",
+              "/M",
+              "/NM",
+              "/Name",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 0,
+            "type": "Text",
+            "userName": "mPDF"
+          }
+        ],
+        "page": 0
+      },
+      {
+        "annotations": [],
+        "page": 1
+      }
+    ]
+  },
+  "2_reopen_rt1_norender.pdf": {
+    "highLevelList": [
+      {
+        "attachment_points": 1,
+        "bounds": [
+          60.65599822998047,
+          678.89599609375,
+          258.81597900390625,
+          693.0560302734375
+        ],
+        "contents": "형광펜 메모",
+        "creation_date": null,
+        "creator(T)": "mPDF",
+        "modification_date": "D:20261224100000+09'00'",
+        "name(NM)": "mpdf-hl-0001",
+        "objects": 0,
+        "type": "Highlight"
+      },
+      {
+        "attachment_points": 1,
+        "bounds": [
+          61.327999114990234,
+          638.89599609375,
+          258.81597900390625,
+          653.0560302734375
+        ],
+        "contents": "밑줄 메모",
+        "creation_date": null,
+        "creator(T)": "mPDF",
+        "modification_date": "D:20261224100000+09'00'",
+        "name(NM)": "mpdf-ul-0001",
+        "objects": 0,
+        "type": "Underline"
+      },
+      {
+        "attachment_points": 1,
+        "bounds": [
+          60.4640007019043,
+          598.89599609375,
+          268.447998046875,
+          613.0560302734375
+        ],
+        "contents": "취소선 메모",
+        "creation_date": null,
+        "creator(T)": "mPDF",
+        "modification_date": "D:20261224100000+09'00'",
+        "name(NM)": "mpdf-so-0001",
+        "objects": 0,
+        "type": "Strikeout"
+      },
+      {
+        "attachment_points": 0,
+        "bounds": [
+          60.0,
+          440.0,
+          300.0,
+          480.0
+        ],
+        "contents": "FreeText ABC 123",
+        "creation_date": null,
+        "creator(T)": "mPDF",
+        "modification_date": "D:20261224100000+09'00'",
+        "name(NM)": "mpdf-ft-0001",
+        "objects": 0,
+        "type": "FreeText"
+      },
+      {
+        "attachment_points": 0,
+        "bounds": [
+          330.0,
+          420.0,
+          450.0,
+          490.0
+        ],
+        "contents": "도형 메모",
+        "creation_date": null,
+        "creator(T)": "mPDF",
+        "modification_date": "D:20261224100000+09'00'",
+        "name(NM)": "mpdf-sq-0001",
+        "objects": 0,
+        "type": "Square"
+      },
+      {
+        "attachment_points": 0,
+        "bounds": [
+          470.0,
+          420.0,
+          560.0,
+          490.0
+        ],
+        "contents": "도형 메모",
+        "creation_date": null,
+        "creator(T)": "mPDF",
+        "modification_date": "D:20261224100000+09'00'",
+        "name(NM)": "mpdf-ci-0001",
+        "objects": 0,
+        "type": "Circle"
+      },
+      {
+        "attachment_points": 0,
+        "bounds": [
+          55.0,
+          305.0,
+          225.0,
+          385.0
+        ],
+        "contents": null,
+        "creation_date": null,
+        "creator(T)": "mPDF",
+        "modification_date": "D:20261224100000+09'00'",
+        "name(NM)": "mpdf-ink-0001",
+        "objects": 0,
+        "type": "Ink"
+      },
+      {
+        "attachment_points": 0,
+        "bounds": [
+          520.0,
+          340.0,
+          544.0,
+          364.0
+        ],
+        "contents": "메모: 한글 UTF-16 왕복 확인 😀 ✓",
+        "creation_date": null,
+        "creator(T)": "mPDF",
+        "modification_date": "D:20261224100000+09'00'",
+        "name(NM)": "mpdf-note-0001",
+        "objects": 0,
+        "type": "Text"
+      }
+    ],
+    "rawList": [
+      {
+        "CA": 0.501960813999176,
+        "C_getColor": [
+          255,
+          213,
+          0,
+          128
+        ],
+        "Contents": "형광펜 메모",
+        "DA": null,
+        "IC_getColor": [
+          255,
+          255,
+          0,
+          128
+        ],
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "highlight",
+        "NM": "mpdf-hl-0001",
+        "T": "mPDF",
+        "apHead": "",
+        "apLen": 0,
+        "border": null,
+        "index": 0,
+        "ink": [],
+        "line": null,
+        "objectCount": 0,
+        "quads": [
+          [
+            60.65599822998047,
+            693.0560302734375,
+            258.81597900390625,
+            693.0560302734375,
+            60.65599822998047,
+            678.89599609375,
+            258.81597900390625,
+            678.89599609375
+          ]
+        ],
+        "rect": [
+          60.65599822998047,
+          678.89599609375,
+          258.81597900390625,
+          693.0560302734375
+        ],
+        "subtype": "Highlight"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": [
+          220,
+          0,
+          0,
+          255
+        ],
+        "Contents": "밑줄 메모",
+        "DA": null,
+        "IC_getColor": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "underline",
+        "NM": "mpdf-ul-0001",
+        "T": "mPDF",
+        "apHead": "",
+        "apLen": 0,
+        "border": null,
+        "index": 1,
+        "ink": [],
+        "line": null,
+        "objectCount": 0,
+        "quads": [
+          [
+            61.327999114990234,
+            653.0560302734375,
+            258.81597900390625,
+            653.0560302734375,
+            61.327999114990234,
+            638.89599609375,
+            258.81597900390625,
+            638.89599609375
+          ]
+        ],
+        "rect": [
+          61.327999114990234,
+          638.89599609375,
+          258.81597900390625,
+          653.0560302734375
+        ],
+        "subtype": "Underline"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": [
+          0,
+          0,
+          220,
+          255
+        ],
+        "Contents": "취소선 메모",
+        "DA": null,
+        "IC_getColor": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "strikeout",
+        "NM": "mpdf-so-0001",
+        "T": "mPDF",
+        "apHead": "",
+        "apLen": 0,
+        "border": null,
+        "index": 2,
+        "ink": [],
+        "line": null,
+        "objectCount": 0,
+        "quads": [
+          [
+            60.4640007019043,
+            613.0560302734375,
+            268.447998046875,
+            613.0560302734375,
+            60.4640007019043,
+            598.89599609375,
+            268.447998046875,
+            598.89599609375
+          ]
+        ],
+        "rect": [
+          60.4640007019043,
+          598.89599609375,
+          268.447998046875,
+          613.0560302734375
+        ],
+        "subtype": "StrikeOut"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": [
+          255,
+          255,
+          204,
+          255
+        ],
+        "Contents": "FreeText ABC 123",
+        "DA": "/Helv 14 Tf 0 0 1 rg",
+        "IC_getColor": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "freeText",
+        "NM": "mpdf-ft-0001",
+        "T": "mPDF",
+        "apHead": "",
+        "apLen": 0,
+        "border": 1.0,
+        "index": 3,
+        "ink": [],
+        "line": null,
+        "objectCount": 0,
+        "quads": [],
+        "rect": [
+          60.0,
+          440.0,
+          300.0,
+          480.0
+        ],
+        "subtype": "FreeText"
+      },
+      {
+        "CA": 0.800000011920929,
+        "C_getColor": [
+          230,
+          0,
+          0,
+          204
+        ],
+        "Contents": "도형 메모",
+        "DA": null,
+        "IC_getColor": [
+          255,
+          255,
+          170,
+          204
+        ],
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "square",
+        "NM": "mpdf-sq-0001",
+        "T": "mPDF",
+        "apHead": "",
+        "apLen": 0,
+        "border": 3.0,
+        "index": 4,
+        "ink": [],
+        "line": null,
+        "objectCount": 0,
+        "quads": [],
+        "rect": [
+          330.0,
+          420.0,
+          450.0,
+          490.0
+        ],
+        "subtype": "Square"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": [
+          0,
+          150,
+          0,
+          255
+        ],
+        "Contents": "도형 메모",
+        "DA": null,
+        "IC_getColor": [
+          200,
+          230,
+          255,
+          255
+        ],
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "circle",
+        "NM": "mpdf-ci-0001",
+        "T": "mPDF",
+        "apHead": "",
+        "apLen": 0,
+        "border": 2.0,
+        "index": 5,
+        "ink": [],
+        "line": null,
+        "objectCount": 0,
+        "quads": [],
+        "rect": [
+          470.0,
+          420.0,
+          560.0,
+          490.0
+        ],
+        "subtype": "Circle"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": [
+          255,
+          120,
+          0,
+          255
+        ],
+        "Contents": null,
+        "DA": null,
+        "IC_getColor": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "ink",
+        "NM": "mpdf-ink-0001",
+        "T": "mPDF",
+        "apHead": "",
+        "apLen": 0,
+        "border": 2.0,
+        "index": 6,
+        "ink": [
+          [
+            [
+              60.0,
+              330.0
+            ],
+            [
+              100.0,
+              380.0
+            ],
+            [
+              140.0,
+              330.0
+            ],
+            [
+              180.0,
+              380.0
+            ],
+            [
+              220.0,
+              330.0
+            ]
+          ],
+          [
+            [
+              60.0,
+              310.0
+            ],
+            [
+              220.0,
+              310.0
+            ]
+          ]
+        ],
+        "line": null,
+        "objectCount": 0,
+        "quads": [],
+        "rect": [
+          55.0,
+          305.0,
+          225.0,
+          385.0
+        ],
+        "subtype": "Ink"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": [
+          255,
+          220,
+          0,
+          255
+        ],
+        "Contents": "메모: 한글 UTF-16 왕복 확인 😀 ✓",
+        "DA": null,
+        "IC_getColor": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "note",
+        "NM": "mpdf-note-0001",
+        "T": "mPDF",
+        "apHead": "",
+        "apLen": 0,
+        "border": null,
+        "index": 7,
+        "ink": [],
+        "line": null,
+        "objectCount": 0,
+        "quads": [],
+        "rect": [
+          520.0,
+          340.0,
+          544.0,
+          364.0
+        ],
+        "subtype": "Text"
+      }
+    ],
+    "verify": {
+      "mpdf-ci-0001": {
+        "CA": {
+          "actual": 1.0,
+          "expected": 1.0,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": [
+            0,
+            150,
+            0,
+            255
+          ],
+          "expected": [
+            0,
+            150,
+            0,
+            255
+          ],
+          "ok": true
+        },
+        "IC_getColor": {
+          "actual": [
+            200,
+            230,
+            255,
+            255
+          ],
+          "expected": [
+            200,
+            230,
+            255,
+            255
+          ],
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224100000+09'00'",
+          "expected": "D:20261224100000+09'00'",
+          "ok": true
+        },
+        "MPDFKind": {
+          "actual": "circle",
+          "expected": "circle",
+          "ok": true
+        },
+        "NM": {
+          "actual": "mpdf-ci-0001",
+          "expected": "mpdf-ci-0001",
+          "ok": true
+        },
+        "apLen": 0,
+        "border": {
+          "actual": 2.0,
+          "expected": 2.0,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            470.0,
+            420.0,
+            560.0,
+            490.0
+          ],
+          "expected": [
+            470.0,
+            420.0,
+            560.0,
+            490.0
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-ft-0001": {
+        "Contents": {
+          "actual": "FreeText ABC 123",
+          "expected": "FreeText ABC 123",
+          "ok": true
+        },
+        "DA": {
+          "actual": "/Helv 14 Tf 0 0 1 rg",
+          "expected": "/Helv 14 Tf 0 0 1 rg",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224100000+09'00'",
+          "expected": "D:20261224100000+09'00'",
+          "ok": true
+        },
+        "MPDFKind": {
+          "actual": "freeText",
+          "expected": "freeText",
+          "ok": true
+        },
+        "NM": {
+          "actual": "mpdf-ft-0001",
+          "expected": "mpdf-ft-0001",
+          "ok": true
+        },
+        "apLen": 0,
+        "border": {
+          "actual": 1.0,
+          "expected": 1.0,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            60.0,
+            440.0,
+            300.0,
+            480.0
+          ],
+          "expected": [
+            60.0,
+            440.0,
+            300.0,
+            480.0
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-hl-0001": {
+        "CA": {
+          "actual": 0.501960813999176,
+          "expected": 0.501960813999176,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": [
+            255,
+            213,
+            0,
+            128
+          ],
+          "expected": [
+            255,
+            213,
+            0,
+            128
+          ],
+          "ok": true
+        },
+        "Contents": {
+          "actual": "형광펜 메모",
+          "expected": "형광펜 메모",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224100000+09'00'",
+          "expected": "D:20261224100000+09'00'",
+          "ok": true
+        },
+        "MPDFKind": {
+          "actual": "highlight",
+          "expected": "highlight",
+          "ok": true
+        },
+        "NM": {
+          "actual": "mpdf-hl-0001",
+          "expected": "mpdf-hl-0001",
+          "ok": true
+        },
+        "apLen": 0,
+        "quadCount": {
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            60.65599822998047,
+            678.89599609375,
+            258.81597900390625,
+            693.0560302734375
+          ],
+          "expected": [
+            60.65599822998047,
+            678.89599609375,
+            258.81597900390625,
+            693.0560302734375
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-ink-0001": {
+        "C_getColor": {
+          "actual": [
+            255,
+            120,
+            0,
+            255
+          ],
+          "expected": [
+            255,
+            120,
+            0,
+            255
+          ],
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224100000+09'00'",
+          "expected": "D:20261224100000+09'00'",
+          "ok": true
+        },
+        "MPDFKind": {
+          "actual": "ink",
+          "expected": "ink",
+          "ok": true
+        },
+        "NM": {
+          "actual": "mpdf-ink-0001",
+          "expected": "mpdf-ink-0001",
+          "ok": true
+        },
+        "apLen": 0,
+        "border": {
+          "actual": 2.0,
+          "expected": 2.0,
+          "ok": true
+        },
+        "inkCount": {
+          "actual": 2,
+          "expected": 2,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            55.0,
+            305.0,
+            225.0,
+            385.0
+          ],
+          "expected": [
+            55.0,
+            305.0,
+            225.0,
+            385.0
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-note-0001": {
+        "C_getColor": {
+          "actual": [
+            255,
+            220,
+            0,
+            255
+          ],
+          "expected": [
+            255,
+            220,
+            0,
+            255
+          ],
+          "ok": true
+        },
+        "Contents": {
+          "actual": "메모: 한글 UTF-16 왕복 확인 😀 ✓",
+          "expected": "메모: 한글 UTF-16 왕복 확인 😀 ✓",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224100000+09'00'",
+          "expected": "D:20261224100000+09'00'",
+          "ok": true
+        },
+        "MPDFKind": {
+          "actual": "note",
+          "expected": "note",
+          "ok": true
+        },
+        "NM": {
+          "actual": "mpdf-note-0001",
+          "expected": "mpdf-note-0001",
+          "ok": true
+        },
+        "apLen": 0,
+        "rect": {
+          "actual": [
+            520.0,
+            340.0,
+            544.0,
+            364.0
+          ],
+          "expected": [
+            520.0,
+            340.0,
+            544.0,
+            364.0
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-so-0001": {
+        "CA": {
+          "actual": 1.0,
+          "expected": 1.0,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": [
+            0,
+            0,
+            220,
+            255
+          ],
+          "expected": [
+            0,
+            0,
+            220,
+            255
+          ],
+          "ok": true
+        },
+        "Contents": {
+          "actual": "취소선 메모",
+          "expected": "취소선 메모",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224100000+09'00'",
+          "expected": "D:20261224100000+09'00'",
+          "ok": true
+        },
+        "MPDFKind": {
+          "actual": "strikeout",
+          "expected": "strikeout",
+          "ok": true
+        },
+        "NM": {
+          "actual": "mpdf-so-0001",
+          "expected": "mpdf-so-0001",
+          "ok": true
+        },
+        "apLen": 0,
+        "quadCount": {
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            60.4640007019043,
+            598.89599609375,
+            268.447998046875,
+            613.0560302734375
+          ],
+          "expected": [
+            60.4640007019043,
+            598.89599609375,
+            268.447998046875,
+            613.0560302734375
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-sq-0001": {
+        "CA": {
+          "actual": 0.800000011920929,
+          "expected": 0.800000011920929,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": [
+            230,
+            0,
+            0,
+            204
+          ],
+          "expected": [
+            230,
+            0,
+            0,
+            204
+          ],
+          "ok": true
+        },
+        "IC_getColor": {
+          "actual": [
+            255,
+            255,
+            170,
+            204
+          ],
+          "expected": [
+            255,
+            255,
+            170,
+            204
+          ],
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224100000+09'00'",
+          "expected": "D:20261224100000+09'00'",
+          "ok": true
+        },
+        "MPDFKind": {
+          "actual": "square",
+          "expected": "square",
+          "ok": true
+        },
+        "NM": {
+          "actual": "mpdf-sq-0001",
+          "expected": "mpdf-sq-0001",
+          "ok": true
+        },
+        "apLen": 0,
+        "border": {
+          "actual": 3.0,
+          "expected": 3.0,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            330.0,
+            420.0,
+            450.0,
+            490.0
+          ],
+          "expected": [
+            330.0,
+            420.0,
+            450.0,
+            490.0
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-ul-0001": {
+        "CA": {
+          "actual": 1.0,
+          "expected": 1.0,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": [
+            220,
+            0,
+            0,
+            255
+          ],
+          "expected": [
+            220,
+            0,
+            0,
+            255
+          ],
+          "ok": true
+        },
+        "Contents": {
+          "actual": "밑줄 메모",
+          "expected": "밑줄 메모",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224100000+09'00'",
+          "expected": "D:20261224100000+09'00'",
+          "ok": true
+        },
+        "MPDFKind": {
+          "actual": "underline",
+          "expected": "underline",
+          "ok": true
+        },
+        "NM": {
+          "actual": "mpdf-ul-0001",
+          "expected": "mpdf-ul-0001",
+          "ok": true
+        },
+        "apLen": 0,
+        "quadCount": {
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            61.327999114990234,
+            638.89599609375,
+            258.81597900390625,
+            653.0560302734375
+          ],
+          "expected": [
+            61.327999114990234,
+            638.89599609375,
+            258.81597900390625,
+            653.0560302734375
+          ],
+          "ok": true
+        }
+      }
+    }
+  },
+  "2_reopen_rt1_rendered.pdf": {
+    "highLevelList": [
+      {
+        "attachment_points": 1,
+        "bounds": [
+          60.65599822998047,
+          678.89599609375,
+          258.81597900390625,
+          693.0560302734375
+        ],
+        "contents": "형광펜 메모",
+        "creation_date": null,
+        "creator(T)": "mPDF",
+        "modification_date": "D:20261224100000+09'00'",
+        "name(NM)": "mpdf-hl-0001",
+        "objects": 1,
+        "type": "Highlight"
+      },
+      {
+        "attachment_points": 1,
+        "bounds": [
+          61.327999114990234,
+          638.89599609375,
+          258.81597900390625,
+          653.0560302734375
+        ],
+        "contents": "밑줄 메모",
+        "creation_date": null,
+        "creator(T)": "mPDF",
+        "modification_date": "D:20261224100000+09'00'",
+        "name(NM)": "mpdf-ul-0001",
+        "objects": 1,
+        "type": "Underline"
+      },
+      {
+        "attachment_points": 1,
+        "bounds": [
+          60.4640007019043,
+          598.89599609375,
+          268.447998046875,
+          613.0560302734375
+        ],
+        "contents": "취소선 메모",
+        "creation_date": null,
+        "creator(T)": "mPDF",
+        "modification_date": "D:20261224100000+09'00'",
+        "name(NM)": "mpdf-so-0001",
+        "objects": 1,
+        "type": "Strikeout"
+      },
+      {
+        "attachment_points": 0,
+        "bounds": [
+          60.0,
+          440.0,
+          300.0,
+          480.0
+        ],
+        "contents": "FreeText ABC 123",
+        "creation_date": null,
+        "creator(T)": "mPDF",
+        "modification_date": "D:20261224100000+09'00'",
+        "name(NM)": "mpdf-ft-0001",
+        "objects": 3,
+        "type": "FreeText"
+      },
+      {
+        "attachment_points": 0,
+        "bounds": [
+          330.0,
+          420.0,
+          450.0,
+          490.0
+        ],
+        "contents": "도형 메모",
+        "creation_date": null,
+        "creator(T)": "mPDF",
+        "modification_date": "D:20261224100000+09'00'",
+        "name(NM)": "mpdf-sq-0001",
+        "objects": 1,
+        "type": "Square"
+      },
+      {
+        "attachment_points": 0,
+        "bounds": [
+          470.0,
+          420.0,
+          560.0,
+          490.0
+        ],
+        "contents": "도형 메모",
+        "creation_date": null,
+        "creator(T)": "mPDF",
+        "modification_date": "D:20261224100000+09'00'",
+        "name(NM)": "mpdf-ci-0001",
+        "objects": 1,
+        "type": "Circle"
+      },
+      {
+        "attachment_points": 0,
+        "bounds": [
+          54.0,
+          304.0,
+          226.0,
+          386.0
+        ],
+        "contents": null,
+        "creation_date": null,
+        "creator(T)": "mPDF",
+        "modification_date": "D:20261224100000+09'00'",
+        "name(NM)": "mpdf-ink-0001",
+        "objects": 2,
+        "type": "Ink"
+      },
+      {
+        "attachment_points": 0,
+        "bounds": [
+          520.0,
+          340.0,
+          540.0,
+          360.0
+        ],
+        "contents": "메모: 한글 UTF-16 왕복 확인 😀 ✓",
+        "creation_date": null,
+        "creator(T)": "mPDF",
+        "modification_date": "D:20261224100000+09'00'",
+        "name(NM)": "mpdf-note-0001",
+        "objects": 1,
+        "type": "Text"
+      }
+    ],
+    "rawList": [
+      {
+        "CA": 0.501960813999176,
+        "C_getColor": null,
+        "Contents": "형광펜 메모",
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "highlight",
+        "NM": "mpdf-hl-0001",
+        "T": "mPDF",
+        "apHead": "/GS gs 1 .8352941 0 rg\n60.656 693.056 m 258.816 693.056 l 258.816 678.896 l 60.6",
+        "apLen": 97,
+        "border": null,
+        "index": 0,
+        "ink": [],
+        "line": null,
+        "objectCount": 1,
+        "quads": [
+          [
+            60.65599822998047,
+            693.0560302734375,
+            258.81597900390625,
+            693.0560302734375,
+            60.65599822998047,
+            678.89599609375,
+            258.81597900390625,
+            678.89599609375
+          ]
+        ],
+        "rect": [
+          60.65599822998047,
+          678.89599609375,
+          258.81597900390625,
+          693.0560302734375
+        ],
+        "subtype": "Highlight"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": "밑줄 메모",
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "underline",
+        "NM": "mpdf-ul-0001",
+        "T": "mPDF",
+        "apHead": "/GS gs .8627451 0 0 RG\n1 w 61.328 639.896 m 258.816 639.896 l S\n",
+        "apLen": 64,
+        "border": null,
+        "index": 1,
+        "ink": [],
+        "line": null,
+        "objectCount": 1,
+        "quads": [
+          [
+            61.327999114990234,
+            653.0560302734375,
+            258.81597900390625,
+            653.0560302734375,
+            61.327999114990234,
+            638.89599609375,
+            258.81597900390625,
+            638.89599609375
+          ]
+        ],
+        "rect": [
+          61.327999114990234,
+          638.89599609375,
+          258.81597900390625,
+          653.0560302734375
+        ],
+        "subtype": "Underline"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": "취소선 메모",
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "strikeout",
+        "NM": "mpdf-so-0001",
+        "T": "mPDF",
+        "apHead": "/GS gs 0 0 .8627451 RG\n1 w 60.464 605.976 m 268.448 605.976 l S\n",
+        "apLen": 64,
+        "border": null,
+        "index": 2,
+        "ink": [],
+        "line": null,
+        "objectCount": 1,
+        "quads": [
+          [
+            60.4640007019043,
+            613.0560302734375,
+            268.447998046875,
+            613.0560302734375,
+            60.4640007019043,
+            598.89599609375,
+            268.447998046875,
+            598.89599609375
+          ]
+        ],
+        "rect": [
+          60.4640007019043,
+          598.89599609375,
+          268.447998046875,
+          613.0560302734375
+        ],
+        "subtype": "StrikeOut"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": "FreeText ABC 123",
+        "DA": "/Helv 14 Tf 0 0 1 rg",
+        "IC_getColor": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "freeText",
+        "NM": "mpdf-ft-0001",
+        "T": "mPDF",
+        "apHead": "/GS gs q\n1 1 .8 rg\n60.5 440.5 239 39 re f\nQ\nq\n0 0 1 rg\n60 440 240 40 re\n61 441 2",
+        "apLen": 175,
+        "border": 1.0,
+        "index": 3,
+        "ink": [],
+        "line": null,
+        "objectCount": 3,
+        "quads": [],
+        "rect": [
+          60.0,
+          440.0,
+          300.0,
+          480.0
+        ],
+        "subtype": "FreeText"
+      },
+      {
+        "CA": 0.800000011920929,
+        "C_getColor": null,
+        "Contents": "도형 메모",
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "square",
+        "NM": "mpdf-sq-0001",
+        "T": "mPDF",
+        "apHead": "/GS gs 1 1 .6666667 rg\n.9019608 0 0 RG\n3 w 331.5 421.5 117 67 re b\n",
+        "apLen": 67,
+        "border": 3.0,
+        "index": 4,
+        "ink": [],
+        "line": null,
+        "objectCount": 1,
+        "quads": [],
+        "rect": [
+          330.0,
+          420.0,
+          450.0,
+          490.0
+        ],
+        "subtype": "Square"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": "도형 메모",
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "circle",
+        "NM": "mpdf-ci-0001",
+        "T": "mPDF",
+        "apHead": "/GS gs .78431374 .9019608 1 rg\n0 .5882353 0 RG\n2 w 515 489 m\n539.301 489 559 473",
+        "apLen": 199,
+        "border": 2.0,
+        "index": 5,
+        "ink": [],
+        "line": null,
+        "objectCount": 1,
+        "quads": [],
+        "rect": [
+          470.0,
+          420.0,
+          560.0,
+          490.0
+        ],
+        "subtype": "Circle"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": null,
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "ink",
+        "NM": "mpdf-ink-0001",
+        "T": "mPDF",
+        "apHead": "/GS gs 1 .47058824 0 RG\n2 w 60 330 m 60 330 l 100 380 l 140 330 l 180 380 l 220 ",
+        "apLen": 118,
+        "border": 2.0,
+        "index": 6,
+        "ink": [
+          [
+            [
+              60.0,
+              330.0
+            ],
+            [
+              100.0,
+              380.0
+            ],
+            [
+              140.0,
+              330.0
+            ],
+            [
+              180.0,
+              380.0
+            ],
+            [
+              220.0,
+              330.0
+            ]
+          ],
+          [
+            [
+              60.0,
+              310.0
+            ],
+            [
+              220.0,
+              310.0
+            ]
+          ]
+        ],
+        "line": null,
+        "objectCount": 2,
+        "quads": [],
+        "rect": [
+          54.0,
+          304.0,
+          226.0,
+          386.0
+        ],
+        "subtype": "Ink"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": "메모: 한글 UTF-16 왕복 확인 😀 ✓",
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "note",
+        "NM": "mpdf-note-0001",
+        "T": "mPDF",
+        "apHead": "/GS gs 1 1 0 rg\n0 0 0 RG\n1 w\n520.5 344.5 m\n520.5 359.5 l\n539.5 359.5 l\n539.5 344",
+        "apLen": 228,
+        "border": null,
+        "index": 7,
+        "ink": [],
+        "line": null,
+        "objectCount": 1,
+        "quads": [],
+        "rect": [
+          520.0,
+          340.0,
+          540.0,
+          360.0
+        ],
+        "subtype": "Text"
+      }
+    ],
+    "verify": {
+      "mpdf-ci-0001": {
+        "CA": {
+          "actual": 1.0,
+          "expected": 1.0,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": null,
+          "expected": [
+            0,
+            150,
+            0,
+            255
+          ],
+          "ok": false
+        },
+        "IC_getColor": {
+          "actual": null,
+          "expected": [
+            200,
+            230,
+            255,
+            255
+          ],
+          "ok": false
+        },
+        "M": {
+          "actual": "D:20261224100000+09'00'",
+          "expected": "D:20261224100000+09'00'",
+          "ok": true
+        },
+        "MPDFKind": {
+          "actual": "circle",
+          "expected": "circle",
+          "ok": true
+        },
+        "NM": {
+          "actual": "mpdf-ci-0001",
+          "expected": "mpdf-ci-0001",
+          "ok": true
+        },
+        "apLen": 199,
+        "border": {
+          "actual": 2.0,
+          "expected": 2.0,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            470.0,
+            420.0,
+            560.0,
+            490.0
+          ],
+          "expected": [
+            470.0,
+            420.0,
+            560.0,
+            490.0
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-ft-0001": {
+        "Contents": {
+          "actual": "FreeText ABC 123",
+          "expected": "FreeText ABC 123",
+          "ok": true
+        },
+        "DA": {
+          "actual": "/Helv 14 Tf 0 0 1 rg",
+          "expected": "/Helv 14 Tf 0 0 1 rg",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224100000+09'00'",
+          "expected": "D:20261224100000+09'00'",
+          "ok": true
+        },
+        "MPDFKind": {
+          "actual": "freeText",
+          "expected": "freeText",
+          "ok": true
+        },
+        "NM": {
+          "actual": "mpdf-ft-0001",
+          "expected": "mpdf-ft-0001",
+          "ok": true
+        },
+        "apLen": 175,
+        "border": {
+          "actual": 1.0,
+          "expected": 1.0,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            60.0,
+            440.0,
+            300.0,
+            480.0
+          ],
+          "expected": [
+            60.0,
+            440.0,
+            300.0,
+            480.0
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-hl-0001": {
+        "CA": {
+          "actual": 0.501960813999176,
+          "expected": 0.501960813999176,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": null,
+          "expected": [
+            255,
+            213,
+            0,
+            128
+          ],
+          "ok": false
+        },
+        "Contents": {
+          "actual": "형광펜 메모",
+          "expected": "형광펜 메모",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224100000+09'00'",
+          "expected": "D:20261224100000+09'00'",
+          "ok": true
+        },
+        "MPDFKind": {
+          "actual": "highlight",
+          "expected": "highlight",
+          "ok": true
+        },
+        "NM": {
+          "actual": "mpdf-hl-0001",
+          "expected": "mpdf-hl-0001",
+          "ok": true
+        },
+        "apLen": 97,
+        "quadCount": {
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            60.65599822998047,
+            678.89599609375,
+            258.81597900390625,
+            693.0560302734375
+          ],
+          "expected": [
+            60.65599822998047,
+            678.89599609375,
+            258.81597900390625,
+            693.0560302734375
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-ink-0001": {
+        "C_getColor": {
+          "actual": null,
+          "expected": [
+            255,
+            120,
+            0,
+            255
+          ],
+          "ok": false
+        },
+        "M": {
+          "actual": "D:20261224100000+09'00'",
+          "expected": "D:20261224100000+09'00'",
+          "ok": true
+        },
+        "MPDFKind": {
+          "actual": "ink",
+          "expected": "ink",
+          "ok": true
+        },
+        "NM": {
+          "actual": "mpdf-ink-0001",
+          "expected": "mpdf-ink-0001",
+          "ok": true
+        },
+        "apLen": 118,
+        "border": {
+          "actual": 2.0,
+          "expected": 2.0,
+          "ok": true
+        },
+        "inkCount": {
+          "actual": 2,
+          "expected": 2,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            54.0,
+            304.0,
+            226.0,
+            386.0
+          ],
+          "expected": [
+            55.0,
+            305.0,
+            225.0,
+            385.0
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-note-0001": {
+        "C_getColor": {
+          "actual": null,
+          "expected": [
+            255,
+            220,
+            0,
+            255
+          ],
+          "ok": false
+        },
+        "Contents": {
+          "actual": "메모: 한글 UTF-16 왕복 확인 😀 ✓",
+          "expected": "메모: 한글 UTF-16 왕복 확인 😀 ✓",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224100000+09'00'",
+          "expected": "D:20261224100000+09'00'",
+          "ok": true
+        },
+        "MPDFKind": {
+          "actual": "note",
+          "expected": "note",
+          "ok": true
+        },
+        "NM": {
+          "actual": "mpdf-note-0001",
+          "expected": "mpdf-note-0001",
+          "ok": true
+        },
+        "apLen": 228,
+        "rect": {
+          "actual": [
+            520.0,
+            340.0,
+            540.0,
+            360.0
+          ],
+          "expected": [
+            520.0,
+            340.0,
+            544.0,
+            364.0
+          ],
+          "ok": false
+        }
+      },
+      "mpdf-so-0001": {
+        "CA": {
+          "actual": 1.0,
+          "expected": 1.0,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": null,
+          "expected": [
+            0,
+            0,
+            220,
+            255
+          ],
+          "ok": false
+        },
+        "Contents": {
+          "actual": "취소선 메모",
+          "expected": "취소선 메모",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224100000+09'00'",
+          "expected": "D:20261224100000+09'00'",
+          "ok": true
+        },
+        "MPDFKind": {
+          "actual": "strikeout",
+          "expected": "strikeout",
+          "ok": true
+        },
+        "NM": {
+          "actual": "mpdf-so-0001",
+          "expected": "mpdf-so-0001",
+          "ok": true
+        },
+        "apLen": 64,
+        "quadCount": {
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            60.4640007019043,
+            598.89599609375,
+            268.447998046875,
+            613.0560302734375
+          ],
+          "expected": [
+            60.4640007019043,
+            598.89599609375,
+            268.447998046875,
+            613.0560302734375
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-sq-0001": {
+        "CA": {
+          "actual": 0.800000011920929,
+          "expected": 0.800000011920929,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": null,
+          "expected": [
+            230,
+            0,
+            0,
+            204
+          ],
+          "ok": false
+        },
+        "IC_getColor": {
+          "actual": null,
+          "expected": [
+            255,
+            255,
+            170,
+            204
+          ],
+          "ok": false
+        },
+        "M": {
+          "actual": "D:20261224100000+09'00'",
+          "expected": "D:20261224100000+09'00'",
+          "ok": true
+        },
+        "MPDFKind": {
+          "actual": "square",
+          "expected": "square",
+          "ok": true
+        },
+        "NM": {
+          "actual": "mpdf-sq-0001",
+          "expected": "mpdf-sq-0001",
+          "ok": true
+        },
+        "apLen": 67,
+        "border": {
+          "actual": 3.0,
+          "expected": 3.0,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            330.0,
+            420.0,
+            450.0,
+            490.0
+          ],
+          "expected": [
+            330.0,
+            420.0,
+            450.0,
+            490.0
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-ul-0001": {
+        "CA": {
+          "actual": 1.0,
+          "expected": 1.0,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": null,
+          "expected": [
+            220,
+            0,
+            0,
+            255
+          ],
+          "ok": false
+        },
+        "Contents": {
+          "actual": "밑줄 메모",
+          "expected": "밑줄 메모",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224100000+09'00'",
+          "expected": "D:20261224100000+09'00'",
+          "ok": true
+        },
+        "MPDFKind": {
+          "actual": "underline",
+          "expected": "underline",
+          "ok": true
+        },
+        "NM": {
+          "actual": "mpdf-ul-0001",
+          "expected": "mpdf-ul-0001",
+          "ok": true
+        },
+        "apLen": 64,
+        "quadCount": {
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            61.327999114990234,
+            638.89599609375,
+            258.81597900390625,
+            653.0560302734375
+          ],
+          "expected": [
+            61.327999114990234,
+            638.89599609375,
+            258.81597900390625,
+            653.0560302734375
+          ],
+          "ok": true
+        }
+      }
+    }
+  },
+  "3_apLenAfterRenderInSession": {
+    "mpdf-ci-0001": 219,
+    "mpdf-ft-0001": 202,
+    "mpdf-hl-0001": 102,
+    "mpdf-ink-0001": 68,
+    "mpdf-note-0001": 228,
+    "mpdf-so-0001": 69,
+    "mpdf-sq-0001": 72,
+    "mpdf-ul-0001": 63
+  },
+  "3_modify": {
+    "circle": {
+      "apLenAfterSetBorder": 0,
+      "set M": true,
+      "set border (AP 자동 제거)": true,
+      "set rect": true,
+      "setColor after border": true,
+      "setColor with AP": false,
+      "setIC": true
+    },
+    "freeText": {
+      "set Contents": true,
+      "set DA(글꼴 크기 20, 빨강)": true,
+      "set M": true,
+      "set border": true,
+      "set rect(이동·확대)": true
+    },
+    "highlight": {
+      "clear AP": true,
+      "set Contents": true,
+      "set M": true,
+      "set quad[0]": true,
+      "set rect": true,
+      "setColor after clear": true,
+      "setColor with AP": false
+    },
+    "ink": {
+      "add new stroke": 0,
+      "clear AP": true,
+      "remove InkList": true,
+      "set M": true,
+      "set border": true,
+      "set rect": true,
+      "setColor": true
+    },
+    "note": {
+      "clear AP": true,
+      "set Contents": true,
+      "set M": true,
+      "set rect(이동)": true,
+      "setColor": true
+    },
+    "square": {
+      "apLenAfterSetBorder": 0,
+      "set M": true,
+      "set border (AP 자동 제거)": true,
+      "set rect": true,
+      "setColor after border": true,
+      "setColor with AP": false,
+      "setIC": true
+    },
+    "strikeout": {
+      "clear AP": true,
+      "set Contents": true,
+      "set M": true,
+      "setColor after clear": true,
+      "setColor with AP": false
+    },
+    "underline": {
+      "clear AP": true,
+      "set Contents": true,
+      "set M": true,
+      "setColor after clear": true,
+      "setColor with AP": false
+    }
+  },
+  "4_inspect_rt2_norender.pdf": {
+    "bytes": 13886,
+    "file": "<scratch>/annot/out/rt2_norender.pdf",
+    "pages": [
+      {
+        "annotations": [
+          {
+            "AP": {
+              "present": false
+            },
+            "C": [
+              0.471,
+              1,
+              0.471
+            ],
+            "CA": 0.627,
+            "Contents": "수정됨",
+            "F": 4,
+            "M": "D:20261224113000+09'00'",
+            "MPDFKind": "highlight",
+            "NM": "mpdf-hl-0001",
+            "QuadPointsLen": 8,
+            "Rect": [
+              60.448,
+              718.32,
+              197.52,
+              732.416
+            ],
+            "Subtype": "/Highlight",
+            "T": "mPDF",
+            "keys": [
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "QuadPoints",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "17 0 R"
+          },
+          {
+            "AP": {
+              "present": false
+            },
+            "C": [
+              0,
+              0.627,
+              0
+            ],
+            "CA": 1,
+            "Contents": "수정됨",
+            "F": 4,
+            "M": "D:20261224113000+09'00'",
+            "MPDFKind": "underline",
+            "NM": "mpdf-ul-0001",
+            "QuadPointsLen": 8,
+            "Rect": [
+              61.328,
+              638.896,
+              258.816,
+              653.056
+            ],
+            "Subtype": "/Underline",
+            "T": "mPDF",
+            "keys": [
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "QuadPoints",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "18 0 R"
+          },
+          {
+            "AP": {
+              "present": false
+            },
+            "C": [
+              0.627,
+              0,
+              0.627
+            ],
+            "CA": 1,
+            "Contents": "수정됨",
+            "F": 4,
+            "M": "D:20261224113000+09'00'",
+            "MPDFKind": "strikeout",
+            "NM": "mpdf-so-0001",
+            "QuadPointsLen": 8,
+            "Rect": [
+              60.464,
+              598.896,
+              268.448,
+              613.056
+            ],
+            "Subtype": "/StrikeOut",
+            "T": "mPDF",
+            "keys": [
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "QuadPoints",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "19 0 R"
+          },
+          {
+            "AP": {
+              "present": false
+            },
+            "Border": [
+              0,
+              0,
+              2.5
+            ],
+            "C": [
+              1,
+              1,
+              0.8
+            ],
+            "CA": 1,
+            "Contents": "FreeText 수정 XYZ 789",
+            "DA": "/Helv 20 Tf 1 0 0 rg",
+            "F": 4,
+            "M": "D:20261224113000+09'00'",
+            "MPDFKind": "freeText",
+            "NM": "mpdf-ft-0001",
+            "Rect": [
+              80,
+              400,
+              360,
+              460
+            ],
+            "Subtype": "/FreeText",
+            "T": "mPDF",
+            "keys": [
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "DA",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "20 0 R"
+          },
+          {
+            "AP": {
+              "present": false
+            },
+            "Border": [
+              0,
+              0,
+              6
+            ],
+            "C": [
+              0,
+              0,
+              0.902
+            ],
+            "CA": 0.502,
+            "Contents": "도형 메모",
+            "F": 4,
+            "IC": [
+              1,
+              0.784,
+              0.784
+            ],
+            "M": "D:20261224113000+09'00'",
+            "MPDFKind": "square",
+            "NM": "mpdf-sq-0001",
+            "Rect": [
+              300,
+              380,
+              460,
+              470
+            ],
+            "Subtype": "/Square",
+            "T": "mPDF",
+            "keys": [
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "IC",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "21 0 R"
+          },
+          {
+            "AP": {
+              "present": false
+            },
+            "Border": [
+              0,
+              0,
+              1
+            ],
+            "C": [
+              0.471,
+              0,
+              0.471
+            ],
+            "CA": 1,
+            "Contents": "도형 메모",
+            "F": 4,
+            "IC": [
+              1,
+              1,
+              1
+            ],
+            "M": "D:20261224113000+09'00'",
+            "MPDFKind": "circle",
+            "NM": "mpdf-ci-0001",
+            "Rect": [
+              480,
+              380,
+              570,
+              500
+            ],
+            "Subtype": "/Circle",
+            "T": "mPDF",
+            "keys": [
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "IC",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "22 0 R"
+          },
+          {
+            "AP": {
+              "present": false
+            },
+            "Border": [
+              0,
+              0,
+              4
+            ],
+            "C": [
+              0,
+              0.471,
+              1
+            ],
+            "CA": 1,
+            "F": 4,
+            "InkListLen": 1,
+            "M": "D:20261224113000+09'00'",
+            "MPDFKind": "ink",
+            "NM": "mpdf-ink-0001",
+            "Rect": [
+              65,
+              245,
+              235,
+              305
+            ],
+            "Subtype": "/Ink",
+            "T": "mPDF",
+            "keys": [
+              "Border",
+              "C",
+              "CA",
+              "F",
+              "InkList",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "23 0 R"
+          },
+          {
+            "AP": {
+              "present": false
+            },
+            "C": [
+              0,
+              0.784,
+              1
+            ],
+            "CA": 1,
+            "Contents": "메모 수정: 두 번째 줄\n줄바꿈 포함",
+            "F": 4,
+            "M": "D:20261224113000+09'00'",
+            "MPDFKind": "note",
+            "NM": "mpdf-note-0001",
+            "Rect": [
+              500,
+              300,
+              524,
+              324
+            ],
+            "Subtype": "/Text",
+            "T": "mPDF",
+            "keys": [
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "24 0 R"
+          }
+        ],
+        "page": 0
+      },
+      {
+        "annotations": [],
+        "page": 1
+      }
+    ]
+  },
+  "4_inspect_rt2_rendered.pdf": {
+    "bytes": 16855,
+    "file": "<scratch>/annot/out/rt2_rendered.pdf",
+    "pages": [
+      {
+        "annotations": [
+          {
+            "AP": {
+              "BBox": [
+                60.448,
+                718.32,
+                197.52,
+                732.416
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs .47058824 1 .47058824 rg\n60.448 732.416 m 197.52 732.416 l 197.52 718.32 l 60.448 718.32 l h f\n",
+              "contentLen": 102,
+              "fonts": [],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState"
+              ]
+            },
+            "C": [
+              0.471,
+              1,
+              0.471
+            ],
+            "CA": 0.627,
+            "Contents": "수정됨",
+            "F": 4,
+            "M": "D:20261224113000+09'00'",
+            "MPDFKind": "highlight",
+            "NM": "mpdf-hl-0001",
+            "QuadPointsLen": 8,
+            "Rect": [
+              60.448,
+              718.32,
+              197.52,
+              732.416
+            ],
+            "Subtype": "/Highlight",
+            "T": "mPDF",
+            "keys": [
+              "AP",
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "QuadPoints",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "17 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                61.328,
+                638.896,
+                258.816,
+                653.056
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs 0 .627451 0 RG\n1 w 61.328 639.896 m 258.816 639.896 l S\n",
+              "contentLen": 63,
+              "fonts": [],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState"
+              ]
+            },
+            "C": [
+              0,
+              0.627,
+              0
+            ],
+            "CA": 1,
+            "Contents": "수정됨",
+            "F": 4,
+            "M": "D:20261224113000+09'00'",
+            "MPDFKind": "underline",
+            "NM": "mpdf-ul-0001",
+            "QuadPointsLen": 8,
+            "Rect": [
+              61.328,
+              638.896,
+              258.816,
+              653.056
+            ],
+            "Subtype": "/Underline",
+            "T": "mPDF",
+            "keys": [
+              "AP",
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "QuadPoints",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "18 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                60.464,
+                598.896,
+                268.448,
+                613.056
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs .627451 0 .627451 RG\n1 w 60.464 605.976 m 268.448 605.976 l S\n",
+              "contentLen": 69,
+              "fonts": [],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState"
+              ]
+            },
+            "C": [
+              0.627,
+              0,
+              0.627
+            ],
+            "CA": 1,
+            "Contents": "수정됨",
+            "F": 4,
+            "M": "D:20261224113000+09'00'",
+            "MPDFKind": "strikeout",
+            "NM": "mpdf-so-0001",
+            "QuadPointsLen": 8,
+            "Rect": [
+              60.464,
+              598.896,
+              268.448,
+              613.056
+            ],
+            "Subtype": "/StrikeOut",
+            "T": "mPDF",
+            "keys": [
+              "AP",
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "QuadPoints",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "19 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                80,
+                400,
+                360,
+                460
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs q\n1 1 .8 rg\n80.5 400.5 279 59 re f\nQ\nq\n1 0 0 rg\n80 400 280 60 re\n81 401 278 58 re f*\nQ\n/Tx BMC\nq\nBT\n1 0 0 rg\n81 423.06 Td\n/Helv 20 Tf\n(FreeText ) Tj\n85.5",
+              "contentLen": 202,
+              "fonts": [
+                {
+                  "BaseFont": "/Helvetica",
+                  "Encoding": "/WinAnsiEncoding",
+                  "Subtype": "/Type1",
+                  "embedded": false,
+                  "res": "Helv"
+                }
+              ],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState",
+                "Font"
+              ]
+            },
+            "Border": [
+              0,
+              0,
+              2.5
+            ],
+            "C": [
+              1,
+              1,
+              0.8
+            ],
+            "CA": 1,
+            "Contents": "FreeText 수정 XYZ 789",
+            "DA": "/Helv 20 Tf 1 0 0 rg",
+            "F": 4,
+            "M": "D:20261224113000+09'00'",
+            "MPDFKind": "freeText",
+            "NM": "mpdf-ft-0001",
+            "Rect": [
+              80,
+              400,
+              360,
+              460
+            ],
+            "Subtype": "/FreeText",
+            "T": "mPDF",
+            "keys": [
+              "AP",
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "DA",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "20 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                300,
+                380,
+                460,
+                470
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs 1 .78431374 .78431374 rg\n0 0 .9019608 RG\n6 w 303 383 154 84 re b\n",
+              "contentLen": 72,
+              "fonts": [],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState"
+              ]
+            },
+            "Border": [
+              0,
+              0,
+              6
+            ],
+            "C": [
+              0,
+              0,
+              0.902
+            ],
+            "CA": 0.502,
+            "Contents": "도형 메모",
+            "F": 4,
+            "IC": [
+              1,
+              0.784,
+              0.784
+            ],
+            "M": "D:20261224113000+09'00'",
+            "MPDFKind": "square",
+            "NM": "mpdf-sq-0001",
+            "Rect": [
+              300,
+              380,
+              460,
+              470
+            ],
+            "Subtype": "/Square",
+            "T": "mPDF",
+            "keys": [
+              "AP",
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "IC",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "21 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                480,
+                380,
+                570,
+                500
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs 1 1 1 rg\n.47058824 0 .47058824 RG\n1 w 525 499.5 m\n549.577 499.5 569.5 472.862 569.5 440 c\n569.5 407.138 549.577 380.5 525 380.5 c\n500.423 380.5 480.5 407",
+              "contentLen": 219,
+              "fonts": [],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState"
+              ]
+            },
+            "Border": [
+              0,
+              0,
+              1
+            ],
+            "C": [
+              0.471,
+              0,
+              0.471
+            ],
+            "CA": 1,
+            "Contents": "도형 메모",
+            "F": 4,
+            "IC": [
+              1,
+              1,
+              1
+            ],
+            "M": "D:20261224113000+09'00'",
+            "MPDFKind": "circle",
+            "NM": "mpdf-ci-0001",
+            "Rect": [
+              480,
+              380,
+              570,
+              500
+            ],
+            "Subtype": "/Circle",
+            "T": "mPDF",
+            "keys": [
+              "AP",
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "IC",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "22 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                63,
+                243,
+                237,
+                307
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs 0 .47058824 1 RG\n4 w 70 250 m 70 250 l 150 300 l 230 250 l S\n",
+              "contentLen": 68,
+              "fonts": [],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState"
+              ]
+            },
+            "Border": [
+              0,
+              0,
+              4
+            ],
+            "C": [
+              0,
+              0.471,
+              1
+            ],
+            "CA": 1,
+            "F": 4,
+            "InkListLen": 1,
+            "M": "D:20261224113000+09'00'",
+            "MPDFKind": "ink",
+            "NM": "mpdf-ink-0001",
+            "Rect": [
+              63,
+              243,
+              237,
+              307
+            ],
+            "Subtype": "/Ink",
+            "T": "mPDF",
+            "keys": [
+              "AP",
+              "Border",
+              "C",
+              "CA",
+              "F",
+              "InkList",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "23 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                500,
+                300,
+                520,
+                320
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs 1 1 0 rg\n0 0 0 RG\n1 w\n500.5 304.5 m\n500.5 319.5 l\n519.5 319.5 l\n519.5 304.5 l\n508.5 304.5 l\n506.5 300.5 l\n504.5 304.5 l\n500.5 304.5 l\n502.5 315.75 m\n517.",
+              "contentLen": 228,
+              "fonts": [],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState"
+              ]
+            },
+            "C": [
+              0,
+              0.784,
+              1
+            ],
+            "CA": 1,
+            "Contents": "메모 수정: 두 번째 줄\n줄바꿈 포함",
+            "F": 4,
+            "M": "D:20261224113000+09'00'",
+            "MPDFKind": "note",
+            "NM": "mpdf-note-0001",
+            "Rect": [
+              500,
+              300,
+              520,
+              320
+            ],
+            "Subtype": "/Text",
+            "T": "mPDF",
+            "keys": [
+              "AP",
+              "C",
+              "CA",
+              "Contents",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "T",
+              "Type"
+            ],
+            "obj": "24 0 R"
+          }
+        ],
+        "page": 0
+      },
+      {
+        "annotations": [],
+        "page": 1
+      }
+    ]
+  },
+  "4_pdfkit_rt2_rendered.pdf": {
+    "file": "<scratch>/annot/out/rt2_rendered.pdf",
+    "pages": [
+      {
+        "annotations": [
+          {
+            "/NM": "mpdf-hl-0001",
+            "borderWidth": null,
+            "bounds": [
+              60.45,
+              718.32,
+              137.07,
+              14.1
+            ],
+            "color": [
+              0.471,
+              1,
+              0.471,
+              1
+            ],
+            "contents": "수정됨",
+            "interiorColor": null,
+            "keys": [
+              "/C",
+              "/Contents",
+              "/F",
+              "/M",
+              "/NM",
+              "/QuadPoints",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T02:30:00Z",
+            "quadPointCount": 4,
+            "type": "Highlight",
+            "userName": "mPDF"
+          },
+          {
+            "/NM": "mpdf-ul-0001",
+            "borderWidth": null,
+            "bounds": [
+              61.33,
+              638.9,
+              197.49,
+              14.16
+            ],
+            "color": [
+              0,
+              0.627,
+              0,
+              1
+            ],
+            "contents": "수정됨",
+            "interiorColor": null,
+            "keys": [
+              "/C",
+              "/Contents",
+              "/F",
+              "/M",
+              "/NM",
+              "/QuadPoints",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T02:30:00Z",
+            "quadPointCount": 4,
+            "type": "Underline",
+            "userName": "mPDF"
+          },
+          {
+            "/NM": "mpdf-so-0001",
+            "borderWidth": null,
+            "bounds": [
+              60.46,
+              598.9,
+              207.98,
+              14.16
+            ],
+            "color": [
+              0.627,
+              0,
+              0.627,
+              1
+            ],
+            "contents": "수정됨",
+            "interiorColor": null,
+            "keys": [
+              "/C",
+              "/Contents",
+              "/F",
+              "/M",
+              "/NM",
+              "/QuadPoints",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T02:30:00Z",
+            "quadPointCount": 4,
+            "type": "StrikeOut",
+            "userName": "mPDF"
+          },
+          {
+            "/DA": "/Helvetica 20 Tf 1 0 0 rg",
+            "/NM": "mpdf-ft-0001",
+            "borderWidth": 2.5,
+            "bounds": [
+              80,
+              400,
+              280,
+              60
+            ],
+            "color": [
+              1,
+              1,
+              0.8,
+              1
+            ],
+            "contents": "FreeText 수정 XYZ 789",
+            "fontColor": [
+              1,
+              0,
+              0,
+              1
+            ],
+            "fontName": "Helvetica",
+            "fontSize": 20,
+            "interiorColor": null,
+            "keys": [
+              "/Border",
+              "/C",
+              "/Contents",
+              "/DA",
+              "/F",
+              "/M",
+              "/NM",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T02:30:00Z",
+            "quadPointCount": 0,
+            "type": "FreeText",
+            "userName": "mPDF"
+          },
+          {
+            "/NM": "mpdf-sq-0001",
+            "borderWidth": 6,
+            "bounds": [
+              300,
+              380,
+              160,
+              90
+            ],
+            "color": [
+              0,
+              0,
+              0.902,
+              1
+            ],
+            "contents": "도형 메모",
+            "interiorColor": [
+              1,
+              0.784,
+              0.784,
+              1
+            ],
+            "keys": [
+              "/Border",
+              "/C",
+              "/Contents",
+              "/F",
+              "/IC",
+              "/M",
+              "/NM",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T02:30:00Z",
+            "quadPointCount": 0,
+            "type": "Square",
+            "userName": "mPDF"
+          },
+          {
+            "/NM": "mpdf-ci-0001",
+            "borderWidth": 1,
+            "bounds": [
+              480,
+              380,
+              90,
+              120
+            ],
+            "color": [
+              0.471,
+              0,
+              0.471,
+              1
+            ],
+            "contents": "도형 메모",
+            "interiorColor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "keys": [
+              "/Border",
+              "/C",
+              "/Contents",
+              "/F",
+              "/IC",
+              "/M",
+              "/NM",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T02:30:00Z",
+            "quadPointCount": 0,
+            "type": "Circle",
+            "userName": "mPDF"
+          },
+          {
+            "/NM": "mpdf-ink-0001",
+            "borderWidth": 4,
+            "bounds": [
+              63,
+              243,
+              174,
+              64
+            ],
+            "color": [
+              0,
+              0.471,
+              1,
+              1
+            ],
+            "contents": null,
+            "inkPaths": 1,
+            "interiorColor": null,
+            "keys": [
+              "/Border",
+              "/C",
+              "/F",
+              "/InkList",
+              "/M",
+              "/NM",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T02:30:00Z",
+            "quadPointCount": 0,
+            "type": "Ink",
+            "userName": "mPDF"
+          },
+          {
+            "/NM": "mpdf-note-0001",
+            "borderWidth": null,
+            "bounds": [
+              500,
+              296,
+              24,
+              24
+            ],
+            "color": [
+              0,
+              0.784,
+              1,
+              1
+            ],
+            "contents": "메모 수정: 두 번째 줄\n줄바꿈 포함",
+            "interiorColor": null,
+            "keys": [
+              "/C",
+              "/Contents",
+              "/F",
+              "/M",
+              "/NM",
+              "/Name",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T02:30:00Z",
+            "quadPointCount": 0,
+            "type": "Text",
+            "userName": "mPDF"
+          }
+        ],
+        "page": 0
+      },
+      {
+        "annotations": [],
+        "page": 1
+      }
+    ]
+  },
+  "4_reopen_rt2_norender.pdf": {
+    "rawList": [
+      {
+        "CA": 0.6274510025978088,
+        "C_getColor": [
+          120,
+          255,
+          120,
+          160
+        ],
+        "Contents": "수정됨",
+        "DA": null,
+        "IC_getColor": [
+          255,
+          255,
+          0,
+          160
+        ],
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "highlight",
+        "NM": "mpdf-hl-0001",
+        "T": "mPDF",
+        "apHead": "",
+        "apLen": 0,
+        "border": null,
+        "index": 0,
+        "ink": [],
+        "line": null,
+        "objectCount": 0,
+        "quads": [
+          [
+            60.448001861572266,
+            732.416015625,
+            197.52000427246094,
+            732.416015625,
+            60.448001861572266,
+            718.3200073242188,
+            197.52000427246094,
+            718.3200073242188
+          ]
+        ],
+        "rect": [
+          60.448001861572266,
+          718.3200073242188,
+          197.52000427246094,
+          732.416015625
+        ],
+        "subtype": "Highlight"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": [
+          0,
+          160,
+          0,
+          255
+        ],
+        "Contents": "수정됨",
+        "DA": null,
+        "IC_getColor": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "underline",
+        "NM": "mpdf-ul-0001",
+        "T": "mPDF",
+        "apHead": "",
+        "apLen": 0,
+        "border": null,
+        "index": 1,
+        "ink": [],
+        "line": null,
+        "objectCount": 0,
+        "quads": [
+          [
+            61.327999114990234,
+            653.0560302734375,
+            258.81597900390625,
+            653.0560302734375,
+            61.327999114990234,
+            638.89599609375,
+            258.81597900390625,
+            638.89599609375
+          ]
+        ],
+        "rect": [
+          61.327999114990234,
+          638.89599609375,
+          258.81597900390625,
+          653.0560302734375
+        ],
+        "subtype": "Underline"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": [
+          160,
+          0,
+          160,
+          255
+        ],
+        "Contents": "수정됨",
+        "DA": null,
+        "IC_getColor": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "strikeout",
+        "NM": "mpdf-so-0001",
+        "T": "mPDF",
+        "apHead": "",
+        "apLen": 0,
+        "border": null,
+        "index": 2,
+        "ink": [],
+        "line": null,
+        "objectCount": 0,
+        "quads": [
+          [
+            60.4640007019043,
+            613.0560302734375,
+            268.447998046875,
+            613.0560302734375,
+            60.4640007019043,
+            598.89599609375,
+            268.447998046875,
+            598.89599609375
+          ]
+        ],
+        "rect": [
+          60.4640007019043,
+          598.89599609375,
+          268.447998046875,
+          613.0560302734375
+        ],
+        "subtype": "StrikeOut"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": [
+          255,
+          255,
+          204,
+          255
+        ],
+        "Contents": "FreeText 수정 XYZ 789",
+        "DA": "/Helv 20 Tf 1 0 0 rg",
+        "IC_getColor": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "freeText",
+        "NM": "mpdf-ft-0001",
+        "T": "mPDF",
+        "apHead": "",
+        "apLen": 0,
+        "border": 2.5,
+        "index": 3,
+        "ink": [],
+        "line": null,
+        "objectCount": 0,
+        "quads": [],
+        "rect": [
+          80.0,
+          400.0,
+          360.0,
+          460.0
+        ],
+        "subtype": "FreeText"
+      },
+      {
+        "CA": 0.501960813999176,
+        "C_getColor": [
+          0,
+          0,
+          230,
+          128
+        ],
+        "Contents": "도형 메모",
+        "DA": null,
+        "IC_getColor": [
+          255,
+          200,
+          200,
+          128
+        ],
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "square",
+        "NM": "mpdf-sq-0001",
+        "T": "mPDF",
+        "apHead": "",
+        "apLen": 0,
+        "border": 6.0,
+        "index": 4,
+        "ink": [],
+        "line": null,
+        "objectCount": 0,
+        "quads": [],
+        "rect": [
+          300.0,
+          380.0,
+          460.0,
+          470.0
+        ],
+        "subtype": "Square"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": [
+          120,
+          0,
+          120,
+          255
+        ],
+        "Contents": "도형 메모",
+        "DA": null,
+        "IC_getColor": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "circle",
+        "NM": "mpdf-ci-0001",
+        "T": "mPDF",
+        "apHead": "",
+        "apLen": 0,
+        "border": 1.0,
+        "index": 5,
+        "ink": [],
+        "line": null,
+        "objectCount": 0,
+        "quads": [],
+        "rect": [
+          480.0,
+          380.0,
+          570.0,
+          500.0
+        ],
+        "subtype": "Circle"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": [
+          0,
+          120,
+          255,
+          255
+        ],
+        "Contents": null,
+        "DA": null,
+        "IC_getColor": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "ink",
+        "NM": "mpdf-ink-0001",
+        "T": "mPDF",
+        "apHead": "",
+        "apLen": 0,
+        "border": 4.0,
+        "index": 6,
+        "ink": [
+          [
+            [
+              70.0,
+              250.0
+            ],
+            [
+              150.0,
+              300.0
+            ],
+            [
+              230.0,
+              250.0
+            ]
+          ]
+        ],
+        "line": null,
+        "objectCount": 0,
+        "quads": [],
+        "rect": [
+          65.0,
+          245.0,
+          235.0,
+          305.0
+        ],
+        "subtype": "Ink"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": [
+          0,
+          200,
+          255,
+          255
+        ],
+        "Contents": "메모 수정: 두 번째 줄\n줄바꿈 포함",
+        "DA": null,
+        "IC_getColor": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "note",
+        "NM": "mpdf-note-0001",
+        "T": "mPDF",
+        "apHead": "",
+        "apLen": 0,
+        "border": null,
+        "index": 7,
+        "ink": [],
+        "line": null,
+        "objectCount": 0,
+        "quads": [],
+        "rect": [
+          500.0,
+          300.0,
+          524.0,
+          324.0
+        ],
+        "subtype": "Text"
+      }
+    ],
+    "verify": {
+      "mpdf-ci-0001": {
+        "CA": {
+          "actual": 1.0,
+          "expected": 1.0,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": [
+            120,
+            0,
+            120,
+            255
+          ],
+          "expected": [
+            120,
+            0,
+            120,
+            255
+          ],
+          "ok": true
+        },
+        "IC_getColor": {
+          "actual": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "expected": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224113000+09'00'",
+          "expected": "D:20261224113000+09'00'",
+          "ok": true
+        },
+        "apLen": 0,
+        "border": {
+          "actual": 1.0,
+          "expected": 1.0,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            480.0,
+            380.0,
+            570.0,
+            500.0
+          ],
+          "expected": [
+            480.0,
+            380.0,
+            570.0,
+            500.0
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-ft-0001": {
+        "Contents": {
+          "actual": "FreeText 수정 XYZ 789",
+          "expected": "FreeText 수정 XYZ 789",
+          "ok": true
+        },
+        "DA": {
+          "actual": "/Helv 20 Tf 1 0 0 rg",
+          "expected": "/Helv 20 Tf 1 0 0 rg",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224113000+09'00'",
+          "expected": "D:20261224113000+09'00'",
+          "ok": true
+        },
+        "apLen": 0,
+        "border": {
+          "actual": 2.5,
+          "expected": 2.5,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            80.0,
+            400.0,
+            360.0,
+            460.0
+          ],
+          "expected": [
+            80.0,
+            400.0,
+            360.0,
+            460.0
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-hl-0001": {
+        "CA": {
+          "actual": 0.6274510025978088,
+          "expected": 0.6274510025978088,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": [
+            120,
+            255,
+            120,
+            160
+          ],
+          "expected": [
+            120,
+            255,
+            120,
+            160
+          ],
+          "ok": true
+        },
+        "Contents": {
+          "actual": "수정됨",
+          "expected": "수정됨",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224113000+09'00'",
+          "expected": "D:20261224113000+09'00'",
+          "ok": true
+        },
+        "apLen": 0,
+        "rect": {
+          "actual": [
+            60.448001861572266,
+            718.3200073242188,
+            197.52000427246094,
+            732.416015625
+          ],
+          "expected": [
+            60.448001861572266,
+            718.3200073242188,
+            197.52000427246094,
+            732.416015625
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-ink-0001": {
+        "C_getColor": {
+          "actual": [
+            0,
+            120,
+            255,
+            255
+          ],
+          "expected": [
+            0,
+            120,
+            255,
+            255
+          ],
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224113000+09'00'",
+          "expected": "D:20261224113000+09'00'",
+          "ok": true
+        },
+        "apLen": 0,
+        "border": {
+          "actual": 4.0,
+          "expected": 4.0,
+          "ok": true
+        },
+        "inkCount": {
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            65.0,
+            245.0,
+            235.0,
+            305.0
+          ],
+          "expected": [
+            65.0,
+            245.0,
+            235.0,
+            305.0
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-note-0001": {
+        "C_getColor": {
+          "actual": [
+            0,
+            200,
+            255,
+            255
+          ],
+          "expected": [
+            0,
+            200,
+            255,
+            255
+          ],
+          "ok": true
+        },
+        "Contents": {
+          "actual": "메모 수정: 두 번째 줄\n줄바꿈 포함",
+          "expected": "메모 수정: 두 번째 줄\n줄바꿈 포함",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224113000+09'00'",
+          "expected": "D:20261224113000+09'00'",
+          "ok": true
+        },
+        "apLen": 0,
+        "rect": {
+          "actual": [
+            500.0,
+            300.0,
+            524.0,
+            324.0
+          ],
+          "expected": [
+            500.0,
+            300.0,
+            524.0,
+            324.0
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-so-0001": {
+        "CA": {
+          "actual": 1.0,
+          "expected": 1.0,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": [
+            160,
+            0,
+            160,
+            255
+          ],
+          "expected": [
+            160,
+            0,
+            160,
+            255
+          ],
+          "ok": true
+        },
+        "Contents": {
+          "actual": "수정됨",
+          "expected": "수정됨",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224113000+09'00'",
+          "expected": "D:20261224113000+09'00'",
+          "ok": true
+        },
+        "apLen": 0
+      },
+      "mpdf-sq-0001": {
+        "CA": {
+          "actual": 0.501960813999176,
+          "expected": 0.501960813999176,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": [
+            0,
+            0,
+            230,
+            128
+          ],
+          "expected": [
+            0,
+            0,
+            230,
+            128
+          ],
+          "ok": true
+        },
+        "IC_getColor": {
+          "actual": [
+            255,
+            200,
+            200,
+            128
+          ],
+          "expected": [
+            255,
+            200,
+            200,
+            128
+          ],
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224113000+09'00'",
+          "expected": "D:20261224113000+09'00'",
+          "ok": true
+        },
+        "apLen": 0,
+        "border": {
+          "actual": 6.0,
+          "expected": 6.0,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            300.0,
+            380.0,
+            460.0,
+            470.0
+          ],
+          "expected": [
+            300.0,
+            380.0,
+            460.0,
+            470.0
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-ul-0001": {
+        "CA": {
+          "actual": 1.0,
+          "expected": 1.0,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": [
+            0,
+            160,
+            0,
+            255
+          ],
+          "expected": [
+            0,
+            160,
+            0,
+            255
+          ],
+          "ok": true
+        },
+        "Contents": {
+          "actual": "수정됨",
+          "expected": "수정됨",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224113000+09'00'",
+          "expected": "D:20261224113000+09'00'",
+          "ok": true
+        },
+        "apLen": 0
+      }
+    }
+  },
+  "4_reopen_rt2_rendered.pdf": {
+    "rawList": [
+      {
+        "CA": 0.6274510025978088,
+        "C_getColor": null,
+        "Contents": "수정됨",
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "highlight",
+        "NM": "mpdf-hl-0001",
+        "T": "mPDF",
+        "apHead": "/GS gs .47058824 1 .47058824 rg\n60.448 732.416 m 197.52 732.416 l 197.52 718.32 ",
+        "apLen": 102,
+        "border": null,
+        "index": 0,
+        "ink": [],
+        "line": null,
+        "objectCount": 1,
+        "quads": [
+          [
+            60.448001861572266,
+            732.416015625,
+            197.52000427246094,
+            732.416015625,
+            60.448001861572266,
+            718.3200073242188,
+            197.52000427246094,
+            718.3200073242188
+          ]
+        ],
+        "rect": [
+          60.448001861572266,
+          718.3200073242188,
+          197.52000427246094,
+          732.416015625
+        ],
+        "subtype": "Highlight"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": "수정됨",
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "underline",
+        "NM": "mpdf-ul-0001",
+        "T": "mPDF",
+        "apHead": "/GS gs 0 .627451 0 RG\n1 w 61.328 639.896 m 258.816 639.896 l S\n",
+        "apLen": 63,
+        "border": null,
+        "index": 1,
+        "ink": [],
+        "line": null,
+        "objectCount": 1,
+        "quads": [
+          [
+            61.327999114990234,
+            653.0560302734375,
+            258.81597900390625,
+            653.0560302734375,
+            61.327999114990234,
+            638.89599609375,
+            258.81597900390625,
+            638.89599609375
+          ]
+        ],
+        "rect": [
+          61.327999114990234,
+          638.89599609375,
+          258.81597900390625,
+          653.0560302734375
+        ],
+        "subtype": "Underline"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": "수정됨",
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "strikeout",
+        "NM": "mpdf-so-0001",
+        "T": "mPDF",
+        "apHead": "/GS gs .627451 0 .627451 RG\n1 w 60.464 605.976 m 268.448 605.976 l S\n",
+        "apLen": 69,
+        "border": null,
+        "index": 2,
+        "ink": [],
+        "line": null,
+        "objectCount": 1,
+        "quads": [
+          [
+            60.4640007019043,
+            613.0560302734375,
+            268.447998046875,
+            613.0560302734375,
+            60.4640007019043,
+            598.89599609375,
+            268.447998046875,
+            598.89599609375
+          ]
+        ],
+        "rect": [
+          60.4640007019043,
+          598.89599609375,
+          268.447998046875,
+          613.0560302734375
+        ],
+        "subtype": "StrikeOut"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": "FreeText 수정 XYZ 789",
+        "DA": "/Helv 20 Tf 1 0 0 rg",
+        "IC_getColor": null,
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "freeText",
+        "NM": "mpdf-ft-0001",
+        "T": "mPDF",
+        "apHead": "/GS gs q\n1 1 .8 rg\n80.5 400.5 279 59 re f\nQ\nq\n1 0 0 rg\n80 400 280 60 re\n81 401 2",
+        "apLen": 202,
+        "border": 2.5,
+        "index": 3,
+        "ink": [],
+        "line": null,
+        "objectCount": 4,
+        "quads": [],
+        "rect": [
+          80.0,
+          400.0,
+          360.0,
+          460.0
+        ],
+        "subtype": "FreeText"
+      },
+      {
+        "CA": 0.501960813999176,
+        "C_getColor": null,
+        "Contents": "도형 메모",
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "square",
+        "NM": "mpdf-sq-0001",
+        "T": "mPDF",
+        "apHead": "/GS gs 1 .78431374 .78431374 rg\n0 0 .9019608 RG\n6 w 303 383 154 84 re b\n",
+        "apLen": 72,
+        "border": 6.0,
+        "index": 4,
+        "ink": [],
+        "line": null,
+        "objectCount": 1,
+        "quads": [],
+        "rect": [
+          300.0,
+          380.0,
+          460.0,
+          470.0
+        ],
+        "subtype": "Square"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": "도형 메모",
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "circle",
+        "NM": "mpdf-ci-0001",
+        "T": "mPDF",
+        "apHead": "/GS gs 1 1 1 rg\n.47058824 0 .47058824 RG\n1 w 525 499.5 m\n549.577 499.5 569.5 472",
+        "apLen": 219,
+        "border": 1.0,
+        "index": 5,
+        "ink": [],
+        "line": null,
+        "objectCount": 1,
+        "quads": [],
+        "rect": [
+          480.0,
+          380.0,
+          570.0,
+          500.0
+        ],
+        "subtype": "Circle"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": null,
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "ink",
+        "NM": "mpdf-ink-0001",
+        "T": "mPDF",
+        "apHead": "/GS gs 0 .47058824 1 RG\n4 w 70 250 m 70 250 l 150 300 l 230 250 l S\n",
+        "apLen": 68,
+        "border": 4.0,
+        "index": 6,
+        "ink": [
+          [
+            [
+              70.0,
+              250.0
+            ],
+            [
+              150.0,
+              300.0
+            ],
+            [
+              230.0,
+              250.0
+            ]
+          ]
+        ],
+        "line": null,
+        "objectCount": 1,
+        "quads": [],
+        "rect": [
+          63.0,
+          243.0,
+          237.0,
+          307.0
+        ],
+        "subtype": "Ink"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": "메모 수정: 두 번째 줄\n줄바꿈 포함",
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "note",
+        "NM": "mpdf-note-0001",
+        "T": "mPDF",
+        "apHead": "/GS gs 1 1 0 rg\n0 0 0 RG\n1 w\n500.5 304.5 m\n500.5 319.5 l\n519.5 319.5 l\n519.5 304",
+        "apLen": 228,
+        "border": null,
+        "index": 7,
+        "ink": [],
+        "line": null,
+        "objectCount": 1,
+        "quads": [],
+        "rect": [
+          500.0,
+          300.0,
+          520.0,
+          320.0
+        ],
+        "subtype": "Text"
+      }
+    ],
+    "verify": {
+      "mpdf-ci-0001": {
+        "CA": {
+          "actual": 1.0,
+          "expected": 1.0,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": null,
+          "expected": [
+            120,
+            0,
+            120,
+            255
+          ],
+          "ok": false
+        },
+        "IC_getColor": {
+          "actual": null,
+          "expected": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "ok": false
+        },
+        "M": {
+          "actual": "D:20261224113000+09'00'",
+          "expected": "D:20261224113000+09'00'",
+          "ok": true
+        },
+        "apLen": 219,
+        "border": {
+          "actual": 1.0,
+          "expected": 1.0,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            480.0,
+            380.0,
+            570.0,
+            500.0
+          ],
+          "expected": [
+            480.0,
+            380.0,
+            570.0,
+            500.0
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-ft-0001": {
+        "Contents": {
+          "actual": "FreeText 수정 XYZ 789",
+          "expected": "FreeText 수정 XYZ 789",
+          "ok": true
+        },
+        "DA": {
+          "actual": "/Helv 20 Tf 1 0 0 rg",
+          "expected": "/Helv 20 Tf 1 0 0 rg",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224113000+09'00'",
+          "expected": "D:20261224113000+09'00'",
+          "ok": true
+        },
+        "apLen": 202,
+        "border": {
+          "actual": 2.5,
+          "expected": 2.5,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            80.0,
+            400.0,
+            360.0,
+            460.0
+          ],
+          "expected": [
+            80.0,
+            400.0,
+            360.0,
+            460.0
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-hl-0001": {
+        "CA": {
+          "actual": 0.6274510025978088,
+          "expected": 0.6274510025978088,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": null,
+          "expected": [
+            120,
+            255,
+            120,
+            160
+          ],
+          "ok": false
+        },
+        "Contents": {
+          "actual": "수정됨",
+          "expected": "수정됨",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224113000+09'00'",
+          "expected": "D:20261224113000+09'00'",
+          "ok": true
+        },
+        "apLen": 102,
+        "rect": {
+          "actual": [
+            60.448001861572266,
+            718.3200073242188,
+            197.52000427246094,
+            732.416015625
+          ],
+          "expected": [
+            60.448001861572266,
+            718.3200073242188,
+            197.52000427246094,
+            732.416015625
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-ink-0001": {
+        "C_getColor": {
+          "actual": null,
+          "expected": [
+            0,
+            120,
+            255,
+            255
+          ],
+          "ok": false
+        },
+        "M": {
+          "actual": "D:20261224113000+09'00'",
+          "expected": "D:20261224113000+09'00'",
+          "ok": true
+        },
+        "apLen": 68,
+        "border": {
+          "actual": 4.0,
+          "expected": 4.0,
+          "ok": true
+        },
+        "inkCount": {
+          "actual": 1,
+          "expected": 1,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            63.0,
+            243.0,
+            237.0,
+            307.0
+          ],
+          "expected": [
+            65.0,
+            245.0,
+            235.0,
+            305.0
+          ],
+          "ok": false
+        }
+      },
+      "mpdf-note-0001": {
+        "C_getColor": {
+          "actual": null,
+          "expected": [
+            0,
+            200,
+            255,
+            255
+          ],
+          "ok": false
+        },
+        "Contents": {
+          "actual": "메모 수정: 두 번째 줄\n줄바꿈 포함",
+          "expected": "메모 수정: 두 번째 줄\n줄바꿈 포함",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224113000+09'00'",
+          "expected": "D:20261224113000+09'00'",
+          "ok": true
+        },
+        "apLen": 228,
+        "rect": {
+          "actual": [
+            500.0,
+            300.0,
+            520.0,
+            320.0
+          ],
+          "expected": [
+            500.0,
+            300.0,
+            524.0,
+            324.0
+          ],
+          "ok": false
+        }
+      },
+      "mpdf-so-0001": {
+        "CA": {
+          "actual": 1.0,
+          "expected": 1.0,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": null,
+          "expected": [
+            160,
+            0,
+            160,
+            255
+          ],
+          "ok": false
+        },
+        "Contents": {
+          "actual": "수정됨",
+          "expected": "수정됨",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224113000+09'00'",
+          "expected": "D:20261224113000+09'00'",
+          "ok": true
+        },
+        "apLen": 69
+      },
+      "mpdf-sq-0001": {
+        "CA": {
+          "actual": 0.501960813999176,
+          "expected": 0.501960813999176,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": null,
+          "expected": [
+            0,
+            0,
+            230,
+            128
+          ],
+          "ok": false
+        },
+        "IC_getColor": {
+          "actual": null,
+          "expected": [
+            255,
+            200,
+            200,
+            128
+          ],
+          "ok": false
+        },
+        "M": {
+          "actual": "D:20261224113000+09'00'",
+          "expected": "D:20261224113000+09'00'",
+          "ok": true
+        },
+        "apLen": 72,
+        "border": {
+          "actual": 6.0,
+          "expected": 6.0,
+          "ok": true
+        },
+        "rect": {
+          "actual": [
+            300.0,
+            380.0,
+            460.0,
+            470.0
+          ],
+          "expected": [
+            300.0,
+            380.0,
+            460.0,
+            470.0
+          ],
+          "ok": true
+        }
+      },
+      "mpdf-ul-0001": {
+        "CA": {
+          "actual": 1.0,
+          "expected": 1.0,
+          "ok": true
+        },
+        "C_getColor": {
+          "actual": null,
+          "expected": [
+            0,
+            160,
+            0,
+            255
+          ],
+          "ok": false
+        },
+        "Contents": {
+          "actual": "수정됨",
+          "expected": "수정됨",
+          "ok": true
+        },
+        "M": {
+          "actual": "D:20261224113000+09'00'",
+          "expected": "D:20261224113000+09'00'",
+          "ok": true
+        },
+        "apLen": 63
+      }
+    }
+  },
+  "5_delete": {
+    "countAfter": 6,
+    "countBefore": 8,
+    "inspect": {
+      "bytes": 15562,
+      "file": "<scratch>/annot/out/rt3_deleted.pdf",
+      "pages": [
+        {
+          "annotations": [
+            {
+              "AP": {
+                "BBox": [
+                  60.448,
+                  718.32,
+                  197.52,
+                  732.416
+                ],
+                "Matrix": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "contentHead": "/GS gs .47058824 1 .47058824 rg\n60.448 732.416 m 197.52 732.416 l 197.52 718.32 l 60.448 718.32 l h f\n",
+                "contentLen": 102,
+                "fonts": [],
+                "present": true,
+                "resourceKeys": [
+                  "ExtGState"
+                ]
+              },
+              "C": [
+                0.471,
+                1,
+                0.471
+              ],
+              "CA": 0.627,
+              "Contents": "수정됨",
+              "F": 4,
+              "M": "D:20261224113000+09'00'",
+              "MPDFKind": "highlight",
+              "NM": "mpdf-hl-0001",
+              "QuadPointsLen": 8,
+              "Rect": [
+                60.448,
+                718.32,
+                197.52,
+                732.416
+              ],
+              "Subtype": "/Highlight",
+              "T": "mPDF",
+              "keys": [
+                "AP",
+                "C",
+                "CA",
+                "Contents",
+                "F",
+                "M",
+                "MPDFKind",
+                "NM",
+                "PDFIUM_HasGeneratedAP",
+                "QuadPoints",
+                "Rect",
+                "Subtype",
+                "T",
+                "Type"
+              ],
+              "obj": "17 0 R"
+            },
+            {
+              "AP": {
+                "BBox": [
+                  61.328,
+                  638.896,
+                  258.816,
+                  653.056
+                ],
+                "Matrix": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "contentHead": "/GS gs 0 .627451 0 RG\n1 w 61.328 639.896 m 258.816 639.896 l S\n",
+                "contentLen": 63,
+                "fonts": [],
+                "present": true,
+                "resourceKeys": [
+                  "ExtGState"
+                ]
+              },
+              "C": [
+                0,
+                0.627,
+                0
+              ],
+              "CA": 1,
+              "Contents": "수정됨",
+              "F": 4,
+              "M": "D:20261224113000+09'00'",
+              "MPDFKind": "underline",
+              "NM": "mpdf-ul-0001",
+              "QuadPointsLen": 8,
+              "Rect": [
+                61.328,
+                638.896,
+                258.816,
+                653.056
+              ],
+              "Subtype": "/Underline",
+              "T": "mPDF",
+              "keys": [
+                "AP",
+                "C",
+                "CA",
+                "Contents",
+                "F",
+                "M",
+                "MPDFKind",
+                "NM",
+                "PDFIUM_HasGeneratedAP",
+                "QuadPoints",
+                "Rect",
+                "Subtype",
+                "T",
+                "Type"
+              ],
+              "obj": "18 0 R"
+            },
+            {
+              "AP": {
+                "BBox": [
+                  60.464,
+                  598.896,
+                  268.448,
+                  613.056
+                ],
+                "Matrix": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "contentHead": "/GS gs .627451 0 .627451 RG\n1 w 60.464 605.976 m 268.448 605.976 l S\n",
+                "contentLen": 69,
+                "fonts": [],
+                "present": true,
+                "resourceKeys": [
+                  "ExtGState"
+                ]
+              },
+              "C": [
+                0.627,
+                0,
+                0.627
+              ],
+              "CA": 1,
+              "Contents": "수정됨",
+              "F": 4,
+              "M": "D:20261224113000+09'00'",
+              "MPDFKind": "strikeout",
+              "NM": "mpdf-so-0001",
+              "QuadPointsLen": 8,
+              "Rect": [
+                60.464,
+                598.896,
+                268.448,
+                613.056
+              ],
+              "Subtype": "/StrikeOut",
+              "T": "mPDF",
+              "keys": [
+                "AP",
+                "C",
+                "CA",
+                "Contents",
+                "F",
+                "M",
+                "MPDFKind",
+                "NM",
+                "PDFIUM_HasGeneratedAP",
+                "QuadPoints",
+                "Rect",
+                "Subtype",
+                "T",
+                "Type"
+              ],
+              "obj": "19 0 R"
+            },
+            {
+              "AP": {
+                "BBox": [
+                  80,
+                  400,
+                  360,
+                  460
+                ],
+                "Matrix": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "contentHead": "/GS gs q\n1 1 .8 rg\n80.5 400.5 279 59 re f\nQ\nq\n1 0 0 rg\n80 400 280 60 re\n81 401 278 58 re f*\nQ\n/Tx BMC\nq\nBT\n1 0 0 rg\n81 423.06 Td\n/Helv 20 Tf\n(FreeText ) Tj\n85.5",
+                "contentLen": 202,
+                "fonts": [
+                  {
+                    "BaseFont": "/Helvetica",
+                    "Encoding": "/WinAnsiEncoding",
+                    "Subtype": "/Type1",
+                    "embedded": false,
+                    "res": "Helv"
+                  }
+                ],
+                "present": true,
+                "resourceKeys": [
+                  "ExtGState",
+                  "Font"
+                ]
+              },
+              "Border": [
+                0,
+                0,
+                2.5
+              ],
+              "C": [
+                1,
+                1,
+                0.8
+              ],
+              "CA": 1,
+              "Contents": "FreeText 수정 XYZ 789",
+              "DA": "/Helv 20 Tf 1 0 0 rg",
+              "F": 4,
+              "M": "D:20261224113000+09'00'",
+              "MPDFKind": "freeText",
+              "NM": "mpdf-ft-0001",
+              "Rect": [
+                80,
+                400,
+                360,
+                460
+              ],
+              "Subtype": "/FreeText",
+              "T": "mPDF",
+              "keys": [
+                "AP",
+                "Border",
+                "C",
+                "CA",
+                "Contents",
+                "DA",
+                "F",
+                "M",
+                "MPDFKind",
+                "NM",
+                "PDFIUM_HasGeneratedAP",
+                "Rect",
+                "Subtype",
+                "T",
+                "Type"
+              ],
+              "obj": "20 0 R"
+            },
+            {
+              "AP": {
+                "BBox": [
+                  480,
+                  380,
+                  570,
+                  500
+                ],
+                "Matrix": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "contentHead": "/GS gs 1 1 1 rg\n.47058824 0 .47058824 RG\n1 w 525 499.5 m\n549.577 499.5 569.5 472.862 569.5 440 c\n569.5 407.138 549.577 380.5 525 380.5 c\n500.423 380.5 480.5 407",
+                "contentLen": 219,
+                "fonts": [],
+                "present": true,
+                "resourceKeys": [
+                  "ExtGState"
+                ]
+              },
+              "Border": [
+                0,
+                0,
+                1
+              ],
+              "C": [
+                0.471,
+                0,
+                0.471
+              ],
+              "CA": 1,
+              "Contents": "도형 메모",
+              "F": 4,
+              "IC": [
+                1,
+                1,
+                1
+              ],
+              "M": "D:20261224113000+09'00'",
+              "MPDFKind": "circle",
+              "NM": "mpdf-ci-0001",
+              "Rect": [
+                480,
+                380,
+                570,
+                500
+              ],
+              "Subtype": "/Circle",
+              "T": "mPDF",
+              "keys": [
+                "AP",
+                "Border",
+                "C",
+                "CA",
+                "Contents",
+                "F",
+                "IC",
+                "M",
+                "MPDFKind",
+                "NM",
+                "PDFIUM_HasGeneratedAP",
+                "Rect",
+                "Subtype",
+                "T",
+                "Type"
+              ],
+              "obj": "22 0 R"
+            },
+            {
+              "AP": {
+                "BBox": [
+                  63,
+                  243,
+                  237,
+                  307
+                ],
+                "Matrix": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "contentHead": "/GS gs 0 .47058824 1 RG\n4 w 70 250 m 70 250 l 150 300 l 230 250 l S\n",
+                "contentLen": 68,
+                "fonts": [],
+                "present": true,
+                "resourceKeys": [
+                  "ExtGState"
+                ]
+              },
+              "Border": [
+                0,
+                0,
+                4
+              ],
+              "C": [
+                0,
+                0.471,
+                1
+              ],
+              "CA": 1,
+              "F": 4,
+              "InkListLen": 1,
+              "M": "D:20261224113000+09'00'",
+              "MPDFKind": "ink",
+              "NM": "mpdf-ink-0001",
+              "Rect": [
+                63,
+                243,
+                237,
+                307
+              ],
+              "Subtype": "/Ink",
+              "T": "mPDF",
+              "keys": [
+                "AP",
+                "Border",
+                "C",
+                "CA",
+                "F",
+                "InkList",
+                "M",
+                "MPDFKind",
+                "NM",
+                "PDFIUM_HasGeneratedAP",
+                "Rect",
+                "Subtype",
+                "T",
+                "Type"
+              ],
+              "obj": "23 0 R"
+            }
+          ],
+          "page": 0
+        },
+        {
+          "annotations": [],
+          "page": 1
+        }
+      ]
+    },
+    "pdfkit": {
+      "file": "<scratch>/annot/out/rt3_deleted.pdf",
+      "pages": [
+        {
+          "annotations": [
+            {
+              "/NM": "mpdf-hl-0001",
+              "borderWidth": null,
+              "bounds": [
+                60.45,
+                718.32,
+                137.07,
+                14.1
+              ],
+              "color": [
+                0.471,
+                1,
+                0.471,
+                1
+              ],
+              "contents": "수정됨",
+              "interiorColor": null,
+              "keys": [
+                "/C",
+                "/Contents",
+                "/F",
+                "/M",
+                "/NM",
+                "/QuadPoints",
+                "/Rect",
+                "/Subtype",
+                "/T"
+              ],
+              "modificationDate": "2026-12-24T02:30:00Z",
+              "quadPointCount": 4,
+              "type": "Highlight",
+              "userName": "mPDF"
+            },
+            {
+              "/NM": "mpdf-ul-0001",
+              "borderWidth": null,
+              "bounds": [
+                61.33,
+                638.9,
+                197.49,
+                14.16
+              ],
+              "color": [
+                0,
+                0.627,
+                0,
+                1
+              ],
+              "contents": "수정됨",
+              "interiorColor": null,
+              "keys": [
+                "/C",
+                "/Contents",
+                "/F",
+                "/M",
+                "/NM",
+                "/QuadPoints",
+                "/Rect",
+                "/Subtype",
+                "/T"
+              ],
+              "modificationDate": "2026-12-24T02:30:00Z",
+              "quadPointCount": 4,
+              "type": "Underline",
+              "userName": "mPDF"
+            },
+            {
+              "/NM": "mpdf-so-0001",
+              "borderWidth": null,
+              "bounds": [
+                60.46,
+                598.9,
+                207.98,
+                14.16
+              ],
+              "color": [
+                0.627,
+                0,
+                0.627,
+                1
+              ],
+              "contents": "수정됨",
+              "interiorColor": null,
+              "keys": [
+                "/C",
+                "/Contents",
+                "/F",
+                "/M",
+                "/NM",
+                "/QuadPoints",
+                "/Rect",
+                "/Subtype",
+                "/T"
+              ],
+              "modificationDate": "2026-12-24T02:30:00Z",
+              "quadPointCount": 4,
+              "type": "StrikeOut",
+              "userName": "mPDF"
+            },
+            {
+              "/DA": "/Helvetica 20 Tf 1 0 0 rg",
+              "/NM": "mpdf-ft-0001",
+              "borderWidth": 2.5,
+              "bounds": [
+                80,
+                400,
+                280,
+                60
+              ],
+              "color": [
+                1,
+                1,
+                0.8,
+                1
+              ],
+              "contents": "FreeText 수정 XYZ 789",
+              "fontColor": [
+                1,
+                0,
+                0,
+                1
+              ],
+              "fontName": "Helvetica",
+              "fontSize": 20,
+              "interiorColor": null,
+              "keys": [
+                "/Border",
+                "/C",
+                "/Contents",
+                "/DA",
+                "/F",
+                "/M",
+                "/NM",
+                "/Rect",
+                "/Subtype",
+                "/T"
+              ],
+              "modificationDate": "2026-12-24T02:30:00Z",
+              "quadPointCount": 0,
+              "type": "FreeText",
+              "userName": "mPDF"
+            },
+            {
+              "/NM": "mpdf-ci-0001",
+              "borderWidth": 1,
+              "bounds": [
+                480,
+                380,
+                90,
+                120
+              ],
+              "color": [
+                0.471,
+                0,
+                0.471,
+                1
+              ],
+              "contents": "도형 메모",
+              "interiorColor": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "keys": [
+                "/Border",
+                "/C",
+                "/Contents",
+                "/F",
+                "/IC",
+                "/M",
+                "/NM",
+                "/Rect",
+                "/Subtype",
+                "/T"
+              ],
+              "modificationDate": "2026-12-24T02:30:00Z",
+              "quadPointCount": 0,
+              "type": "Circle",
+              "userName": "mPDF"
+            },
+            {
+              "/NM": "mpdf-ink-0001",
+              "borderWidth": 4,
+              "bounds": [
+                63,
+                243,
+                174,
+                64
+              ],
+              "color": [
+                0,
+                0.471,
+                1,
+                1
+              ],
+              "contents": null,
+              "inkPaths": 1,
+              "interiorColor": null,
+              "keys": [
+                "/Border",
+                "/C",
+                "/F",
+                "/InkList",
+                "/M",
+                "/NM",
+                "/Rect",
+                "/Subtype",
+                "/T"
+              ],
+              "modificationDate": "2026-12-24T02:30:00Z",
+              "quadPointCount": 0,
+              "type": "Ink",
+              "userName": "mPDF"
+            }
+          ],
+          "page": 0
+        },
+        {
+          "annotations": [],
+          "page": 1
+        }
+      ]
+    },
+    "removeNote": true,
+    "removeSquare": true,
+    "reopenNMs": [
+      "mpdf-hl-0001",
+      "mpdf-ul-0001",
+      "mpdf-so-0001",
+      "mpdf-ft-0001",
+      "mpdf-ci-0001",
+      "mpdf-ink-0001"
+    ]
+  },
+  "6_png": [
+    {
+      "file": "rt1_norender.pdf",
+      "pdfium": "<scratch>/annot/png/rt1_norender-p0-pdfium.png",
+      "pdfkit": "<scratch>/annot/png/rt1_norender-p0-pdfkit.png",
+      "quicklook": "<scratch>/annot/png/ql/rt1_norender.pdf.png"
+    },
+    {
+      "file": "rt1_rendered.pdf",
+      "pdfium": "<scratch>/annot/png/rt1_rendered-p0-pdfium.png",
+      "pdfkit": "<scratch>/annot/png/rt1_rendered-p0-pdfkit.png",
+      "quicklook": "<scratch>/annot/png/ql/rt1_rendered.pdf.png"
+    },
+    {
+      "file": "rt2_norender.pdf",
+      "pdfium": "<scratch>/annot/png/rt2_norender-p0-pdfium.png",
+      "pdfkit": "<scratch>/annot/png/rt2_norender-p0-pdfkit.png",
+      "quicklook": "<scratch>/annot/png/ql/rt2_norender.pdf.png"
+    },
+    {
+      "file": "rt2_rendered.pdf",
+      "pdfium": "<scratch>/annot/png/rt2_rendered-p0-pdfium.png",
+      "pdfkit": "<scratch>/annot/png/rt2_rendered-p0-pdfkit.png",
+      "quicklook": "<scratch>/annot/png/ql/rt2_rendered.pdf.png"
+    },
+    {
+      "file": "rt3_deleted.pdf",
+      "pdfium": "<scratch>/annot/png/rt3_deleted-p0-pdfium.png",
+      "pdfkit": "<scratch>/annot/png/rt3_deleted-p0-pdfkit.png",
+      "quicklook": "<scratch>/annot/png/ql/rt3_deleted.pdf.png"
+    }
+  ]
+}

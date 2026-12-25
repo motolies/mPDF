@@ -1,0 +1,105 @@
+/*
+ * 앱 셸 레이아웃입니다.
+ * 도구 막대 1줄 → 탭 막대(설정에 따라 탭이 둘 이상일 때만) → [사이드바 | 문서 영역] 순서이며, 문서 영역을 최대한 넓게 둡니다.
+ */
+.app-shell {
+  display: grid;
+  grid-template-rows: var(--toolbar-height) auto minmax(0, 1fr);
+  height: 100%;
+}
+
+/* 탭 막대는 그리지 않을 때가 있으므로, 행을 명시해 작업 영역이 항상 남은 높이를 차지하게 합니다. */
+.toolbar {
+  grid-row: 1;
+}
+
+.tabbar {
+  grid-row: 2;
+}
+
+.workspace {
+  position: relative;
+  display: flex;
+  grid-row: 3;
+  min-height: 0;
+}
+
+/*
+ * 겹쳐 띄운 사이드바는 문서 영역을 줄이지 않고 그 위에 뜹니다.
+ * 쪽 개요(6)·검색 막대(5)보다 위, 알림(20)·집중 모드 도구 막대(30)보다 아래입니다.
+ */
+.sidebar[data-overlay] {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 10;
+  box-shadow: var(--shadow-popover);
+}
+
+/* 문서 영역은 [뷰어(탭마다 겹침) / 읽기 진행률] 두 줄입니다. */
+.document-area {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--color-canvas);
+}
+
+/* 탭마다 뷰어를 같은 칸에 겹쳐 두고 활성 탭만 보입니다. */
+.doc-pane {
+  display: grid;
+  grid-area: 1 / 1;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.doc-pane[hidden] {
+  display: none;
+}
+
+.doc-pane:focus {
+  outline: none;
+}
+
+/* ── 집중 모드 ─────────────────────────────────────── */
+/* 탭·사이드바를 숨기고, 도구 막대는 화면 위에 떠 있다가 위쪽 가장자리에 포인터를 대거나 Tab 으로 들어가면 내려옵니다. */
+.app-shell[data-focus] {
+  grid-template-rows: 0 0 minmax(0, 1fr);
+}
+
+.app-shell[data-focus] .tabbar,
+.app-shell[data-focus] .sidebar {
+  display: none;
+}
+
+.app-shell[data-focus] .toolbar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 30;
+  block-size: var(--toolbar-height);
+  translate: 0 -100%;
+}
+
+/* 그림자는 내려왔을 때만 둡니다(숨었을 때 위쪽 가장자리에 비치지 않게). */
+.app-shell[data-reveal] .toolbar,
+.app-shell[data-focus] .toolbar:focus-within {
+  box-shadow: var(--shadow-popover);
+  translate: 0 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell[data-focus] .toolbar {
+    transition: translate 160ms ease-out;
+  }
+}
+
+/* 위쪽 가장자리 감지 띠입니다. 보이지 않고 포인터만 받습니다. */
+.focus-reveal {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 29;
+  block-size: 6px;
+}

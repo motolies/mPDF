@@ -1,0 +1,1073 @@
+{
+  "spike": "M0 S2 저장 방식 검증",
+  "date": "2026-12-24",
+  "conditions": {
+    "annotation": "1쪽(인덱스 0) 중앙 Square 1개, 내용 재생성 Manual(별도 표기 제외)",
+    "fs": "APFS, 출력은 입력과 같은 볼륨의 스크래치 폴더",
+    "machine": "Apple M1 Pro",
+    "os": "27.3",
+    "page_cache": "warm (입력 파일이 직전 실행에서 읽혀 페이지 캐시에 있음, 콜드 캐시는 미측정)",
+    "pdfium": "chromium/8179 (src-tauri/libs/mac-arm64)",
+    "pdfium_render": "0.9.8 (thread_safe)",
+    "process": "설정·반복마다 별도 자식 프로세스(피크 메모리 분리)",
+    "reps_per_config": 5,
+    "measured_value_note": "모든 시간은 같은 기기에서 설정마다 5회 반복한 중앙값(최소·최대 병기). 페이지 캐시는 데움 상태."
+  },
+  "docs": {
+    "small": {
+      "path": "scratchpad/synth/scan-small.pdf",
+      "bytes": 5803333,
+      "pages": 10,
+      "structure": "합성: 쪽당 2480x3508 RGB JPEG 1장, PDF 1.7, 고전 xref, 텍스트 없음"
+    },
+    "synth500": {
+      "path": "scratchpad/synth/scan-500mb.pdf",
+      "bytes": 523984869,
+      "pages": 911,
+      "structure": "합성: 위와 같음, 그림 40종 순환, 쪽마다 별도 이미지 객체"
+    },
+    "real": {
+      "path": "scratchpad/save/real-copy.pdf (원본 사본)",
+      "bytes": 526201151,
+      "pages": 958,
+      "structure": "실제 스캔 책: PDF 1.5 선형화, JPXDecode 이미지 + OCR 텍스트(폰트), xref 표 127,821항목"
+    }
+  },
+  "save_table": [
+    {
+      "doc": "small",
+      "config": "full",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 12.993,
+        "min": 11.667,
+        "max": 23.855,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 13.001,
+      "pdfium_save_ms": {
+        "median": 2.381,
+        "min": 2.316,
+        "max": 2.427,
+        "n": 5
+      },
+      "out_growth_bytes_median": 386.0,
+      "delta_bytes_median": null,
+      "save_peak_resident_mb_median": 19.7,
+      "save_peak_resident_delta_mb_median": 7.1,
+      "save_read_bytes_median": 5221044.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 1,
+        "prefix_identical_to_input": null,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "small",
+      "config": "noinc",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 12.723,
+        "min": 11.28,
+        "max": 13.245,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 12.733,
+      "pdfium_save_ms": {
+        "median": 2.384,
+        "min": 2.281,
+        "max": 2.407,
+        "n": 5
+      },
+      "out_growth_bytes_median": 386.0,
+      "delta_bytes_median": null,
+      "save_peak_resident_mb_median": 19.7,
+      "save_peak_resident_delta_mb_median": 7.1,
+      "save_read_bytes_median": 5221044.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 1,
+        "prefix_identical_to_input": null,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "small",
+      "config": "inc",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 11.44,
+        "min": 10.7,
+        "max": 13.258,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 11.444,
+      "pdfium_save_ms": {
+        "median": 1.95,
+        "min": 1.914,
+        "max": 2.037,
+        "n": 5
+      },
+      "out_growth_bytes_median": 592419.0,
+      "delta_bytes_median": null,
+      "save_peak_resident_mb_median": 14.5,
+      "save_peak_resident_delta_mb_median": 1.9,
+      "save_read_bytes_median": 5803333.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 2,
+        "prefix_identical_to_input": true,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "small",
+      "config": "append",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 9.746,
+        "min": 8.545,
+        "max": 16.044,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 11.154,
+      "pdfium_save_ms": {
+        "median": 1.24,
+        "min": 1.227,
+        "max": 1.288,
+        "n": 5
+      },
+      "out_growth_bytes_median": 592419.0,
+      "delta_bytes_median": 592419.0,
+      "save_peak_resident_mb_median": 14.0,
+      "save_peak_resident_delta_mb_median": 1.5,
+      "save_read_bytes_median": 5803333.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 2,
+        "prefix_identical_to_input": true,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "small",
+      "config": "append-verify",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 12.287,
+        "min": 10.859,
+        "max": 13.261,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 12.299,
+      "pdfium_save_ms": {
+        "median": 2.452,
+        "min": 2.351,
+        "max": 2.576,
+        "n": 5
+      },
+      "out_growth_bytes_median": 592419.0,
+      "delta_bytes_median": 592419.0,
+      "save_peak_resident_mb_median": 14.0,
+      "save_peak_resident_delta_mb_median": 1.5,
+      "save_read_bytes_median": 5803333.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 2,
+        "prefix_identical_to_input": true,
+        "prefix_mismatch_bytes": 0
+      }
+    },
+    {
+      "doc": "small",
+      "config": "append-copy",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 13.603,
+        "min": 11.366,
+        "max": 14.053,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 14.029,
+      "pdfium_save_ms": {
+        "median": 1.241,
+        "min": 1.21,
+        "max": 1.371,
+        "n": 5
+      },
+      "out_growth_bytes_median": 592419.0,
+      "delta_bytes_median": 592419.0,
+      "save_peak_resident_mb_median": 19.6,
+      "save_peak_resident_delta_mb_median": 7.0,
+      "save_read_bytes_median": 5803333.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 2,
+        "prefix_identical_to_input": true,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "small",
+      "config": "append-inplace",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 9.181,
+        "min": 8.294,
+        "max": 9.478,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 9.192,
+      "pdfium_save_ms": {
+        "median": 4.082,
+        "min": 3.984,
+        "max": 4.338,
+        "n": 5
+      },
+      "out_growth_bytes_median": 592419.0,
+      "delta_bytes_median": 592419.0,
+      "save_peak_resident_mb_median": 14.0,
+      "save_peak_resident_delta_mb_median": 1.5,
+      "save_read_bytes_median": 5803333.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 2,
+        "prefix_identical_to_input": null,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "small",
+      "config": "inc-regen-auto",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 11.866,
+        "min": 10.892,
+        "max": 13.431,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 11.876,
+      "pdfium_save_ms": {
+        "median": 1.983,
+        "min": 1.955,
+        "max": 2.075,
+        "n": 5
+      },
+      "out_growth_bytes_median": 592419.0,
+      "delta_bytes_median": null,
+      "save_peak_resident_mb_median": 14.5,
+      "save_peak_resident_delta_mb_median": 1.9,
+      "save_read_bytes_median": 5803333.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 2,
+        "prefix_identical_to_input": true,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "small",
+      "config": "append-after-render50",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 13.013,
+        "min": 11.043,
+        "max": 16.886,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 13.024,
+      "pdfium_save_ms": {
+        "median": 2.244,
+        "min": 2.17,
+        "max": 2.46,
+        "n": 5
+      },
+      "out_growth_bytes_median": 5803716.0,
+      "delta_bytes_median": 5803716.0,
+      "save_peak_resident_mb_median": 54.5,
+      "save_peak_resident_delta_mb_median": 4.5,
+      "save_read_bytes_median": 5803333.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 2,
+        "prefix_identical_to_input": true,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "synth500",
+      "config": "full",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 275.998,
+        "min": 243.57,
+        "max": 285.614,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 276.009,
+      "pdfium_save_ms": {
+        "median": 255.438,
+        "min": 225.596,
+        "max": 266.009,
+        "n": 5
+      },
+      "out_growth_bytes_median": 7598.0,
+      "delta_bytes_median": null,
+      "save_peak_resident_mb_median": 529.0,
+      "save_peak_resident_delta_mb_median": 516.1,
+      "save_read_bytes_median": 524368706.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 1,
+        "prefix_identical_to_input": null,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "synth500",
+      "config": "noinc",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 246.966,
+        "min": 243.677,
+        "max": 248.611,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 248.032,
+      "pdfium_save_ms": {
+        "median": 227.198,
+        "min": 225.918,
+        "max": 229.198,
+        "n": 5
+      },
+      "out_growth_bytes_median": 7598.0,
+      "delta_bytes_median": null,
+      "save_peak_resident_mb_median": 529.6,
+      "save_peak_resident_delta_mb_median": 516.8,
+      "save_read_bytes_median": 524368706.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 1,
+        "prefix_identical_to_input": null,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "synth500",
+      "config": "inc",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 184.026,
+        "min": 179.46,
+        "max": 186.338,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 184.383,
+      "pdfium_save_ms": {
+        "median": 165.303,
+        "min": 163.756,
+        "max": 167.186,
+        "n": 5
+      },
+      "out_growth_bytes_median": 601099.0,
+      "delta_bytes_median": null,
+      "save_peak_resident_mb_median": 14.7,
+      "save_peak_resident_delta_mb_median": 1.9,
+      "save_read_bytes_median": 523984869.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 2,
+        "prefix_identical_to_input": true,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "synth500",
+      "config": "append",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 107.331,
+        "min": 103.738,
+        "max": 111.614,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 107.336,
+      "pdfium_save_ms": {
+        "median": 92.401,
+        "min": 91.862,
+        "max": 92.703,
+        "n": 5
+      },
+      "out_growth_bytes_median": 601099.0,
+      "delta_bytes_median": 601099.0,
+      "save_peak_resident_mb_median": 14.3,
+      "save_peak_resident_delta_mb_median": 1.4,
+      "save_read_bytes_median": 523984869.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 2,
+        "prefix_identical_to_input": true,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "synth500",
+      "config": "append-verify",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 210.904,
+        "min": 208.64,
+        "max": 213.127,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 210.909,
+      "pdfium_save_ms": {
+        "median": 196.479,
+        "min": 195.493,
+        "max": 199.705,
+        "n": 5
+      },
+      "out_growth_bytes_median": 601099.0,
+      "delta_bytes_median": 601099.0,
+      "save_peak_resident_mb_median": 14.3,
+      "save_peak_resident_delta_mb_median": 1.5,
+      "save_read_bytes_median": 523984869.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 2,
+        "prefix_identical_to_input": true,
+        "prefix_mismatch_bytes": 0
+      }
+    },
+    {
+      "doc": "synth500",
+      "config": "append-copy",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 235.887,
+        "min": 227.186,
+        "max": 332.203,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 235.894,
+      "pdfium_save_ms": {
+        "median": 93.098,
+        "min": 92.392,
+        "max": 95.629,
+        "n": 5
+      },
+      "out_growth_bytes_median": 601099.0,
+      "delta_bytes_median": 601099.0,
+      "save_peak_resident_mb_median": 22.3,
+      "save_peak_resident_delta_mb_median": 9.5,
+      "save_read_bytes_median": 523984869.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 2,
+        "prefix_identical_to_input": true,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "synth500",
+      "config": "append-inplace",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 167.663,
+        "min": 159.018,
+        "max": 169.766,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 167.671,
+      "pdfium_save_ms": {
+        "median": 159.773,
+        "min": 149.521,
+        "max": 161.313,
+        "n": 5
+      },
+      "out_growth_bytes_median": 601099.0,
+      "delta_bytes_median": 601099.0,
+      "save_peak_resident_mb_median": 14.3,
+      "save_peak_resident_delta_mb_median": 1.4,
+      "save_read_bytes_median": 523984869.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 2,
+        "prefix_identical_to_input": null,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "synth500",
+      "config": "inc-regen-auto",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 189.477,
+        "min": 186.194,
+        "max": 209.684,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 189.489,
+      "pdfium_save_ms": {
+        "median": 171.369,
+        "min": 166.634,
+        "max": 183.583,
+        "n": 5
+      },
+      "out_growth_bytes_median": 601099.0,
+      "delta_bytes_median": null,
+      "save_peak_resident_mb_median": 14.8,
+      "save_peak_resident_delta_mb_median": 1.9,
+      "save_read_bytes_median": 523984869.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 2,
+        "prefix_identical_to_input": true,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "synth500",
+      "config": "append-after-render50",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 118.416,
+        "min": 117.086,
+        "max": 123.434,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 118.423,
+      "pdfium_save_ms": {
+        "median": 100.331,
+        "min": 98.983,
+        "max": 100.55,
+        "n": 5
+      },
+      "out_growth_bytes_median": 28803115.0,
+      "delta_bytes_median": 28803115.0,
+      "save_peak_resident_mb_median": 100.2,
+      "save_peak_resident_delta_mb_median": 26.1,
+      "save_read_bytes_median": 523984869.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 2,
+        "prefix_identical_to_input": true,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "real",
+      "config": "full",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 1283.753,
+        "min": 1272.307,
+        "max": 1305.567,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 1283.763,
+      "pdfium_save_ms": {
+        "median": 1265.751,
+        "min": 1253.592,
+        "max": 1289.965,
+        "n": 5
+      },
+      "out_growth_bytes_median": 891206.0,
+      "delta_bytes_median": null,
+      "save_peak_resident_mb_median": 755.5,
+      "save_peak_resident_delta_mb_median": 709.7,
+      "save_read_bytes_median": 575213639.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 1,
+        "prefix_identical_to_input": null,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "real",
+      "config": "noinc",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 1246.459,
+        "min": 1240.313,
+        "max": 1357.272,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 1250.447,
+      "pdfium_save_ms": {
+        "median": 1233.99,
+        "min": 1222.075,
+        "max": 1338.112,
+        "n": 5
+      },
+      "out_growth_bytes_median": 891206.0,
+      "delta_bytes_median": null,
+      "save_peak_resident_mb_median": 755.7,
+      "save_peak_resident_delta_mb_median": 709.8,
+      "save_read_bytes_median": 575213639.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 1,
+        "prefix_identical_to_input": null,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "real",
+      "config": "inc",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 177.707,
+        "min": 173.599,
+        "max": 181.168,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 177.712,
+      "pdfium_save_ms": {
+        "median": 159.723,
+        "min": 156.117,
+        "max": 162.817,
+        "n": 5
+      },
+      "out_growth_bytes_median": 519060.0,
+      "delta_bytes_median": null,
+      "save_peak_resident_mb_median": 47.4,
+      "save_peak_resident_delta_mb_median": 1.5,
+      "save_read_bytes_median": 526201151.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 3,
+        "prefix_identical_to_input": true,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "real",
+      "config": "append",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 111.352,
+        "min": 106.293,
+        "max": 113.267,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 111.363,
+      "pdfium_save_ms": {
+        "median": 92.868,
+        "min": 91.792,
+        "max": 94.974,
+        "n": 5
+      },
+      "out_growth_bytes_median": 519060.0,
+      "delta_bytes_median": 519060.0,
+      "save_peak_resident_mb_median": 46.9,
+      "save_peak_resident_delta_mb_median": 1.0,
+      "save_read_bytes_median": 526201151.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 3,
+        "prefix_identical_to_input": true,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "real",
+      "config": "append-verify",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 210.118,
+        "min": 209.626,
+        "max": 252.785,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 210.126,
+      "pdfium_save_ms": {
+        "median": 197.84,
+        "min": 195.757,
+        "max": 201.107,
+        "n": 5
+      },
+      "out_growth_bytes_median": 519060.0,
+      "delta_bytes_median": 519060.0,
+      "save_peak_resident_mb_median": 46.9,
+      "save_peak_resident_delta_mb_median": 1.0,
+      "save_read_bytes_median": 526201151.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 3,
+        "prefix_identical_to_input": true,
+        "prefix_mismatch_bytes": 0
+      }
+    },
+    {
+      "doc": "real",
+      "config": "append-copy",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 228.643,
+        "min": 221.026,
+        "max": 254.702,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 228.653,
+      "pdfium_save_ms": {
+        "median": 93.314,
+        "min": 90.971,
+        "max": 95.052,
+        "n": 5
+      },
+      "out_growth_bytes_median": 519060.0,
+      "delta_bytes_median": 519060.0,
+      "save_peak_resident_mb_median": 54.9,
+      "save_peak_resident_delta_mb_median": 9.0,
+      "save_read_bytes_median": 526201151.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 3,
+        "prefix_identical_to_input": true,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "real",
+      "config": "append-inplace",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 171.444,
+        "min": 166.871,
+        "max": 179.768,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 171.449,
+      "pdfium_save_ms": {
+        "median": 164.325,
+        "min": 160.4,
+        "max": 172.008,
+        "n": 5
+      },
+      "out_growth_bytes_median": 519060.0,
+      "delta_bytes_median": 519060.0,
+      "save_peak_resident_mb_median": 46.8,
+      "save_peak_resident_delta_mb_median": 1.0,
+      "save_read_bytes_median": 526201151.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 3,
+        "prefix_identical_to_input": null,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "real",
+      "config": "inc-regen-auto",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 179.575,
+        "min": 172.971,
+        "max": 179.94,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 179.58,
+      "pdfium_save_ms": {
+        "median": 160.577,
+        "min": 156.314,
+        "max": 166.277,
+        "n": 5
+      },
+      "out_growth_bytes_median": 519060.0,
+      "delta_bytes_median": null,
+      "save_peak_resident_mb_median": 47.4,
+      "save_peak_resident_delta_mb_median": 1.5,
+      "save_read_bytes_median": 526201151.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 3,
+        "prefix_identical_to_input": true,
+        "prefix_mismatch_bytes": null
+      }
+    },
+    {
+      "doc": "real",
+      "config": "append-after-render50",
+      "reps": 5,
+      "save_total_ms": {
+        "median": 121.663,
+        "min": 119.856,
+        "max": 123.702,
+        "n": 5
+      },
+      "save_total_with_fullfsync_ms_median": 121.67,
+      "pdfium_save_ms": {
+        "median": 100.225,
+        "min": 98.853,
+        "max": 102.573,
+        "n": 5
+      },
+      "out_growth_bytes_median": 27683493.0,
+      "delta_bytes_median": 27683493.0,
+      "save_peak_resident_mb_median": 181.9,
+      "save_peak_resident_delta_mb_median": 26.7,
+      "save_read_bytes_median": 526201151.0,
+      "valid_rep0": {
+        "reopen_ok": true,
+        "annots": 1,
+        "xref_ok": true,
+        "xref_sections": 3,
+        "prefix_identical_to_input": true,
+        "prefix_mismatch_bytes": null
+      }
+    }
+  ],
+  "open_cost_q6": [
+    {
+      "doc": "small",
+      "loader": "custom FPDF_LoadCustomDocument",
+      "open_ms": {
+        "median": 0.186,
+        "min": 0.153,
+        "max": 0.217,
+        "n": 5
+      },
+      "open_read_bytes_median": 3394.0,
+      "resident_mb_after_bind_median": 11.0,
+      "resident_mb_after_open_median": 11.7,
+      "first_render_1240px_ms": {
+        "median": 27.72,
+        "min": 27.439,
+        "max": 28.525,
+        "n": 5
+      },
+      "resident_mb_after_first_render_median": 59.5
+    },
+    {
+      "doc": "small",
+      "loader": "pdfium-render load_pdf_from_file",
+      "open_ms": {
+        "median": 0.142,
+        "min": 0.125,
+        "max": 0.155,
+        "n": 5
+      },
+      "open_read_bytes_median": null,
+      "resident_mb_after_bind_median": 11.0,
+      "resident_mb_after_open_median": 11.6,
+      "first_render_1240px_ms": {
+        "median": 28.013,
+        "min": 27.743,
+        "max": 28.225,
+        "n": 5
+      },
+      "resident_mb_after_first_render_median": 59.5
+    },
+    {
+      "doc": "synth500",
+      "loader": "custom FPDF_LoadCustomDocument",
+      "open_ms": {
+        "median": 0.54,
+        "min": 0.525,
+        "max": 0.572,
+        "n": 5
+      },
+      "open_read_bytes_median": 65142.0,
+      "resident_mb_after_bind_median": 11.0,
+      "resident_mb_after_open_median": 12.0,
+      "first_render_1240px_ms": {
+        "median": 29.204,
+        "min": 29.101,
+        "max": 30.48,
+        "n": 5
+      },
+      "resident_mb_after_first_render_median": 59.8
+    },
+    {
+      "doc": "synth500",
+      "loader": "pdfium-render load_pdf_from_file",
+      "open_ms": {
+        "median": 0.566,
+        "min": 0.498,
+        "max": 0.575,
+        "n": 5
+      },
+      "open_read_bytes_median": null,
+      "resident_mb_after_bind_median": 11.0,
+      "resident_mb_after_open_median": 12.0,
+      "first_render_1240px_ms": {
+        "median": 27.993,
+        "min": 27.303,
+        "max": 29.876,
+        "n": 5
+      },
+      "resident_mb_after_first_render_median": 59.7
+    },
+    {
+      "doc": "real",
+      "loader": "custom FPDF_LoadCustomDocument",
+      "open_ms": {
+        "median": 17.991,
+        "min": 17.672,
+        "max": 19.43,
+        "n": 5
+      },
+      "open_read_bytes_median": 2571914.0,
+      "resident_mb_after_bind_median": 11.0,
+      "resident_mb_after_open_median": 22.5,
+      "first_render_1240px_ms": {
+        "median": 191.064,
+        "min": 187.295,
+        "max": 199.833,
+        "n": 5
+      },
+      "resident_mb_after_first_render_median": 159.8
+    },
+    {
+      "doc": "real",
+      "loader": "pdfium-render load_pdf_from_file",
+      "open_ms": {
+        "median": 18.122,
+        "min": 17.699,
+        "max": 19.674,
+        "n": 5
+      },
+      "open_read_bytes_median": null,
+      "resident_mb_after_bind_median": 11.0,
+      "resident_mb_after_open_median": 22.5,
+      "first_render_1240px_ms": {
+        "median": 188.967,
+        "min": 186.753,
+        "max": 194.326,
+        "n": 5
+      },
+      "resident_mb_after_first_render_median": 159.8
+    }
+  ],
+  "filtered_delta_experiment": {
+    "description": "PDFium 증분 구간에서 원본에 있던 /Subtype/Image 객체를 빼고 xref를 다시 쓴 축소 증분(src/delta.rs)",
+    "real_3pages_0_100_500": {
+      "pdfium_delta_bytes": 1767866,
+      "filtered_bytes": 150666,
+      "dropped_image_bytes": 1617150,
+      "xref_ok": true,
+      "pdfium_reopen_annots_ok": true,
+      "pdfkit_annots_rendered": true,
+      "filter_ms": 9.2
+    },
+    "real_render50_then_annotate_page0": {
+      "pdfium_delta_bytes": 27683482,
+      "filtered_bytes": 648319,
+      "dropped_image_bytes": 27034181,
+      "xref_ok": true,
+      "pdfium_reopen_annots_ok": true,
+      "pdfkit_annots_rendered": true,
+      "filter_ms": 18.8
+    },
+    "synth500_3pages_0_455_910": {
+      "pdfium_delta_bytes": 1879509,
+      "filtered_bytes": 180069,
+      "dropped_image_bytes": 1699406,
+      "xref_ok": true,
+      "pdfium_reopen_annots_ok": true,
+      "pdfkit_annots_rendered": true,
+      "filter_ms": 20.0
+    },
+    "note": "각 1회 실행(반복 없음). CoreGraphics 'Mutating glyph ... Dotum' 경고는 원본 사본에서도 같은 개수(930줄)로 나오므로 저장 결과와 무관"
+  },
+  "findings": {
+    "q1_low_level_api": "pdfium-render 0.9.8: FPDF_FILEWRITE·FPDF_FILEACCESS·FPDF_DOCUMENT 타입과 PdfiumLibraryBindings::FPDF_SaveAsCopy/FPDF_SaveWithVersion/FPDF_LoadCustomDocument는 prelude로 공개. PdfDocument::handle()은 pub(crate)라 load_pdf_from_file로 연 문서의 핸들은 얻을 수 없음. 우회(실행 확인): FPDF_LoadCustomDocument로 직접 열어 핸들을 보관 → unsafe Pdfium::load_pdf_from_handle(handle)로 고수준 PdfDocument 획득 → 같은 핸들로 FPDF_SaveAsCopy(handle, &mut 자체 FPDF_FILEWRITE, FPDF_INCREMENTAL=1). libloading 불필요. 단 load_pdf_from_handle 안전성 문서는 '넘긴 뒤 핸들을 쓰지 말라'고 하므로 문서화된 계약 밖 사용(동작은 확인). 계약 안에서 하려면 handle()을 pub으로 바꾼 [patch] 포크 또는 상류 PR 필요.",
+    "q2_measurements": "save_table 참고. 500MB급 문서에서 append(복제+증분 덧붙임+rename) 107~111ms, inc(원본 포함 전체 출력) 178~184ms, full/noinc 247~276ms(합성)·1,247~1,284ms(실제), full/noinc 피크 RSS 529~756MB.",
+    "q3_validity": "증분 출력은 PDFium 재열기·PDFKit(PDFDocument) 모두에서 주석이 보이고 렌더됨. 앞 S바이트가 원본과 동일(append-verify 불일치 0바이트, prefix_equal 참), 새 xref 구간 /Prev가 원본 startxref를 가리키고 모든 사용 중 항목 오프셋이 'N G obj'를 가리킴. 다시 열기 사이 3회 연속 저장(추가→이동·내용·색 변경+Highlight 추가→삭제+추가) 모두 유효(%%EOF·xref 구간이 회차마다 1개씩 증가). qlmanage -t 썸네일은 모든 파일에서 생성되나 QuickLook 썸네일러는 주석을 그리지 않음(주석 없는 원본과 PNG 바이트 동일) → 주석 표시 검증은 PDFKit 직접 렌더(pdfkit-check.swift)로 대체.",
+    "q4_incremental_nature": "PDFium FPDF_INCREMENTAL은 원본 전체(S바이트)를 FPDF_FILEACCESS로 4KB씩 읽어(526MB에 128,468회) 그대로 출력한 뒤 증분 구간을 덧붙임. 증분 구간에는 변경 객체만이 아니라 메모리에 적재된 모든 객체(카탈로그, 쪽 트리, 접근한 쪽 번호까지의 쪽 사전, 주석 단 쪽의 내용·이미지·폰트, 렌더한 쪽의 이미지)가 다시 쓰임 → 1쪽 주석 1개에 519~601KB, 50쪽 렌더 후 저장 시 27.7~28.8MB. 원본 길이 이후만 잘라 덧붙이는 방식은 유효(앞 구간 불일치 0바이트, xref·PDFium·PDFKit 확인).",
+    "q5_replace": "macOS: PDFium(자체 FPDF_FILEACCESS, std File)이 연 상태에서 clonefile→덧붙임→rename 교체 성공. 열린 fd는 링크 수 0인 옛 inode를 계속 읽어 같은 핸들로 렌더·주석 조회 정상(읽기 실패 0). 같은 핸들로 다시 저장하면 PDFium은 여전히 옛 원본 기준 누적 증분을 내므로, 현재 파일 뒤에 그대로 붙이면 xref 오프셋이 틀린 파일이 됨(PDFium·PDFKit은 조용히 복구해 열기 때문에 뷰어 확인만으로는 발견 못 함) → 원본 길이 S로 자른 뒤 누적 증분을 붙이거나, 저장 후 닫고 다시 열어야 함. Windows는 미실행: 권장 흐름은 닫기→교체→다시 열기.",
+    "q6_open_cost": "pdfium-render load_pdf_from_file(526MB 실제 문서): 18.1ms(5회 중앙값, 17.7~19.7), RSS 11.0→22.5MB. 이 함수는 내부적으로 File + FPDF_LoadCustomDocument(필요 구간만 읽기)를 쓰며, 같은 경로의 자체 접근자로 센 열기 중 읽은 양은 2.57MB(158회, 주로 xref 표 127,821항목)로 파일을 통째로 읽지 않음. 합성 500MB는 0.57ms·65KB. 첫 쪽 렌더(1240px)는 실제 문서 189ms, 렌더 후 RSS 159.8MB(JPX 디코딩), 합성 28ms·59.7MB."
+  },
+  "target_save_under_1s": {
+    "met": true,
+    "basis": "측정: 500MB급 문서 append 방식 저장 중앙값 107.3ms(합성)·111.4ms(실제), 최대 113.3ms. 추정: 페이지 캐시가 비어 있는 경우 복제 직후 파일 측정값(append-inplace 167~171ms, chain 1회차 152~175ms)으로 보아 200ms 안팎. Windows(복제 기능 없음) 전체 복사 경로는 macOS 대리 측정 append-copy 229~236ms, Windows 실측 없음.",
+    "not_met": "full/noinc(전체 다시 쓰기)는 실제 문서 1.25~1.28s로 목표 초과, 피크 RSS 756MB로 메모리 목표(500MB)도 초과"
+  },
+  "recommended_flow": {
+    "summary": "저장 전용 핸들 + PDFium 증분 출력의 원본 이후 구간만 추출 + (macOS) clonefile 임시 파일에 덧붙여 rename",
+    "steps": [
+      "1. 저장 요청 시 PDFium 워커에서 현재 파일을 저장 전용으로 새로 연다: CountingAccess(FPDF_FILEACCESS, std::fs::File) → FPDF_LoadCustomDocument → Pdfium::load_pdf_from_handle. 원본 길이 S = m_FileLen.",
+      "2. 프런트 모델의 미저장 주석 연산을 영향받는 쪽에만 적용: page.set_content_regeneration_strategy(Manual) 후 annotations_mut()로 생성·수정·삭제.",
+      "3. FPDF_SaveAsCopy(handle, Sink{skip:S}, FPDF_INCREMENTAL): 콜백에서 앞 S바이트는 버리고 이후만 메모리에 모음. passed_bytes >= S 확인.",
+      "4. (권장) delta.rs 방식으로 원본에 있던 이미지 XObject를 빼고 xref 재작성 → 증분이 쪽당 수백 KB에서 수십 KB로 감소.",
+      "5. 같은 폴더 임시 파일: macOS clonefile(원본→tmp), 필요하면 set_len(S), 증분을 끝에 pwrite, fsync(+F_FULLFSYNC).",
+      "6. 새 xref 구간 오프셋 검사(덧붙인 구간만, 수 ms) 실패 시 tmp 삭제 후 오류.",
+      "7. 저장 핸들 닫기(PdfDocument drop 후 FPDF_FILEACCESS 해제).",
+      "8. rename(tmp, 원본) + 폴더 fsync. macOS는 보기 핸들이 열린 채 교체 가능.",
+      "9. 보기 핸들은 저장 직후 닫고 다시 연다(18ms). Windows는 8 앞에서 보기 핸들을 먼저 닫는다(미검증).",
+      "Windows 대안(미검증): 복제가 없으므로 (a) 전체 복사 후 덧붙여 MoveFileEx 교체, 또는 (b) 저널에 S를 먼저 기록·fsync한 뒤 원본 끝에 직접 덧붙이고 실패·비정상 종료 시 set_len(S)로 복구(원본 앞 S바이트는 건드리지 않음)."
+    ],
+    "code_locations": {
+      "open_with_handle": "spikes/save/src/main.rs open_session, Session",
+      "filewrite_fileaccess": "spikes/save/src/ffi.rs CountingAccess, Sink, write_block, get_block",
+      "save_flow": "spikes/save/src/main.rs save_session (append 분기)",
+      "delta_filter": "spikes/save/src/delta.rs parse, filter_existing_images",
+      "xref_check": "spikes/save/src/xref.rs validate",
+      "clone_fsync": "spikes/save/src/ffi.rs clonefile, full_fsync, fsync_dir"
+    }
+  },
+  "unresolved": [
+    "Windows 실행 검증 없음: 열린 파일 rename 교체(FILE_SHARE_DELETE 여부), 500MB 복사 시간, c_ulong이 32비트라 FPDF_FILEACCESS m_FileLen 4GB 제한.",
+    "콜드 캐시 실측 없음(purge에 sudo 필요). 복제 직후 파일 값으로 추정만 함.",
+    "fsync 5~11ms, F_FULLFSYNC 0.005~0.011ms 값이 500MB 신규 기록치고 비정상적으로 작음. 측정 방식 또는 APFS 동작 확인 필요(내구성 비용 미확정).",
+    "xref 스트림·객체 스트림을 쓰는 원본, 암호화 문서, PDFium이 복구(repair)한 문서에서 FPDF_INCREMENTAL 출력 형태와 delta.rs 파서 동작 미검증(이번 세 문서는 모두 고전 xref 표).",
+    "pdfium-render PdfQuadPoints::from_rect로 만든 Highlight(/AP 없음)는 PDFKit에서 사각형이 아니라 모래시계(나비넥타이) 모양으로 그려짐(실제 문서 chain 2회차 PDFKit 렌더로 확인). QuadPoints 꼭짓점 순서 문제로 보이며, PDFium 렌더에서는 중심 픽셀 변화가 없었음(교차점이라 비어 보였을 가능성). 저장 방식과는 무관하나 주석 스파이크에서 QuadPoints 순서(PDF 규격: 좌상·우상·좌하·우하)와 외관 생성 방침 확인 필요.",
+    "load_pdf_from_handle 이후 원시 핸들을 계속 쓰는 것은 pdfium-render 문서 계약 밖. 포크/상류 PR 여부 결정 필요.",
+    "pdfium-render 기본값 AutomaticOnEveryChange는 주석 생성 시 FPDFPage_GenerateContent를 호출. 이번 문서에서는 증분 크기 차이가 없었으나(inc-regen-auto) 내용 스트림 재생성 위험을 피하려면 Manual 권장."
+  ]
+}

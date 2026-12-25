@@ -1,0 +1,41 @@
+# 빌드 산출물
+target/
+node_modules/
+dist/
+*.tsbuildinfo
+
+# 작업용 워크트리 (정리는 pnpm artifacts:clean, agent-docs/빌드-테스트.md 8절)
+_worktrees/
+
+# 워크트리 작업의 계획·진행 기록 (로컬 보관용)
+plan/
+
+# 내려받은 PDFium 바이너리 (scripts/fetch-pdfium.sh 로 다시 받습니다)
+src-tauri/libs/
+
+# Tauri 생성물
+src-tauri/gen/
+
+# 스파이크 실행 결과물 (요약 JSON 은 spikes/*/results/ 에 커밋합니다)
+spikes/*/out/
+
+# 로컬 서명 비밀과 검증된 릴리스 산출물 (scripts/signing-identity.swift, scripts/release.mjs)
+/signing/
+/release/
+/.env.signing.local
+
+# 비밀 파일 (위치와 무관하게)
+*.p12
+*.pem
+*.key
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# 브라우저 자동화 도구의 화면 캡처와 기록
+.playwright-mcp/
+
+# OS·편집기
+.DS_Store
+*.log

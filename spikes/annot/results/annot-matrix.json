@@ -1,0 +1,143 @@
+{
+  "title": "M0 S3 주석 스파이크 요약 (종류 x 속성 x API x 타 뷰어 표시)",
+  "date": "2026-12-24",
+  "environment": {
+    "os": "macOS arm64 27.3",
+    "pdfium": "8179 dylib (src-tauri/libs/mac-arm64)",
+    "pdfium-render": "0.9.8 (features: default + dates)",
+    "lopdf": "0.48.0",
+    "subsetter": "0.2.6",
+    "ttf-parser": "0.25.1",
+    "viewersChecked": ["PDFium(다시 열어 주석 포함 렌더)", "PDFKit(Swift PDFPage.draw)", "QuickLook(qlmanage -t, 첫 쪽만)"],
+    "viewersNotChecked": ["Acrobat", "Edge", "Windows 전반"]
+  },
+  "legend": {
+    "확인": "코드 실행 결과(JSON) 또는 PNG를 직접 보고 확인함",
+    "추정": "실행 근거 없이 소스·헤더·정황으로 판단함",
+    "LL": "PDFium 저수준 FPDFAnnot_* (pdfium-render bindings() 경유)",
+    "HL": "pdfium-render 0.9.8 고수준 API"
+  },
+  "evidenceFiles": {
+    "q1-q2-q5-roundtrip.json": "8종 생성→저장→재열기→읽기→수정→삭제→재저장→재확인 (LL)",
+    "q1-highlevel.json": "HL 범위 + AP 있는 주석에서 HL 색 쓰기 하위 프로세스(SIGSEGV)",
+    "q3-line.json": "Line (a)(b)(c)",
+    "q4-freetext-ko.json": "FreeText 한글 F1~F4, DR_trick, F5_stampSubset",
+    "q5-ap.json": "AP 세부(외형 객체로 색 읽기, Rect만 바꿀 때, 메모 직접 AP, 8x8 렌더로 AP 강제)",
+    "q6-preserve.json": "외부(PDFKit) 주석 보존 A/B/C, AP 있는 원본·AP 없는 원본",
+    "q7-text-rects.json": "텍스트 레이어 글자 범위·사각형",
+    "extra-pdfkit-resave-scan.json": "PDFKit 재저장 후 NM·사용자 키 보존, 스캔 쪽 영역 형광펜·렌더 비용",
+    "png/": "대표 PNG (파일명에 질문 번호·방식·뷰어 표기)"
+  },
+
+  "commonProperties": {
+    "rect": { "LL": "FPDFAnnot_SetRect/GetRect 확인", "HL": "set_bounds/bounds 확인",
+              "caveat": "SetRect 는 AP 를 고치지 않음 → 기존 AP 가 새 Rect 로 늘어나 그려짐(확인, png/q5-AP유지한채Rect변경-늘어남.png). PDFium 이 AP 를 만들 때 Text 는 Rect 를 20x20 으로, Ink 는 선 굵기만큼 넓힘(확인)." },
+    "quadPoints": { "LL": "FPDFAnnot_AppendAttachmentPoints/SetAttachmentPoints/GetAttachmentPoints 확인", "HL": "attachment_points_mut().create_attachment_point_at_end 확인" },
+    "inkPaths": { "LL": "FPDFAnnot_AddInkStroke/GetInkListPath/RemoveInkList 확인", "HL": "없음(objects_mut 로 외형 경로만 추가, /InkList 미기록 확인)" },
+    "strokeColor_C": { "LL": "FPDFAnnot_SetColor/GetColor 는 AP 가 없을 때만 성공. AP 가 있으면 둘 다 실패(false/None) 확인", "HL": "AP 없을 때 set/get 확인. AP 있을 때 stroke_color()=Err, set_stroke_color()=프로세스 SIGSEGV(신호 11) 확인",
+                       "readWithAP": "외형 객체 색(HL annotation.objects() → stroke_color/fill_color/stroke_width, 또는 LL FPDFAnnot_GetObject+FPDFPageObj_Get*Color) 로 읽힘 확인",
+                       "caveat": "AP 가 없을 때 키가 없어도 기본값을 돌려줌(Highlight IC=노랑, 그 외 검정) 확인 → FPDFAnnot_HasKey 로 먼저 확인" },
+    "fillColor_IC": { "LL": "C 와 같음(COLORTYPE_InteriorColor)", "HL": "C 와 같음" },
+    "borderWidth": { "LL": "FPDFAnnot_SetBorder/GetBorder(/Border 배열) 확인. SetBorder 는 기존 AP 를 지움 확인", "HL": "없음",
+                     "caveat": "PDFKit 등은 /BS /W 를 씀 → GetBorder 로 못 읽음(확인). 외부 주석 선 굵기는 외형 객체 stroke_width 로만 읽힘" },
+    "opacity_CA": { "LL": "SetColor 의 A 인자가 /CA 로 기록, GetNumberValue(\"CA\") 로 AP 와 무관하게 읽힘 확인", "HL": "PdfColor 알파로만(AP 없을 때)" },
+    "fontSize_DA": { "LL": "SetStringValue/GetStringValue(\"DA\") 로 문자열 쓰기·읽기 확인(크기·색은 파싱 필요)", "HL": "쓰기 없음",
+                     "caveat": "PDFKit 은 /DA 를 이름 객체로 저장하기도 함(확인) → PDFium 이 빈 AP 를 만듦" },
+    "contents": { "LL": "한글·이모지·줄바꿈 UTF-16 왕복 확인", "HL": "set_contents/contents 확인" },
+    "modified_M": { "LL": "SetStringValue(\"M\", \"D:...\") 왕복 확인", "HL": "set_modification_date 확인(dates feature, 형식 D:YYYYMMDDHHmmSSZ00'00'), HL 문자열 쓰기마다 M 자동 갱신" },
+    "id_NM": { "LL": "SetStringValue/GetStringValue(\"NM\") 저장·재열기 유지 확인, PDFKit 재저장 후에도 유지 확인", "HL": "name() 읽기만, 쓰기 없음" },
+    "customKeys": { "LL": "/MPDFKind, /MPDFGeom, /MPDFStyle 문자열 키 저장·재열기·PDFKit 재저장 후 유지 확인", "HL": "없음",
+                    "note": "PDFKit annotationKeyValues 는 사용자 키와 /AP 를 보여주지 않음(확인) — 그래도 재저장 시 파일에서는 유지됨(확인)" },
+    "delete": { "LL": "FPDFPage_RemoveAnnot 후 저장·재열기에서 사라짐 확인", "HL": "delete_annotation 존재(이번에 미시험)" },
+    "AP_generation": { "atCreate": "생성 직후 AP 없음(확인)", "atPageLoadOnly": "고수준 쪽 다시 열기만으로는 생성 안 됨(확인)",
+                       "atRender": "주석 포함 렌더 때 8종 모두 생성되어 문서에 기록됨(FreeText 포함) + 비표준 키 /PDFIUM_HasGeneratedAP 추가(확인)",
+                       "forceBeforeSave": "8x8 픽셀 렌더로 생성됨, 0.4~0.6ms(텍스트 쪽·스캔 쪽 모두, 확인)",
+                       "sideEffect": "FreeText AP 생성 시 카탈로그에 /AcroForm << /DA (/Helv 12 Tf 0 g) /DR << /Font << /Helv >> >> >>(/Fields 없음) 추가(확인)" }
+  },
+
+  "types": [
+    { "type": "Highlight", "create": "LL 확인 / HL 확인", "fields": "quads, rect, C, CA, Contents, NM, M, 사용자 키 모두 왕복 확인",
+      "modify": "AP 제거 → SetColor → SetAttachmentPoints → 렌더로 AP 재생성 확인", "pdfiumAP": "생성함(BM /Multiply + CA)",
+      "viewers": { "withAP": "PDFium 보임 / PDFKit 보임 / QuickLook 보임 (확인)", "withoutAP": "PDFKit 은 직접 그려 보임 / QuickLook 안 보임 (확인)" } },
+    { "type": "Underline", "create": "LL 확인 / HL 확인", "fields": "Highlight 와 같음 확인", "modify": "확인", "pdfiumAP": "생성함",
+      "viewers": { "withAP": "보임/보임/보임 (확인)", "withoutAP": "PDFKit 보임 / QuickLook 안 보임 (확인)" } },
+    { "type": "StrikeOut", "create": "LL 확인 / HL 확인", "fields": "Highlight 와 같음 확인", "modify": "확인", "pdfiumAP": "생성함",
+      "viewers": { "withAP": "보임/보임/보임 (확인)", "withoutAP": "PDFKit 보임 / QuickLook 안 보임 (확인)" } },
+    { "type": "FreeText", "create": "LL 확인 / HL 확인", "fields": "rect, DA(크기·색), Contents, Border, C(배경), NM, M 왕복 확인",
+      "modify": "확인(영문)", "pdfiumAP": "생성하지만 /Helv WinAnsi 비임베드라 한글이 공백으로 빠짐(확인). DA 에 한글 글꼴명을 넣어도 Helvetica 로 생성(확인). FPDFAnnot_AppendObject 거부(false, 확인)",
+      "viewers": { "withAP_korean": "PDFium·PDFKit·QuickLook 모두 'ABC 123' 만 보임 (확인)", "withoutAP_korean": "PDFKit 만 직접 그려 한글 보임, QuickLook 안 보임, PDFium 은 렌더 때 AP 를 만들며 한글 빠짐 (확인)" } },
+    { "type": "Square", "create": "LL 확인 / HL 확인", "fields": "rect, C, IC, Border, CA, Contents, NM, M 왕복 확인", "modify": "SetBorder(AP 자동 제거) → SetColor/IC → SetRect → 렌더 확인", "pdfiumAP": "생성함(테두리·채움·CA 반영)",
+      "viewers": { "withAP": "보임/보임/보임 (확인)", "withoutAP": "PDFKit 보임 / QuickLook 안 보임 (확인)" } },
+    { "type": "Circle", "create": "LL 확인 / HL 생성 함수 없음(0.9.8 소스 확인)", "fields": "Square 와 같음 확인", "modify": "확인", "pdfiumAP": "생성함",
+      "viewers": { "withAP": "보임/보임/보임 (확인)", "withoutAP": "PDFKit 보임 / QuickLook 안 보임 (확인)" } },
+    { "type": "Ink", "create": "LL 확인 / HL 생성은 되나 /InkList 없이 외형 경로만", "fields": "InkList, rect, C, Border, NM, M 왕복 확인", "modify": "AP 제거 → RemoveInkList → AddInkStroke → 렌더 확인", "pdfiumAP": "생성함(Rect 를 선 굵기만큼 넓힘)",
+      "viewers": { "withAP": "보임/보임/보임 (확인)", "withoutAP": "PDFKit 보임 / QuickLook 안 보임 (확인)" } },
+    { "type": "Text(메모)", "create": "LL 확인 / HL 확인", "fields": "rect, C, Contents(한글·이모지·줄바꿈), NM, M 왕복 확인", "modify": "확인", "pdfiumAP": "생성하지만 /C 무시(항상 노랑) + Rect 20x20 고정(확인). FPDFAnnot_SetAP 로 직접 만든 아이콘 AP 는 반영됨(확인)",
+      "viewers": { "withAP": "보임/보임/보임 (확인)", "withoutAP": "PDFKit 보임(자체 아이콘) / QuickLook 안 보임 (확인)" } }
+  ],
+
+  "line": {
+    "a_createLineDirect": { "result": "FPDFAnnot_IsSupportedSubtype(LINE)=false, FPDFPage_CreateAnnot(page, 4)=NULL (확인)" },
+    "b_inkPlusCustomKeys": { "result": "Ink 획0=본선, 획1=화살촉(날개-끝-날개), /MPDFKind=line|arrow, /MPDFGeom=\"x1 y1 x2 y2\". 생성·재열기 읽기·끝점 수정·재저장 확인. PDFium·PDFKit·QuickLook 모두 보임(확인). PDFKit 재저장 후 키 유지(확인)",
+                             "otherViewers": "타 뷰어에는 Ink(펜) 주석으로 보임 — 선 도구로 재편집은 안 됨(추정, Acrobat 미검증)" },
+    "c_lopdfLineAnnot": { "result": "PDFium 으로 열면 Subtype Line, GetLine·NM·사용자 키 읽힘(확인). AP 없으면 PDFium 렌더에서 안 보임(Line AP 생성 안 함, 확인), PDFKit 은 /L 로 직접 그림(확인). PDFium 으로 수정 시 /L 을 바꿀 API 없음, AP 가 있으면 SetColor 실패, 직접 SetAP 로 위치는 바꿨지만 PDFKit 에서 색이 검정으로 어긋남(확인, 원인 미확인)",
+                          "cost": "lopdf 로 526MB 원본을 읽으면 0.16초, 최대 메모리 1.41GB(/usr/bin/time -l, 확인) — 스펙 6절 500MB 목표 초과" },
+    "recommendation": "(b) Ink + /MPDFKind + /MPDFGeom. PDFium API 만으로 생성·수정·AP 생성이 닫히고 세 렌더러 모두 보임."
+  },
+
+  "freeTextKorean": {
+    "rootCause": "PDFium 이 만드는 FreeText AP 는 /DA 글꼴을 /AcroForm /DR 에서 찾고, 없으면 /Helv(Type1, WinAnsi, 비임베드)로 만들어 한글 글자를 공백으로 바꿈. FreeText 에는 텍스트 객체를 넣을 수 없고(AppendObject 거부), FPDFAnnot_SetAP 는 /Font 리소스를 붙일 수 없음 (확인)",
+    "variants": {
+      "F1_pdfiumAP": "한글 누락: PDFium·PDFKit·QuickLook (확인)",
+      "F1n_noAP": "PDFKit 만 보임, QuickLook 안 보임 (확인)",
+      "F2_DA에한글글꼴명": "한글 누락 (확인)",
+      "F3a_lopdf_비임베드CJK_AP": "세 렌더러 모두 보임. PDFium 은 명조 계열·넓은 자간으로 대체 (확인)",
+      "F3b_PDFium임베드AP_Subtype만FreeText": "세 렌더러 모두 보임 (확인). 단 Subtype 변경에 외부 기록기 필요",
+      "F4_Stamp_전체글꼴임베드": "세 렌더러 모두 보임 (확인). AppleGothic 15MB → 파일 6.2MB, 재편집 때 글꼴을 다시 불러오면 12.4MB (확인)",
+      "F5_Stamp_서브셋임베드": "세 렌더러 모두 같은 글꼴로 보임, 재편집 확인. 서브셋 5.3KB, 파일 11KB→16.8KB, 재편집 후 22KB (확인). FPDFText_LoadCidType2Font + FPDFText_SetCharcodes + FPDFAnnot_AppendObject 로 PDFium API 만 사용",
+      "DR_AcroForm에한글글꼴등록": "/DR 에 비임베드 Adobe-Korea1 글꼴(KoGothic)을 1회 등록하면 PDFium 이 FreeText AP 를 UCS-2 로 생성, 내용·크기·색 수정 후 AP 재생성까지 PDFium 만으로 됨. 세 렌더러 모두 한글 보임(KS X 1001 밖 '똠' 포함). PDFium 은 명조, PDFKit 은 고딕으로 대체 (확인). /DR 등록 자체는 공개 API 로 불가 → 외부 기록기 필요"
+    },
+    "contentsUtf16": "Contents 한글·이모지·줄바꿈 왕복 확인",
+    "recommendation": "M2 텍스트 박스는 Stamp + 서브셋 임베드 한글 글꼴(F5), 원문은 /Contents, 스타일은 /MPDFStyle. 줄바꿈·배치는 앱이 계산. 타 뷰어에서 '글 상자'로 편집하는 것이 필요해지면 /DR 방식(FreeText)을 2차 후보로 검토."
+  },
+
+  "preserve": {
+    "foreignWithAP": "PDFKit 이 AP 와 함께 저장한 6종(Highlight/Square/FreeText/Text/Line/Ink, 벤더 키 AAPL:AKExtras 포함)은 A(렌더 없음)·B(렌더 후)·C 모두 사전·AP 스트림 동일 (확인)",
+    "foreignWithoutAP": "A 는 동일. B(표시용 렌더 후 저장)는 PDFium 이 AP + /PDFIUM_HasGeneratedAP 를 넣고 Ink Rect ±1pt 변경. PDFKit FreeText(DA 가 이름 객체)는 7바이트 빈 AP 가 생겨 저장 후 PDFKit 에서 사라짐 (확인, png/q6-*). C(열 때 AP 없던 외부 주석의 AP 제거 + Rect 복원)는 AP·Rect 는 원래대로, /PDFIUM_HasGeneratedAP 키만 남음(키 삭제 API 없음) (확인)",
+    "recommendation": "열 때 외부 주석별 AP 유무·Rect 를 기록하고, 저장 직전 AP 가 없던 외부 주석은 SetAP(NULL) + SetRect 로 되돌린다."
+  },
+
+  "textRects": {
+    "result": "PdfPageText.chars()/segments_subset(start,count)(=FPDFText_CountRects/GetRect)로 줄·글꼴 단위 사각형, get_char_near_point 로 드래그 두 점 → 글자 범위 → 2줄 사각형, chars_inside_rect 로 영역 → 글자 확인. 한 줄도 글꼴이 바뀌면 사각형이 나뉨(한글/영문 분리). 이미지 PDF 는 글자 0개 (확인)",
+    "recommendation": "텍스트 선택 마크업은 segments_subset 사각형을 그대로 쿼드포인트 여러 개로 기록. 텍스트 없는 쪽은 영역 형광펜."
+  },
+
+  "toolRecommendations": [
+    { "tool": "텍스트 선택 형광펜·밑줄·취소선", "record": "Highlight / Underline / StrikeOut, /QuadPoints(줄·런 단위), /C, /CA(형광펜 기본 1.0: AP 가 Multiply), /NM, /MPDFKind, /M, /Contents", "api": "LL FPDFAnnot_* + HL PdfPageText.segments_subset", "ownAP": "불필요(PDFium 생성, 저장 전 8x8 렌더로 강제)", "viewers": "PDFium·PDFKit·QuickLook 보임 (확인)" },
+    { "tool": "영역 형광펜", "record": "Highlight, 드래그 사각형 1개를 쿼드포인트로, /MPDFKind=areaHighlight", "api": "LL", "ownAP": "불필요", "viewers": "스캔 쪽 PDFium·PDFKit 보임 (확인)" },
+    { "tool": "텍스트 박스", "record": "Stamp + 서브셋 임베드 한글 글꼴 텍스트 객체(외형), /Contents=원문, /MPDFKind=textbox, /MPDFStyle=JSON(글꼴 크기·색·배경·테두리)", "api": "LL FPDFText_LoadCidType2Font, FPDFPageObj_CreateTextObj, FPDFText_SetCharcodes, FPDFAnnot_AppendObject/RemoveObject + subsetter + ttf-parser", "ownAP": "PDFium 이 객체로 생성(앱이 줄바꿈·배치 계산)", "viewers": "PDFium·PDFKit·QuickLook 보임 (확인), 타 뷰어에서는 Stamp 로 취급(추정)" },
+    { "tool": "사각형, 타원", "record": "Square / Circle, /Rect, /C, /IC, /Border, /CA", "api": "LL (Circle 은 HL 생성 없음)", "ownAP": "불필요", "viewers": "보임 (확인)" },
+    { "tool": "선, 화살표", "record": "Ink(획0 본선, 획1 화살촉), /MPDFKind=line|arrow, /MPDFGeom", "api": "LL", "ownAP": "불필요", "viewers": "보임 (확인)" },
+    { "tool": "자유 곡선 펜", "record": "Ink /InkList, /C, /Border, /CA", "api": "LL (HL 은 /InkList 를 못 씀)", "ownAP": "불필요", "viewers": "보임 (확인)" },
+    { "tool": "메모", "record": "Text, /Rect(20x20), /C, /Contents", "api": "LL", "ownAP": "색을 반영하려면 FPDFAnnot_SetAP 로 아이콘 AP 직접 작성(글꼴 불필요, 확인). 노랑 고정이면 불필요", "viewers": "보임 (확인)" }
+  ],
+
+  "appRules": [
+    "주석 계층은 LL 로 구현한다. pdfium-render 0.9.8 은 주석·쪽 원시 핸들을 공개하지 않으므로 FPDF_LoadDocument 핸들을 load_pdf_from_handle 로 감싸 렌더·텍스트·저장은 HL, 주석은 같은 핸들에서 FPDF_LoadPage 로 연 쪽에 LL 로 처리한다(이 스파이크 전체가 이 구성으로 동작, 확인).",
+    "pdfium-render HL 의 set_stroke_color/set_fill_color 는 AP 가 있는 주석에서 SIGSEGV 를 내므로 쓰지 않는다(확인).",
+    "속성 변경 순서: FPDFAnnot_SetAP(NULL) → 속성 기록 → AP 재생성(8x8 렌더 또는 직접 SetAP). AP 를 남기면 SetColor 실패, SetRect 는 낡은 AP 가 늘어남(확인).",
+    "우리 주석의 스타일(색·굵기·투명도·글꼴 크기)은 /MPDFStyle 에도 기록해 AP 유무와 무관하게 읽는다. 외부 주석 색·굵기는 외형 객체에서 읽는다(확인된 경로).",
+    "저장 전: 변경된 쪽을 8x8 렌더해 AP 를 강제 생성하고, 열 때 AP 가 없던 외부 주석은 AP 제거·Rect 복원(확인된 C 흐름).",
+    "id 는 /NM 에 앱이 만든 UUID 를 쓴다(저장·재열기·PDFKit 재저장 후 유지, 확인)."
+  ],
+
+  "unverified": [
+    "Acrobat·Edge·Windows 에서의 표시(서브셋 Stamp, /DR 비임베드 글꼴, Ink 화살표 포함)",
+    "Windows 시스템 한글 글꼴(맑은 고딕) 서브셋 임베드 가능 여부와 라이선스 임베드 권한. macOS AppleGothic 임베드는 개인용 전제(추정)",
+    "증분 저장(FPDF_INCREMENTAL)과 이번 주석 연산의 조합 — 이 스파이크의 저장은 모두 flags=0 전체 저장(spike-save 범위)",
+    "서브셋 Stamp 외형 객체에서 PDFium 텍스트 추출이 빈 문자열 — ToUnicode 를 다른 뷰어 복사로 확인하지 않음",
+    "PDFKit 이 PDFium 으로 수정한 lopdf Line(c2)을 검정으로 그리는 원인",
+    "텍스트 박스 여러 줄 배치(줄바꿈·정렬) 구현과 회전된 쪽·CropBox 오프셋",
+    "HL delete_annotation, Squiggly, 주석 수가 많을 때의 성능"
+  ]
+}

@@ -1,0 +1,35 @@
+[package]
+name = "print-spike"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "M3 인쇄 검증: PDFKit 인쇄 작업을 창에 붙는 시트로 띄웁니다(macOS)"
+
+# 저장소 루트 Cargo 워크스페이스와 분리합니다.
+[workspace]
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSGeometry",
+    "NSObject",
+    "NSString",
+    "NSURL",
+] }
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSApplication",
+    "NSGraphics",
+    "NSPrintInfo",
+    "NSPrintOperation",
+    "NSResponder",
+    "NSRunningApplication",
+    "NSView",
+    "NSWindow",
+] }
+objc2-pdf-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "PDFDocument",
+    "objc2-app-kit",
+] }

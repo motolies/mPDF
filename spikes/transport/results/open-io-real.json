@@ -1,0 +1,149 @@
+{
+  "generated_at": "2026-12-24T08:48:16.357Z",
+  "question": "load_pdf_from_file이 526MB 파일을 통째로 메모리에 올리는가, 필요한 부분만 읽는가",
+  "conditions": {
+    "machine": {
+      "os": {
+        "ProductName": "\tmacOS",
+        "ProductVersion": "\t27.3",
+        "BuildVersion": "\t26C62"
+      },
+      "cpu": "Apple M1 Pro",
+      "cpu_count": 10,
+      "total_mem_gib": 32,
+      "node": "v24.14.1",
+      "crates": {
+        "tauri": "2.13.1",
+        "wry": "0.58.2",
+        "pdfium-render": "0.9.8",
+        "jpeg-encoder": "0.7.1",
+        "png": "0.18.1"
+      },
+      "pdfium": "MAJOR=160 MINOR=0 BUILD=8179 PATCH=0",
+      "build": "cargo release (opt-level=3, lto, codegen-units=1, strip, panic=abort), pnpm tauri build"
+    },
+    "doc": {
+      "name": "real-book.pdf",
+      "bytes": 526201151,
+      "mib": 501.825,
+      "page_count": 958
+    },
+    "how": "pdfium-render 0.9.8의 load_pdf_from_file은 File을 load_pdf_from_reader에 넘기고, FPDF_LoadCustomDocument의 블록 콜백이 매번 seek+read합니다(소스 확인). 같은 경로에 File을 감싼 계측 리더를 넣어 PDFium이 요청한 바이트·호출 수를 세고, 앱 프로세스 RSS·phys_footprint·실제 디스크 읽기(ri_diskio_bytesread)를 함께 기록했습니다. memory 단계(load_pdf_from_file 직접 사용)의 open 전후 RSS 변화도 참고합니다.",
+    "checkpoints": "after_open → after_first_page(0쪽 1190px 렌더) → after_11_pages(0~10쪽)"
+  },
+  "results": {
+    "cold": {
+      "screen_locked": false,
+      "cache_resident_before_mib": 0,
+      "file_bytes": 526201151,
+      "rust_open_ms": 23.379,
+      "page_count": 958,
+      "reads": {
+        "after_open": {
+          "bytes": 3095619,
+          "mib": 2.952,
+          "calls": 214,
+          "max_offset_mib": 501.825,
+          "fraction_of_file": 0.006
+        },
+        "after_first_page": {
+          "bytes": 3109132,
+          "mib": 2.965,
+          "calls": 232,
+          "max_offset_mib": 501.825,
+          "fraction_of_file": 0.006
+        },
+        "after_11_pages": {
+          "bytes": 5472372,
+          "mib": 5.219,
+          "calls": 489,
+          "max_offset_mib": 501.825,
+          "fraction_of_file": 0.01
+        }
+      },
+      "app_process": [
+        {
+          "label": "before_open",
+          "rss_mib": 101.344,
+          "phys_footprint_mib": 38.173,
+          "diskio_bytesread_mib": 0.012
+        },
+        {
+          "label": "after_open",
+          "rss_mib": 133.125,
+          "phys_footprint_mib": 68.845,
+          "diskio_bytesread_mib": 3.027
+        },
+        {
+          "label": "after_first_page",
+          "rss_mib": 246.313,
+          "phys_footprint_mib": 181.486,
+          "diskio_bytesread_mib": 3.027
+        },
+        {
+          "label": "after_11_pages",
+          "rss_mib": 285.109,
+          "phys_footprint_mib": 215.673,
+          "diskio_bytesread_mib": 5.574
+        }
+      ]
+    },
+    "warm": {
+      "screen_locked": false,
+      "cache_resident_before_mib": 5.563,
+      "file_bytes": 526201151,
+      "rust_open_ms": 19.2,
+      "page_count": 958,
+      "reads": {
+        "after_open": {
+          "bytes": 3095619,
+          "mib": 2.952,
+          "calls": 214,
+          "max_offset_mib": 501.825,
+          "fraction_of_file": 0.006
+        },
+        "after_first_page": {
+          "bytes": 3109132,
+          "mib": 2.965,
+          "calls": 232,
+          "max_offset_mib": 501.825,
+          "fraction_of_file": 0.006
+        },
+        "after_11_pages": {
+          "bytes": 5472372,
+          "mib": 5.219,
+          "calls": 489,
+          "max_offset_mib": 501.825,
+          "fraction_of_file": 0.01
+        }
+      },
+      "app_process": [
+        {
+          "label": "before_open",
+          "rss_mib": 100.609,
+          "phys_footprint_mib": 37.376,
+          "diskio_bytesread_mib": 0.008
+        },
+        {
+          "label": "after_open",
+          "rss_mib": 132.438,
+          "phys_footprint_mib": 68.095,
+          "diskio_bytesread_mib": 0.008
+        },
+        {
+          "label": "after_first_page",
+          "rss_mib": 245.641,
+          "phys_footprint_mib": 180.751,
+          "diskio_bytesread_mib": 0.008
+        },
+        {
+          "label": "after_11_pages",
+          "rss_mib": 276.625,
+          "phys_footprint_mib": 211.142,
+          "diskio_bytesread_mib": 0.008
+        }
+      ]
+    }
+  },
+  "failures": []
+}

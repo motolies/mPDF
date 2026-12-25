@@ -1,0 +1,1920 @@
+{
+  "DR_trick": {
+    "apAfterEditRender": "/GS gs q\n1 1 .8 rg\n60.5 90.5 319 49 re f\nQ\nq\n1 0 0 rg\n60 90 320 50 re\n61 91 318 48 re f*\nQ\n/Tx BMC\nq\nBT\n1 0 0 rg\n61 108.159996 Td\n/KoGothic 18 Tf\n(Â˘È\u0015",
+    "apAfterRender": "/GS gs q\n1 1 .8 rg\n60.5 100.5 269 39 re f\nQ\nq\n0 0 1 rg\n60 100 270 40 re\n61 101 268 38 re f*\nQ\n/Tx BMC\nq\nBT\n0 0 1 rg\n61 114.68 Td\n/KoGothic 14 Tf\n(Õ\\\\®",
+    "create": {
+      "bg": true,
+      "border": true,
+      "contents": true,
+      "da": true,
+      "rect": true
+    },
+    "edit": {
+      "clearAP": true,
+      "contents": true,
+      "da": true,
+      "rect": true
+    },
+    "inspect": {
+      "bytes": 12574,
+      "file": "<scratch>/annot/out/ft_dr_edit.pdf",
+      "pages": [
+        {
+          "annotations": [
+            {
+              "AP": {
+                "BBox": [
+                  60,
+                  90,
+                  380,
+                  140
+                ],
+                "Matrix": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "contentHead": "/GS gs q\n1 1 .8 rg\n60.5 90.5 319 49 re f\nQ\nq\n1 0 0 rg\n60 90 320 50 re\n61 91 318 48 re f*\nQ\n/Tx BMC\nq\nBT\n1 0 0 rg\n61 108.159996 Td\n/KoGothic 18 Tf\n(�\u0018�\u0015\u0000:\u0000 �\u0000���",
+                "contentLen": 194,
+                "fonts": [
+                  {
+                    "BaseFont": "/HYGoThic-Medium",
+                    "Encoding": "/UniKS-UCS2-H",
+                    "Subtype": "/Type0",
+                    "embedded": false,
+                    "res": "KoGothic"
+                  }
+                ],
+                "present": true,
+                "resourceKeys": [
+                  "ExtGState",
+                  "Font"
+                ]
+              },
+              "Border": [
+                0,
+                0,
+                1
+              ],
+              "C": [
+                1,
+                1,
+                0.8
+              ],
+              "CA": 1,
+              "Contents": "수정: 가나다 똠방각하 XYZ",
+              "DA": "/KoGothic 18 Tf 1 0 0 rg",
+              "F": 4,
+              "M": "D:20261224100000+09'00'",
+              "MPDFKind": "freeText",
+              "NM": "ft-DR",
+              "Rect": [
+                60,
+                90,
+                380,
+                140
+              ],
+              "Subtype": "/FreeText",
+              "keys": [
+                "AP",
+                "Border",
+                "C",
+                "CA",
+                "Contents",
+                "DA",
+                "F",
+                "M",
+                "MPDFKind",
+                "NM",
+                "PDFIUM_HasGeneratedAP",
+                "Rect",
+                "Subtype",
+                "Type"
+              ],
+              "obj": "20 0 R"
+            }
+          ],
+          "page": 0
+        },
+        {
+          "annotations": [],
+          "page": 1
+        }
+      ]
+    },
+    "pdfkit": {
+      "file": "<scratch>/annot/out/ft_dr_edit.pdf",
+      "pages": [
+        {
+          "annotations": [
+            {
+              "/DA": "/AppleSDGothicNeo-Regular 18 Tf 1 0 0 rg",
+              "/NM": "ft-DR",
+              "borderWidth": 1,
+              "bounds": [
+                60,
+                90,
+                320,
+                50
+              ],
+              "color": [
+                1,
+                1,
+                0.8,
+                1
+              ],
+              "contents": "수정: 가나다 똠방각하 XYZ",
+              "fontColor": [
+                1,
+                0,
+                0,
+                1
+              ],
+              "fontName": "AppleSDGothicNeo-Regular",
+              "fontSize": 18,
+              "interiorColor": null,
+              "keys": [
+                "/Border",
+                "/C",
+                "/Contents",
+                "/DA",
+                "/F",
+                "/M",
+                "/NM",
+                "/Rect",
+                "/Subtype"
+              ],
+              "modificationDate": "2026-12-24T01:00:00Z",
+              "quadPointCount": 0,
+              "type": "FreeText",
+              "userName": null
+            }
+          ],
+          "page": 0
+        },
+        {
+          "annotations": [],
+          "page": 1
+        }
+      ]
+    },
+    "png": [
+      {
+        "file": "ft_dr.pdf",
+        "pdfium": "<scratch>/annot/png/ft_dr-p0-pdfium.png",
+        "pdfkit": "<scratch>/annot/png/ft_dr-p0-pdfkit.png",
+        "quicklook": "<scratch>/annot/png/ql/ft_dr.pdf.png"
+      },
+      {
+        "file": "ft_dr_edit.pdf",
+        "pdfium": "<scratch>/annot/png/ft_dr_edit-p0-pdfium.png",
+        "pdfkit": "<scratch>/annot/png/ft_dr_edit-p0-pdfkit.png",
+        "quicklook": "<scratch>/annot/png/ql/ft_dr_edit.pdf.png"
+      }
+    ]
+  },
+  "F3a_attach": {
+    "attachedTo": "20 0 R"
+  },
+  "F3b_convert": {
+    "converted": "31 0 R"
+  },
+  "F4_reedit": {
+    "append": {
+      "appendObject": true,
+      "createTextObj": true,
+      "setFill": true,
+      "setText": true
+    },
+    "objectsBefore": 1,
+    "removed": [
+      true
+    ],
+    "setContents": true
+  },
+  "F5_stampSubset": {
+    "create": {
+      "appendObject": true,
+      "fontLoaded": true,
+      "setCharcodes": true,
+      "subsetBytes": 5292
+    },
+    "inspect": {
+      "bytes": 21997,
+      "file": "<scratch>/annot/out/ft_subset_edit.pdf",
+      "pages": [
+        {
+          "annotations": [
+            {
+              "AP": {
+                "BBox": [
+                  60,
+                  100,
+                  380,
+                  140
+                ],
+                "Matrix": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "contentHead": "q .78431374 0 0 rg 0 0 0 RG BT 1 0 0 1 64 112 Tm /FXF2 18 Tf 0 Tr [<0001000200030004000500060007000400080009000A000B0004000C000D000E>] TJ ET Q\n",
+                "contentLen": 143,
+                "fonts": [
+                  {
+                    "BaseFont": "/Untitled",
+                    "Encoding": "/Identity-H",
+                    "Subtype": "/Type0",
+                    "embedded": true,
+                    "res": "FXF1"
+                  },
+                  {
+                    "BaseFont": "/Untitled",
+                    "Encoding": "/Identity-H",
+                    "Subtype": "/Type0",
+                    "embedded": true,
+                    "res": "FXF2"
+                  }
+                ],
+                "present": true,
+                "resourceKeys": [
+                  "ExtGState",
+                  "Font"
+                ]
+              },
+              "Contents": "수정: 가나다 똠방각하 XYZ",
+              "F": 4,
+              "M": "D:20261224100000+09'00'",
+              "MPDFKind": "textbox",
+              "NM": "ft-F5",
+              "Rect": [
+                60,
+                100,
+                380,
+                140
+              ],
+              "Subtype": "/Stamp",
+              "keys": [
+                "AP",
+                "Contents",
+                "F",
+                "M",
+                "MPDFKind",
+                "MPDFStyle",
+                "NM",
+                "Rect",
+                "Subtype",
+                "Type"
+              ],
+              "obj": "17 0 R"
+            }
+          ],
+          "page": 0
+        },
+        {
+          "annotations": [],
+          "page": 1
+        }
+      ]
+    },
+    "pdfkit": {
+      "file": "<scratch>/annot/out/ft_subset_edit.pdf",
+      "pages": [
+        {
+          "annotations": [
+            {
+              "/NM": "ft-F5",
+              "borderWidth": null,
+              "bounds": [
+                60,
+                100,
+                320,
+                40
+              ],
+              "color": null,
+              "contents": "수정: 가나다 똠방각하 XYZ",
+              "interiorColor": null,
+              "keys": [
+                "/Contents",
+                "/F",
+                "/M",
+                "/NM",
+                "/Name",
+                "/Rect",
+                "/Subtype"
+              ],
+              "modificationDate": "2026-12-24T01:00:00Z",
+              "quadPointCount": 0,
+              "type": "Stamp",
+              "userName": null
+            }
+          ],
+          "page": 0
+        },
+        {
+          "annotations": [],
+          "page": 1
+        }
+      ]
+    },
+    "png": [
+      {
+        "file": "ft_subset.pdf",
+        "pdfium": "<scratch>/annot/png/ft_subset-p0-pdfium.png",
+        "pdfkit": "<scratch>/annot/png/ft_subset-p0-pdfkit.png",
+        "quicklook": "<scratch>/annot/png/ql/ft_subset.pdf.png"
+      },
+      {
+        "file": "ft_subset_edit.pdf",
+        "pdfium": "<scratch>/annot/png/ft_subset_edit-p0-pdfium.png",
+        "pdfkit": "<scratch>/annot/png/ft_subset_edit-p0-pdfkit.png",
+        "quicklook": "<scratch>/annot/png/ql/ft_subset_edit.pdf.png"
+      }
+    ],
+    "reedit": {
+      "append": {
+        "appendObject": true,
+        "fontLoaded": true,
+        "setCharcodes": true,
+        "subsetBytes": 5544
+      },
+      "removed": [
+        true
+      ]
+    },
+    "sizes": {
+      "fixture_text.pdf": 11249,
+      "ft_subset.pdf": 16848,
+      "ft_subset_edit.pdf": 21997
+    },
+    "textFromApObjects": {
+      "ft_subset.pdf": [
+        ""
+      ],
+      "ft_subset_edit.pdf": [
+        ""
+      ]
+    }
+  },
+  "apAfterRender": {
+    "ft-F1": {
+      "apHead": "/GS gs q\n1 1 .8 rg\n60.5 680.5 269 39 re f\nQ\nq\n0 0 1 rg\n60 680 270 40 re\n61 681 268 38 re f*\nQ\n/Tx BMC\nq\nBT\n0 0 1 rg\n61 695.142 Td\n/Helv 14 Tf\n( ) Tj\n3.8919983 0 Td\n/Helv 14 Tf\n( ) Tj\n3.8919983 0 Td\n/Helv 14 Tf\n( ABC 123) Tj\nET\nQ\nEMC\n",
+      "apLen": 233
+    },
+    "ft-F1n": {
+      "apHead": "",
+      "apLen": 0
+    },
+    "ft-F2": {
+      "apHead": "/GS gs q\n1 1 .8 rg\n60.5 560.5 269 39 re f\nQ\nq\n0 0 1 rg\n60 560 270 40 re\n61 561 268 38 re f*\nQ\n/Tx BMC\nq\nBT\n0 0 1 rg\n61 575.142 Td\n/HYGoThic-Medium 14 Tf\n( ) Tj\n3.8919983 0 Td\n/HYGoThic-Medium 14 Tf\n( ) Tj\n3.8919983 0 Td\n/HYGoThic-Medium 14 Tf\n( ABC 123) Tj\nET\nQ\nEMC\n",
+      "apLen": 266
+    },
+    "ft-F3a": {
+      "apHead": "/GS gs q\n1 1 .8 rg\n60.5 500.5 269 39 re f\nQ\nq\n0 0 1 rg\n60 500 270 40 re\n61 501 268 38 re f*\nQ\n/Tx BMC\nq\nBT\n0 0 1 rg\n61 515.142 Td\n/Helv 14 Tf\n( ) Tj\n3.8919983 0 Td\n/Helv 14 Tf\n( ) Tj\n3.8919983 0 Td\n/Helv 14 Tf\n( ABC 123) Tj\nET\nQ\nEMC\n",
+      "apLen": 233
+    },
+    "ft-F3b": {
+      "apHead": "q 0 0 1 rg 0 0 0 RG BT 1 0 0 1 64 392 Tm /FXF1 14 Tf 0 Tr [<12FD0AF3000310CE0ED0000312470F3A127C00030029002A002B00030019001A001B>] TJ ET Q\n",
+      "apLen": 139
+    },
+    "ft-F4": {
+      "apHead": "q 0 0 1 rg 0 0 0 RG BT 1 0 0 1 64 452 Tm /FXF1 14 Tf 0 Tr [<12FD0AF3000310CE0ED0000312470F3A127C00030029002A002B00030019001A001B>] TJ ET Q\n",
+      "apLen": 139
+    },
+    "ft-append-probe": {
+      "apHead": "/GS gs q\n0 g\n400 700 160 20 re\n401 701 158 18 re f*\nQ\n",
+      "apLen": 54
+    }
+  },
+  "appendObjectToFreeText": {
+    "appendObject": false,
+    "createTextObj": true,
+    "setFill": true,
+    "setText": true
+  },
+  "create": {
+    "ft-F1": {
+      "bg": true,
+      "border": true,
+      "contents": true,
+      "da": true,
+      "rect": true
+    },
+    "ft-F1n": {
+      "bg": true,
+      "border": true,
+      "contents": true,
+      "da": true,
+      "rect": true
+    },
+    "ft-F2": {
+      "bg": true,
+      "border": true,
+      "contents": true,
+      "da": true,
+      "rect": true
+    },
+    "ft-F3a": {
+      "bg": true,
+      "border": true,
+      "contents": true,
+      "da": true,
+      "rect": true
+    },
+    "ft-F3b": {
+      "contents": true,
+      "objectCount": 1,
+      "rect": true,
+      "style": true,
+      "text": {
+        "appendObject": true,
+        "createTextObj": true,
+        "setFill": true,
+        "setText": true
+      }
+    },
+    "ft-F4": {
+      "contents": true,
+      "objectCount": 1,
+      "rect": true,
+      "style": true,
+      "text": {
+        "appendObject": true,
+        "createTextObj": true,
+        "setFill": true,
+        "setText": true
+      }
+    }
+  },
+  "fileSizes": {
+    "AppleGothic.ttf": 15253080,
+    "fixture_text.pdf": 11249,
+    "ft_final.pdf": 6195733,
+    "ft_final_edited.pdf(글꼴 재로딩)": 12373977,
+    "ft_pdfium.pdf(Stamp 2개, AppleGothic 임베드)": 6195138
+  },
+  "inspect_final": {
+    "bytes": 6195733,
+    "file": "<scratch>/annot/out/ft_final.pdf",
+    "pages": [
+      {
+        "annotations": [],
+        "page": 0
+      },
+      {
+        "annotations": [
+          {
+            "AP": {
+              "BBox": [
+                60,
+                680,
+                330,
+                720
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs q\n1 1 .8 rg\n60.5 680.5 269 39 re f\nQ\nq\n0 0 1 rg\n60 680 270 40 re\n61 681 268 38 re f*\nQ\n/Tx BMC\nq\nBT\n0 0 1 rg\n61 695.142 Td\n/Helv 14 Tf\n( ) Tj\n3.8919983 0",
+              "contentLen": 233,
+              "fonts": [
+                {
+                  "BaseFont": "/Helvetica",
+                  "Encoding": "/WinAnsiEncoding",
+                  "Subtype": "/Type1",
+                  "embedded": false,
+                  "res": "Helv"
+                }
+              ],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState",
+                "Font"
+              ]
+            },
+            "Border": [
+              0,
+              0,
+              1
+            ],
+            "C": [
+              1,
+              1,
+              0.8
+            ],
+            "CA": 1,
+            "Contents": "한글 주석 테스트 ABC 123",
+            "DA": "/Helv 14 Tf 0 0 1 rg",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "freeText",
+            "NM": "ft-F1",
+            "Rect": [
+              60,
+              680,
+              330,
+              720
+            ],
+            "Subtype": "/FreeText",
+            "keys": [
+              "AP",
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "DA",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "Type"
+            ],
+            "obj": "17 0 R"
+          },
+          {
+            "AP": {
+              "present": false
+            },
+            "Border": [
+              0,
+              0,
+              1
+            ],
+            "C": [
+              1,
+              1,
+              0.8
+            ],
+            "CA": 1,
+            "Contents": "한글 주석 테스트 ABC 123",
+            "DA": "/Helv 14 Tf 0 0 1 rg",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "freeText",
+            "NM": "ft-F1n",
+            "Rect": [
+              60,
+              620,
+              330,
+              660
+            ],
+            "Subtype": "/FreeText",
+            "keys": [
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "DA",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "Type"
+            ],
+            "obj": "18 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                60,
+                560,
+                330,
+                600
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs q\n1 1 .8 rg\n60.5 560.5 269 39 re f\nQ\nq\n0 0 1 rg\n60 560 270 40 re\n61 561 268 38 re f*\nQ\n/Tx BMC\nq\nBT\n0 0 1 rg\n61 575.142 Td\n/HYGoThic-Medium 14 Tf\n( ) Tj\n",
+              "contentLen": 266,
+              "fonts": [
+                {
+                  "BaseFont": "/Helvetica",
+                  "Encoding": "/WinAnsiEncoding",
+                  "Subtype": "/Type1",
+                  "embedded": false,
+                  "res": "HYGoThic-Medium"
+                }
+              ],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState",
+                "Font"
+              ]
+            },
+            "Border": [
+              0,
+              0,
+              1
+            ],
+            "C": [
+              1,
+              1,
+              0.8
+            ],
+            "CA": 1,
+            "Contents": "한글 주석 테스트 ABC 123",
+            "DA": "/HYGoThic-Medium 14 Tf 0 0 1 rg",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "freeText",
+            "NM": "ft-F2",
+            "Rect": [
+              60,
+              560,
+              330,
+              600
+            ],
+            "Subtype": "/FreeText",
+            "keys": [
+              "AP",
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "DA",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "Type"
+            ],
+            "obj": "19 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                60.0,
+                500.0,
+                330.0,
+                540.0
+              ],
+              "Matrix": null,
+              "contentHead": "1 1 .8 rg 60 500 270 40 re f 0 0 1 RG 1 w 60.5 500.5 269 39 re S BT 0 0 1 rg /F1 14 Tf 64 512 Td <D55CAE000020C8FCC11D0020D14CC2A4D2B800200041004200430020003100",
+              "contentLen": 173,
+              "fonts": [
+                {
+                  "BaseFont": "/HYGoThic-Medium",
+                  "Encoding": "/UniKS-UCS2-H",
+                  "Subtype": "/Type0",
+                  "embedded": false,
+                  "res": "F1"
+                }
+              ],
+              "present": true,
+              "resourceKeys": [
+                "Font"
+              ]
+            },
+            "Border": [
+              0,
+              0,
+              1
+            ],
+            "C": [
+              1,
+              1,
+              0.8
+            ],
+            "CA": 1,
+            "Contents": "한글 주석 테스트 ABC 123",
+            "DA": "/Helv 14 Tf 0 0 1 rg",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "freeText",
+            "NM": "ft-F3a",
+            "Rect": [
+              60,
+              500,
+              330,
+              540
+            ],
+            "Subtype": "/FreeText",
+            "keys": [
+              "AP",
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "DA",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "Type"
+            ],
+            "obj": "20 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                400,
+                700,
+                560,
+                720
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs q\n0 g\n400 700 160 20 re\n401 701 158 18 re f*\nQ\n",
+              "contentLen": 54,
+              "fonts": [
+                {
+                  "BaseFont": "/Helvetica",
+                  "Encoding": "/WinAnsiEncoding",
+                  "Subtype": "/Type1",
+                  "embedded": false,
+                  "res": "Helv"
+                }
+              ],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState",
+                "Font"
+              ]
+            },
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "probe",
+            "NM": "ft-append-probe",
+            "Rect": [
+              400,
+              700,
+              560,
+              720
+            ],
+            "Subtype": "/FreeText",
+            "keys": [
+              "AP",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "Type"
+            ],
+            "obj": "28 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                60,
+                440,
+                330,
+                480
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "q 0 0 1 rg 0 0 0 RG BT 1 0 0 1 64 452 Tm /FXF1 14 Tf 0 Tr [<12FD0AF3000310CE0ED0000312470F3A127C00030029002A002B00030019001A001B>] TJ ET Q\n",
+              "contentLen": 139,
+              "fonts": [
+                {
+                  "BaseFont": "/AppleGothic",
+                  "Encoding": "/Identity-H",
+                  "Subtype": "/Type0",
+                  "embedded": true,
+                  "res": "FXF1"
+                }
+              ],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState",
+                "Font"
+              ]
+            },
+            "Contents": "한글 주석 테스트 ABC 123",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "textbox",
+            "NM": "ft-F4",
+            "Rect": [
+              60,
+              440,
+              330,
+              480
+            ],
+            "Subtype": "/Stamp",
+            "keys": [
+              "AP",
+              "Contents",
+              "F",
+              "M",
+              "MPDFKind",
+              "MPDFStyle",
+              "NM",
+              "Rect",
+              "Subtype",
+              "Type"
+            ],
+            "obj": "29 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                60,
+                380,
+                330,
+                420
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "q 0 0 1 rg 0 0 0 RG BT 1 0 0 1 64 392 Tm /FXF1 14 Tf 0 Tr [<12FD0AF3000310CE0ED0000312470F3A127C00030029002A002B00030019001A001B>] TJ ET Q\n",
+              "contentLen": 139,
+              "fonts": [
+                {
+                  "BaseFont": "/AppleGothic",
+                  "Encoding": "/Identity-H",
+                  "Subtype": "/Type0",
+                  "embedded": true,
+                  "res": "FXF1"
+                }
+              ],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState",
+                "Font"
+              ]
+            },
+            "Contents": "한글 주석 테스트 ABC 123",
+            "DA": "/Helv 14 Tf 0 0 1 rg",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "textbox",
+            "NM": "ft-F3b",
+            "Rect": [
+              60,
+              380,
+              330,
+              420
+            ],
+            "Subtype": "/FreeText",
+            "keys": [
+              "AP",
+              "Contents",
+              "F",
+              "M",
+              "MPDFKind",
+              "MPDFStyle",
+              "NM",
+              "Rect",
+              "Subtype",
+              "Type",
+              "DA"
+            ],
+            "obj": "31 0 R"
+          }
+        ],
+        "page": 1
+      }
+    ]
+  },
+  "inspect_final_edited": {
+    "bytes": 12373977,
+    "file": "<scratch>/annot/out/ft_final_edited.pdf",
+    "pages": [
+      {
+        "annotations": [],
+        "page": 0
+      },
+      {
+        "annotations": [
+          {
+            "AP": {
+              "BBox": [
+                60,
+                680,
+                330,
+                720
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs q\n1 1 .8 rg\n60.5 680.5 269 39 re f\nQ\nq\n0 0 1 rg\n60 680 270 40 re\n61 681 268 38 re f*\nQ\n/Tx BMC\nq\nBT\n0 0 1 rg\n61 695.142 Td\n/Helv 14 Tf\n( ) Tj\n3.8919983 0",
+              "contentLen": 233,
+              "fonts": [
+                {
+                  "BaseFont": "/Helvetica",
+                  "Encoding": "/WinAnsiEncoding",
+                  "Subtype": "/Type1",
+                  "embedded": false,
+                  "res": "Helv"
+                }
+              ],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState",
+                "Font"
+              ]
+            },
+            "Border": [
+              0,
+              0,
+              1
+            ],
+            "C": [
+              1,
+              1,
+              0.8
+            ],
+            "CA": 1,
+            "Contents": "한글 주석 테스트 ABC 123",
+            "DA": "/Helv 14 Tf 0 0 1 rg",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "freeText",
+            "NM": "ft-F1",
+            "Rect": [
+              60,
+              680,
+              330,
+              720
+            ],
+            "Subtype": "/FreeText",
+            "keys": [
+              "AP",
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "DA",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "Type"
+            ],
+            "obj": "17 0 R"
+          },
+          {
+            "AP": {
+              "present": false
+            },
+            "Border": [
+              0,
+              0,
+              1
+            ],
+            "C": [
+              1,
+              1,
+              0.8
+            ],
+            "CA": 1,
+            "Contents": "한글 주석 테스트 ABC 123",
+            "DA": "/Helv 14 Tf 0 0 1 rg",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "freeText",
+            "NM": "ft-F1n",
+            "Rect": [
+              60,
+              620,
+              330,
+              660
+            ],
+            "Subtype": "/FreeText",
+            "keys": [
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "DA",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "Type"
+            ],
+            "obj": "18 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                60,
+                560,
+                330,
+                600
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs q\n1 1 .8 rg\n60.5 560.5 269 39 re f\nQ\nq\n0 0 1 rg\n60 560 270 40 re\n61 561 268 38 re f*\nQ\n/Tx BMC\nq\nBT\n0 0 1 rg\n61 575.142 Td\n/HYGoThic-Medium 14 Tf\n( ) Tj\n",
+              "contentLen": 266,
+              "fonts": [
+                {
+                  "BaseFont": "/Helvetica",
+                  "Encoding": "/WinAnsiEncoding",
+                  "Subtype": "/Type1",
+                  "embedded": false,
+                  "res": "HYGoThic-Medium"
+                }
+              ],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState",
+                "Font"
+              ]
+            },
+            "Border": [
+              0,
+              0,
+              1
+            ],
+            "C": [
+              1,
+              1,
+              0.8
+            ],
+            "CA": 1,
+            "Contents": "한글 주석 테스트 ABC 123",
+            "DA": "/HYGoThic-Medium 14 Tf 0 0 1 rg",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "freeText",
+            "NM": "ft-F2",
+            "Rect": [
+              60,
+              560,
+              330,
+              600
+            ],
+            "Subtype": "/FreeText",
+            "keys": [
+              "AP",
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "DA",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "Type"
+            ],
+            "obj": "19 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                60,
+                500,
+                330,
+                540
+              ],
+              "Matrix": null,
+              "contentHead": "1 1 .8 rg 60 500 270 40 re f 0 0 1 RG 1 w 60.5 500.5 269 39 re S BT 0 0 1 rg /F1 14 Tf 64 512 Td <D55CAE000020C8FCC11D0020D14CC2A4D2B800200041004200430020003100",
+              "contentLen": 173,
+              "fonts": [
+                {
+                  "BaseFont": "/HYGoThic-Medium",
+                  "Encoding": "/UniKS-UCS2-H",
+                  "Subtype": "/Type0",
+                  "embedded": false,
+                  "res": "F1"
+                }
+              ],
+              "present": true,
+              "resourceKeys": [
+                "Font"
+              ]
+            },
+            "Border": [
+              0,
+              0,
+              1
+            ],
+            "C": [
+              1,
+              1,
+              0.8
+            ],
+            "CA": 1,
+            "Contents": "한글 주석 테스트 ABC 123",
+            "DA": "/Helv 14 Tf 0 0 1 rg",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "freeText",
+            "NM": "ft-F3a",
+            "Rect": [
+              60,
+              500,
+              330,
+              540
+            ],
+            "Subtype": "/FreeText",
+            "keys": [
+              "AP",
+              "Border",
+              "C",
+              "CA",
+              "Contents",
+              "DA",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "Type"
+            ],
+            "obj": "20 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                400,
+                700,
+                560,
+                720
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "/GS gs q\n0 g\n400 700 160 20 re\n401 701 158 18 re f*\nQ\n",
+              "contentLen": 54,
+              "fonts": [
+                {
+                  "BaseFont": "/Helvetica",
+                  "Encoding": "/WinAnsiEncoding",
+                  "Subtype": "/Type1",
+                  "embedded": false,
+                  "res": "Helv"
+                }
+              ],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState",
+                "Font"
+              ]
+            },
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "probe",
+            "NM": "ft-append-probe",
+            "Rect": [
+              400,
+              700,
+              560,
+              720
+            ],
+            "Subtype": "/FreeText",
+            "keys": [
+              "AP",
+              "F",
+              "M",
+              "MPDFKind",
+              "NM",
+              "PDFIUM_HasGeneratedAP",
+              "Rect",
+              "Subtype",
+              "Type"
+            ],
+            "obj": "28 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                60,
+                440,
+                330,
+                480
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "q .78431374 0 0 rg 0 0 0 RG BT 1 0 0 1 64 452 Tm /FXF2 16 Tf 0 Tr [<0F18109C0C58000312FD0AF3000312480F3A127C0003004000410042>] TJ ET Q\n",
+              "contentLen": 135,
+              "fonts": [
+                {
+                  "BaseFont": "/AppleGothic",
+                  "Encoding": "/Identity-H",
+                  "Subtype": "/Type0",
+                  "embedded": true,
+                  "res": "FXF1"
+                },
+                {
+                  "BaseFont": "/AppleGothic",
+                  "Encoding": "/Identity-H",
+                  "Subtype": "/Type0",
+                  "embedded": true,
+                  "res": "FXF2"
+                }
+              ],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState",
+                "Font"
+              ]
+            },
+            "Contents": "수정된 한글 텍스트 XYZ",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "textbox",
+            "NM": "ft-F4",
+            "Rect": [
+              60,
+              440,
+              330,
+              480
+            ],
+            "Subtype": "/Stamp",
+            "keys": [
+              "AP",
+              "Contents",
+              "F",
+              "M",
+              "MPDFKind",
+              "MPDFStyle",
+              "NM",
+              "Rect",
+              "Subtype",
+              "Type"
+            ],
+            "obj": "29 0 R"
+          },
+          {
+            "AP": {
+              "BBox": [
+                60,
+                380,
+                330,
+                420
+              ],
+              "Matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "contentHead": "q 0 0 1 rg 0 0 0 RG BT 1 0 0 1 64 392 Tm /FXF1 14 Tf 0 Tr [<12FD0AF3000310CE0ED0000312470F3A127C00030029002A002B00030019001A001B>] TJ ET Q\n",
+              "contentLen": 139,
+              "fonts": [
+                {
+                  "BaseFont": "/AppleGothic",
+                  "Encoding": "/Identity-H",
+                  "Subtype": "/Type0",
+                  "embedded": true,
+                  "res": "FXF1"
+                }
+              ],
+              "present": true,
+              "resourceKeys": [
+                "ExtGState",
+                "Font"
+              ]
+            },
+            "Contents": "한글 주석 테스트 ABC 123",
+            "DA": "/Helv 14 Tf 0 0 1 rg",
+            "F": 4,
+            "M": "D:20261224100000+09'00'",
+            "MPDFKind": "textbox",
+            "NM": "ft-F3b",
+            "Rect": [
+              60,
+              380,
+              330,
+              420
+            ],
+            "Subtype": "/FreeText",
+            "keys": [
+              "AP",
+              "Contents",
+              "DA",
+              "F",
+              "M",
+              "MPDFKind",
+              "MPDFStyle",
+              "NM",
+              "Rect",
+              "Subtype",
+              "Type"
+            ],
+            "obj": "31 0 R"
+          }
+        ],
+        "page": 1
+      }
+    ]
+  },
+  "pdfkit_final": {
+    "file": "<scratch>/annot/out/ft_final.pdf",
+    "pages": [
+      {
+        "annotations": [],
+        "page": 0
+      },
+      {
+        "annotations": [
+          {
+            "/DA": "/Helvetica 14 Tf 0 0 1 rg",
+            "/NM": "ft-F1",
+            "borderWidth": 1,
+            "bounds": [
+              60,
+              680,
+              270,
+              40
+            ],
+            "color": [
+              1,
+              1,
+              0.8,
+              1
+            ],
+            "contents": "한글 주석 테스트 ABC 123",
+            "fontColor": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "fontName": "Helvetica",
+            "fontSize": 14,
+            "interiorColor": null,
+            "keys": [
+              "/Border",
+              "/C",
+              "/Contents",
+              "/DA",
+              "/F",
+              "/M",
+              "/NM",
+              "/Rect",
+              "/Subtype"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 0,
+            "type": "FreeText",
+            "userName": null
+          },
+          {
+            "/DA": "/Helvetica 14 Tf 0 0 1 rg",
+            "/NM": "ft-F1n",
+            "borderWidth": 1,
+            "bounds": [
+              60,
+              620,
+              270,
+              40
+            ],
+            "color": [
+              1,
+              1,
+              0.8,
+              1
+            ],
+            "contents": "한글 주석 테스트 ABC 123",
+            "fontColor": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "fontName": "Helvetica",
+            "fontSize": 14,
+            "interiorColor": null,
+            "keys": [
+              "/Border",
+              "/C",
+              "/Contents",
+              "/DA",
+              "/F",
+              "/M",
+              "/NM",
+              "/Rect",
+              "/Subtype"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 0,
+            "type": "FreeText",
+            "userName": null
+          },
+          {
+            "/DA": "/Helvetica 14 Tf 0 0 1 rg",
+            "/NM": "ft-F2",
+            "borderWidth": 1,
+            "bounds": [
+              60,
+              560,
+              270,
+              40
+            ],
+            "color": [
+              1,
+              1,
+              0.8,
+              1
+            ],
+            "contents": "한글 주석 테스트 ABC 123",
+            "fontColor": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "fontName": "Helvetica",
+            "fontSize": 14,
+            "interiorColor": null,
+            "keys": [
+              "/Border",
+              "/C",
+              "/Contents",
+              "/DA",
+              "/F",
+              "/M",
+              "/NM",
+              "/Rect",
+              "/Subtype"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 0,
+            "type": "FreeText",
+            "userName": null
+          },
+          {
+            "/DA": "/Helvetica 14 Tf 0 0 1 rg",
+            "/NM": "ft-F3a",
+            "borderWidth": 1,
+            "bounds": [
+              60,
+              500,
+              270,
+              40
+            ],
+            "color": [
+              1,
+              1,
+              0.8,
+              1
+            ],
+            "contents": "한글 주석 테스트 ABC 123",
+            "fontColor": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "fontName": "Helvetica",
+            "fontSize": 14,
+            "interiorColor": null,
+            "keys": [
+              "/Border",
+              "/C",
+              "/Contents",
+              "/DA",
+              "/F",
+              "/M",
+              "/NM",
+              "/Rect",
+              "/Subtype"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 0,
+            "type": "FreeText",
+            "userName": null
+          },
+          {
+            "/NM": "ft-append-probe",
+            "borderWidth": 1,
+            "bounds": [
+              400,
+              700,
+              160,
+              20
+            ],
+            "color": null,
+            "contents": null,
+            "fontColor": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "fontName": "Helvetica",
+            "fontSize": 12,
+            "interiorColor": null,
+            "keys": [
+              "/Border",
+              "/F",
+              "/M",
+              "/NM",
+              "/Rect",
+              "/Subtype"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 0,
+            "type": "FreeText",
+            "userName": null
+          },
+          {
+            "/NM": "ft-F4",
+            "borderWidth": null,
+            "bounds": [
+              60,
+              440,
+              270,
+              40
+            ],
+            "color": null,
+            "contents": "한글 주석 테스트 ABC 123",
+            "interiorColor": null,
+            "keys": [
+              "/Contents",
+              "/F",
+              "/M",
+              "/NM",
+              "/Name",
+              "/Rect",
+              "/Subtype"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 0,
+            "type": "Stamp",
+            "userName": null
+          },
+          {
+            "/DA": "/Helvetica 14 Tf 0 0 1 rg",
+            "/NM": "ft-F3b",
+            "borderWidth": 1,
+            "bounds": [
+              60,
+              380,
+              270,
+              40
+            ],
+            "color": null,
+            "contents": "한글 주석 테스트 ABC 123",
+            "fontColor": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "fontName": "Helvetica",
+            "fontSize": 14,
+            "interiorColor": null,
+            "keys": [
+              "/Border",
+              "/Contents",
+              "/DA",
+              "/F",
+              "/M",
+              "/NM",
+              "/Rect",
+              "/Subtype"
+            ],
+            "modificationDate": "2026-12-24T01:00:00Z",
+            "quadPointCount": 0,
+            "type": "FreeText",
+            "userName": null
+          }
+        ],
+        "page": 1
+      }
+    ]
+  },
+  "png": [
+    {
+      "file": "ft_final.pdf",
+      "pdfium": [
+        "<scratch>/annot/png/ft_final-p0-pdfium.png",
+        "<scratch>/annot/png/ft_final-p1-pdfium.png"
+      ],
+      "pdfkit": [
+        "<scratch>/annot/png/ft_final-p0-pdfkit.png",
+        "<scratch>/annot/png/ft_final-p1-pdfkit.png"
+      ],
+      "quicklook_p2only": "<scratch>/annot/png/ql/ft_final_p2only.pdf.png"
+    },
+    {
+      "file": "ft_final_edited.pdf",
+      "pdfium": [
+        "<scratch>/annot/png/ft_final_edited-p0-pdfium.png",
+        "<scratch>/annot/png/ft_final_edited-p1-pdfium.png"
+      ],
+      "pdfkit": [
+        "<scratch>/annot/png/ft_final_edited-p0-pdfkit.png",
+        "<scratch>/annot/png/ft_final_edited-p1-pdfkit.png"
+      ],
+      "quicklook_p2only": "<scratch>/annot/png/ql/ft_final_edited_p2only.pdf.png"
+    }
+  ],
+  "reopen": {
+    "contentsCheck": [
+      {
+        "NM": "ft-F1",
+        "contentsRoundTrip": true,
+        "subtype": "FreeText"
+      },
+      {
+        "NM": "ft-F1n",
+        "contentsRoundTrip": true,
+        "subtype": "FreeText"
+      },
+      {
+        "NM": "ft-F2",
+        "contentsRoundTrip": true,
+        "subtype": "FreeText"
+      },
+      {
+        "NM": "ft-F3a",
+        "contentsRoundTrip": true,
+        "subtype": "FreeText"
+      },
+      {
+        "NM": "ft-append-probe",
+        "contentsRoundTrip": false,
+        "subtype": "FreeText"
+      },
+      {
+        "NM": "ft-F4",
+        "contentsRoundTrip": true,
+        "subtype": "Stamp"
+      },
+      {
+        "NM": "ft-F3b",
+        "contentsRoundTrip": true,
+        "subtype": "FreeText"
+      }
+    ],
+    "rawList": [
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": "한글 주석 테스트 ABC 123",
+        "DA": "/Helv 14 Tf 0 0 1 rg",
+        "IC_getColor": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "freeText",
+        "NM": "ft-F1",
+        "T": null,
+        "apHead": "/GS gs q\n1 1 .8 rg\n60.5 680.5 269 39 re f\nQ\nq\n0 0 1 rg\n60 680 270 40 re\n61 681 2",
+        "apLen": 233,
+        "border": 1.0,
+        "index": 0,
+        "ink": [],
+        "line": null,
+        "objectCount": 5,
+        "quads": [],
+        "rect": [
+          60.0,
+          680.0,
+          330.0,
+          720.0
+        ],
+        "subtype": "FreeText"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": [
+          255,
+          255,
+          204,
+          255
+        ],
+        "Contents": "한글 주석 테스트 ABC 123",
+        "DA": "/Helv 14 Tf 0 0 1 rg",
+        "IC_getColor": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "freeText",
+        "NM": "ft-F1n",
+        "T": null,
+        "apHead": "",
+        "apLen": 0,
+        "border": 1.0,
+        "index": 1,
+        "ink": [],
+        "line": null,
+        "objectCount": 0,
+        "quads": [],
+        "rect": [
+          60.0,
+          620.0,
+          330.0,
+          660.0
+        ],
+        "subtype": "FreeText"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": "한글 주석 테스트 ABC 123",
+        "DA": "/HYGoThic-Medium 14 Tf 0 0 1 rg",
+        "IC_getColor": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "freeText",
+        "NM": "ft-F2",
+        "T": null,
+        "apHead": "/GS gs q\n1 1 .8 rg\n60.5 560.5 269 39 re f\nQ\nq\n0 0 1 rg\n60 560 270 40 re\n61 561 2",
+        "apLen": 266,
+        "border": 1.0,
+        "index": 2,
+        "ink": [],
+        "line": null,
+        "objectCount": 5,
+        "quads": [],
+        "rect": [
+          60.0,
+          560.0,
+          330.0,
+          600.0
+        ],
+        "subtype": "FreeText"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": "한글 주석 테스트 ABC 123",
+        "DA": "/Helv 14 Tf 0 0 1 rg",
+        "IC_getColor": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "freeText",
+        "NM": "ft-F3a",
+        "T": null,
+        "apHead": "1 1 .8 rg 60 500 270 40 re f 0 0 1 RG 1 w 60.5 500.5 269 39 re S BT 0 0 1 rg /F1",
+        "apLen": 173,
+        "border": 1.0,
+        "index": 3,
+        "ink": [],
+        "line": null,
+        "objectCount": 3,
+        "quads": [],
+        "rect": [
+          60.0,
+          500.0,
+          330.0,
+          540.0
+        ],
+        "subtype": "FreeText"
+      },
+      {
+        "CA": null,
+        "C_getColor": null,
+        "Contents": null,
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "probe",
+        "NM": "ft-append-probe",
+        "T": null,
+        "apHead": "/GS gs q\n0 g\n400 700 160 20 re\n401 701 158 18 re f*\nQ\n",
+        "apLen": 54,
+        "border": null,
+        "index": 4,
+        "ink": [],
+        "line": null,
+        "objectCount": 1,
+        "quads": [],
+        "rect": [
+          400.0,
+          700.0,
+          560.0,
+          720.0
+        ],
+        "subtype": "FreeText"
+      },
+      {
+        "CA": null,
+        "C_getColor": null,
+        "Contents": "한글 주석 테스트 ABC 123",
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "textbox",
+        "NM": "ft-F4",
+        "T": null,
+        "apHead": "q 0 0 1 rg 0 0 0 RG BT 1 0 0 1 64 452 Tm /FXF1 14 Tf 0 Tr [<12FD0AF3000310CE0ED0",
+        "apLen": 139,
+        "border": null,
+        "index": 5,
+        "ink": [],
+        "line": null,
+        "objectCount": 1,
+        "quads": [],
+        "rect": [
+          60.0,
+          440.0,
+          330.0,
+          480.0
+        ],
+        "subtype": "Stamp"
+      },
+      {
+        "CA": null,
+        "C_getColor": null,
+        "Contents": "한글 주석 테스트 ABC 123",
+        "DA": "/Helv 14 Tf 0 0 1 rg",
+        "IC_getColor": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "textbox",
+        "NM": "ft-F3b",
+        "T": null,
+        "apHead": "q 0 0 1 rg 0 0 0 RG BT 1 0 0 1 64 392 Tm /FXF1 14 Tf 0 Tr [<12FD0AF3000310CE0ED0",
+        "apLen": 139,
+        "border": null,
+        "index": 6,
+        "ink": [],
+        "line": null,
+        "objectCount": 1,
+        "quads": [],
+        "rect": [
+          60.0,
+          380.0,
+          330.0,
+          420.0
+        ],
+        "subtype": "FreeText"
+      }
+    ]
+  }
+}

@@ -1,0 +1,145 @@
+/*
+ * 사이드바 패널(주석 목록·책갈피)과 속성 막대, 책 쪽 번호 맞추기 대화상자에 새로 더한 규칙입니다.
+ * 기존 패널 규칙은 chrome.css 에 있고, 이 파일은 그 뒤에 불러옵니다.
+ */
+
+/* ── 주석 목록: 위에 붙는 쪽 머리줄 ───────────────────── */
+/*
+ * 스크롤 영역의 첫 자식으로 두고 sticky 로 맨 위에 붙입니다. 아래 여백을 머리줄 높이만큼 빼
+ * 목록 자리를 차지하지 않게 합니다(높이는 HEADER_HEIGHT 와 같음). 안의 머리줄은 다음 묶음 머리줄에 밀려 올라갑니다.
+ * 포인터는 막습니다(가려진 아래 줄이 눌리지 않게). 휠 스크롤은 스크롤 영역 안이라 그대로 됩니다.
+ */
+.annot-list__sticky {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  block-size: 28px;
+  margin-block-end: -28px;
+}
+
+/* ── 주석 목록: 종류·색 필터 칩 ───────────────────────── */
+.annot-filter {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.annot-filter__chip {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 24px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  font-size: var(--font-size-xs);
+  line-height: 1;
+  color: var(--color-text);
+}
+
+/* 고른 칩은 색만이 아니라 테두리·바탕으로도 표시합니다. */
+.annot-filter__chip[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+@media (hover: hover) {
+  .annot-filter__chip:not([aria-pressed='true']):hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+.annot-filter__chip--color {
+  justify-content: center;
+  min-inline-size: 24px;
+  padding: 0;
+}
+
+.annot-filter__swatch {
+  inline-size: 12px;
+  block-size: 12px;
+  border: 1px solid color-mix(in srgb, var(--color-text) 40%, transparent);
+  border-radius: 50%;
+}
+
+.annot-filter__chip--color[aria-pressed='true'] {
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+@media (forced-colors: active) {
+  .annot-filter__chip[aria-pressed='true'] {
+    border-color: Highlight;
+    outline: 1px solid Highlight;
+  }
+}
+
+/* ── 주석 목록: 줄의 삭제 단추 ─────────────────────────── */
+.annot-item__delete {
+  flex: none;
+  min-inline-size: 24px;
+  min-block-size: 24px;
+  color: var(--color-text-muted);
+}
+
+@media (hover: hover) {
+  .annot-item__delete:hover {
+    color: var(--color-danger);
+  }
+}
+
+/* ── 책갈피: 삭제 단추(늘 보임) ────────────────────────── */
+@media (hover: hover) {
+  .bookmark__action--delete:hover {
+    color: var(--color-danger);
+  }
+}
+
+/* ── 속성 막대: 삭제 단추 ──────────────────────────────── */
+.props-bar__delete {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: 24px;
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+  color: var(--color-danger);
+}
+
+/* ── 책 쪽 번호 맞추기 대화상자 ────────────────────────── */
+.book-page-dialog__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.book-page-dialog__input {
+  inline-size: 72px;
+  min-block-size: 28px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.book-page-dialog__input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.book-page-dialog__hint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.book-page-dialog__hint[data-error] {
+  color: var(--color-danger);
+}

@@ -1,0 +1,602 @@
+//! 프런트엔드가 `invoke` 로 호출하는 명령입니다.
+//!
+//! - 이름은 `src/ipc/backend.ts` 메서드의 snake_case 이고, 인자 이름은 프런트가 camelCase 로 넘깁니다.
+//! - `Engine` 메서드는 호출 스레드를 막으므로 모든 엔진 명령은 `async` 로 두고 블로킹 풀에서 부릅니다.
+//!   동기 명령은 메인(UI) 스레드에서 돌기 때문입니다.
+//! - 오류는 `{ code, message }` 객체(`CommandError`)로 보냅니다. `code` 는 화면이 사용자 문구를 고르는
+//!   오류 종류(`mpdf_core::ErrorKind`)이고 `message` 는 원문입니다. 취소는 `code` 가 `cancelled`, `message` 가
+//!   정확히 `"cancelled"` 입니다.
+//! - 픽셀은 JSON 이 아닌 원시 바이트(`tauri::ipc::Response`)로 보냅니다. 앞 8바이트가 너비·높이
+//!   (u32 LE)이고 뒤에 RGBA 가 이어집니다(`Bitmap::into_wire`).
+//! - 저장(`save`·`save_as`)과 쪽 작업(편집·추출·나누기·합치기)도 블로킹 풀에서 끝날 때까지 기다리므로,
+//!   500MB 문서를 쓰는 동안에도 UI 스레드는 막히지 않습니다.
+//! - 세션 경로를 돌려주는 명령(`open_document`, `save_as`, `apply_page_edits`)은 그 경로를 기록하고
+//!   `close_document` 는 지웁니다(`sessions`). 인쇄가 세션의 현재 파일을 찾는 데 씁니다.
+//! - 쪽 영역 명령(`copy_image`, `recognize_text`)은 블로킹 풀 스레드에서 엔진에 그림을 받은 뒤 같은
+//!   스레드에서 클립보드·글자 인식을 부릅니다. PDFium 워커는 그리는 동안만 씁니다.
+//! - 창 명령(전체 화면, 제목)은 부른 창에 적용합니다. Rust 명령이라 화면에 창 권한을 더 주지 않습니다.
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use mpdf_core::types::{
+    AnnotOp, AnnotationChunk, Bitmap, CacheInfo, DocId, DocumentInfo, OutlineNode, PageEdit,
+    PageInfo, PageLink, PageRange, PageSize, PdfPoint, PdfRect, SaveOutcome, SearchChunk,
+    SearchOptions, TextBoxFont, TextSelection, TileRequest,
+};
+use mpdf_core::{CoreError, Engine};
+use serde::Serialize;
+use tauri::ipc::Response;
+use tauri::{State, WebviewWindow};
+
+use crate::bookmarks::{Bookmark, BookmarkState};
+use crate::close_watch::CloseWatch;
+use crate::doc_settings::{DocSettings, DocSettingsState};
+use crate::engine::EngineState;
+use crate::error::CommandError;
+use crate::open_requests::PendingFiles;
+use crate::recent::{RecentFile, RecentState, SavedView};
+use crate::region::RegionRequest;
+use crate::runtime_profile::RuntimeProfile;
+use crate::sessions::SessionPaths;
+
+/// `pdfium_version` 명령의 응답입니다. 프런트의 `PdfiumVersion` 타입과 짝을 이룹니다.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PdfiumVersion {
+    api_version: String,
+    library_path: String,
+}
+
+/// 엔진 작업을 블로킹 풀에서 실행하고 코어 오류를 종류가 붙은 명령 오류로 바꿉니다.
+/// 엔진이 시작되지 않았으면 시작 시 기록한 오류(`engine-unavailable`)를 돌려줍니다.
+async fn run_engine<T, F>(state: &EngineState, job: F) -> Result<T, CommandError>
+where
+    T: Send + 'static,
+    F: FnOnce(&Engine) -> Result<T, CoreError> + Send + 'static,
+{
+    let engine = state.engine()?;
+    run_blocking(move || job(&engine).map_err(CommandError::from)).await
+}
+
+/// 앱 데이터 저장소(최근 파일, 책갈피) 작업을 블로킹 풀에서 실행합니다. 파일 입출력이 UI 스레드를
+/// 막지 않게 합니다. 저장소를 준비하지 못했으면 그때 기록한 사유를 `other` 로 돌려줍니다.
+async fn run_store<S, T, F>(store: Result<Arc<S>, String>, job: F) -> Result<T, CommandError>
+where
+    S: Send + Sync + 'static,
+    T: Send + 'static,
+    F: FnOnce(&S) -> Result<T, CommandError> + Send + 'static,
+{
+    let store = store?;
+    run_blocking(move || job(&store)).await
+}
+
+/// 블로킹 작업을 블로킹 풀에서 실행합니다. 작업이 패닉하면 앱을 죽이지 않고 `other` 오류로 돌려줍니다.
+async fn run_blocking<T, F>(job: F) -> Result<T, CommandError>
+where
+    T: Send + 'static,
+    F: FnOnce() -> Result<T, CommandError> + Send + 'static,
+{
+    tauri::async_runtime::spawn_blocking(job)
+        .await
+        .map_err(|error| CommandError::other(format!("작업 스레드 오류: {error}")))?
+}
+
+/// PDFium 엔진 연결 상태를 확인합니다. 프런트가 시작 시 호출해 엔진 연결 여부를 표시합니다.
+#[tauri::command]
+pub async fn pdfium_version(engine: State<'_, EngineState>) -> Result<PdfiumVersion, CommandError> {
+    run_engine(&engine, |engine| {
+        Ok(PdfiumVersion {
+            api_version: engine.api_version(),
+            library_path: engine.library_path().display().to_string(),
+        })
+    })
+    .await
+}
+
+/// 경로로 문서를 열고 세션을 만듭니다.
+#[tauri::command]
+pub async fn open_document(
+    engine: State<'_, EngineState>,
+    sessions: State<'_, SessionPaths>,
+    path: String,
+) -> Result<DocumentInfo, CommandError> {
+    let info = run_engine(&engine, move |engine| {
+        engine.open_document(Path::new(&path))
+    })
+    .await?;
+    sessions.record(&info);
+    Ok(info)
+}
+
+/// 문서 세션을 닫습니다. 닫기에 실패해도(이미 닫힌 세션 등) 세션 경로 기록은 지웁니다.
+#[tauri::command]
+pub async fn close_document(
+    engine: State<'_, EngineState>,
+    sessions: State<'_, SessionPaths>,
+    doc_id: DocId,
+) -> Result<(), CommandError> {
+    let result = run_engine(&engine, move |engine| engine.close_document(doc_id)).await;
+    sessions.forget(doc_id);
+    result
+}
+
+/// 모든 쪽의 표시 크기를 쪽 순서대로 반환합니다.
+#[tauri::command]
+pub async fn page_sizes(
+    engine: State<'_, EngineState>,
+    doc_id: DocId,
+) -> Result<Vec<PageSize>, CommandError> {
+    run_engine(&engine, move |engine| engine.page_sizes(doc_id)).await
+}
+
+/// 한 쪽의 회전·상자 정보를 반환합니다.
+#[tauri::command]
+pub async fn page_info(
+    engine: State<'_, EngineState>,
+    doc_id: DocId,
+    page: u32,
+) -> Result<PageInfo, CommandError> {
+    run_engine(&engine, move |engine| engine.page_info(doc_id, page)).await
+}
+
+/// 타일을 렌더해 원시 바이트로 반환합니다. 대기 중 취소되면 `"cancelled"` 오류입니다.
+#[tauri::command]
+pub async fn render_tile(
+    engine: State<'_, EngineState>,
+    request: TileRequest,
+) -> Result<Response, CommandError> {
+    run_engine(&engine, move |engine| {
+        engine.render_tile(request).map(Bitmap::into_wire)
+    })
+    .await
+    .map(Response::new)
+}
+
+/// 아직 시작하지 않은 타일 요청을 취소합니다.
+#[tauri::command]
+pub async fn cancel_renders(
+    engine: State<'_, EngineState>,
+    doc_id: DocId,
+    request_ids: Vec<u64>,
+) -> Result<(), CommandError> {
+    run_engine(&engine, move |engine| {
+        engine.cancel_renders(doc_id, &request_ids);
+        Ok(())
+    })
+    .await
+}
+
+/// 긴 변이 `max_size` 픽셀인 썸네일을 원시 바이트로 반환합니다.
+#[tauri::command]
+pub async fn render_thumbnail(
+    engine: State<'_, EngineState>,
+    doc_id: DocId,
+    page: u32,
+    max_size: u32,
+) -> Result<Response, CommandError> {
+    run_engine(&engine, move |engine| {
+        engine
+            .render_thumbnail(doc_id, page, max_size)
+            .map(Bitmap::into_wire)
+    })
+    .await
+    .map(Response::new)
+}
+
+/// 목차를 반환합니다. 없으면 빈 목록입니다.
+#[tauri::command]
+pub async fn outline(
+    engine: State<'_, EngineState>,
+    doc_id: DocId,
+) -> Result<Vec<OutlineNode>, CommandError> {
+    run_engine(&engine, move |engine| engine.outline(doc_id)).await
+}
+
+/// `from_page` 부터 최대 `page_count` 쪽을 검색합니다.
+#[tauri::command]
+pub async fn search(
+    engine: State<'_, EngineState>,
+    doc_id: DocId,
+    query: String,
+    options: SearchOptions,
+    from_page: u32,
+    page_count: u32,
+) -> Result<SearchChunk, CommandError> {
+    run_engine(&engine, move |engine| {
+        engine.search(doc_id, &query, options, from_page, page_count)
+    })
+    .await
+}
+
+/// 한 쪽에서 두 점 사이의 텍스트와 사각형을 반환합니다.
+#[tauri::command]
+pub async fn text_rects(
+    engine: State<'_, EngineState>,
+    doc_id: DocId,
+    page: u32,
+    from: PdfPoint,
+    to: PdfPoint,
+) -> Result<TextSelection, CommandError> {
+    run_engine(&engine, move |engine| {
+        engine.text_rects(doc_id, page, from, to)
+    })
+    .await
+}
+
+/// `from_page` 부터 최대 `page_count` 쪽의 주석을 파일에 저장된 상태 그대로 읽습니다.
+#[tauri::command]
+pub async fn list_annotations(
+    engine: State<'_, EngineState>,
+    doc_id: DocId,
+    from_page: u32,
+    page_count: u32,
+) -> Result<AnnotationChunk, CommandError> {
+    run_engine(&engine, move |engine| {
+        engine.list_annotations(doc_id, from_page, page_count)
+    })
+    .await
+}
+
+/// 미저장 주석 연산을 코어에 순서대로 기록합니다(저널에도 남습니다).
+#[tauri::command]
+pub async fn apply_annotation_ops(
+    engine: State<'_, EngineState>,
+    doc_id: DocId,
+    ops: Vec<AnnotOp>,
+) -> Result<(), CommandError> {
+    run_engine(&engine, move |engine| {
+        engine.apply_annotation_ops(doc_id, ops)
+    })
+    .await
+}
+
+/// 지난 실행에서 남은 미저장 연산을 받습니다.
+#[tauri::command]
+pub async fn take_recovered_ops(
+    engine: State<'_, EngineState>,
+    doc_id: DocId,
+) -> Result<Vec<AnnotOp>, CommandError> {
+    run_engine(&engine, move |engine| engine.take_recovered_ops(doc_id)).await
+}
+
+/// 지난 실행에서 남은 미저장 연산을 버립니다.
+#[tauri::command]
+pub async fn discard_recovered_ops(
+    engine: State<'_, EngineState>,
+    doc_id: DocId,
+) -> Result<(), CommandError> {
+    run_engine(&engine, move |engine| engine.discard_recovered_ops(doc_id)).await
+}
+
+/// 미저장 연산을 파일에 기록합니다.
+#[tauri::command]
+pub async fn save(
+    engine: State<'_, EngineState>,
+    doc_id: DocId,
+) -> Result<SaveOutcome, CommandError> {
+    run_engine(&engine, move |engine| engine.save(doc_id)).await
+}
+
+/// 미저장 연산을 반영한 사본을 `path` 에 쓰고, 이 세션이 그 파일을 가리키게 바꿉니다.
+/// 새 경로의 최근 파일 등록은 프런트가 `touch_recent` 로 합니다.
+#[tauri::command]
+pub async fn save_as(
+    engine: State<'_, EngineState>,
+    sessions: State<'_, SessionPaths>,
+    doc_id: DocId,
+    path: String,
+) -> Result<DocumentInfo, CommandError> {
+    let info = run_engine(&engine, move |engine| {
+        engine.save_as(doc_id, Path::new(&path))
+    })
+    .await?;
+    sessions.record(&info);
+    Ok(info)
+}
+
+/// 텍스트 박스에 쓰는 글꼴 정보를 받습니다.
+#[tauri::command]
+pub async fn text_box_font(engine: State<'_, EngineState>) -> Result<TextBoxFont, CommandError> {
+    run_engine(&engine, |engine| engine.text_box_font()).await
+}
+
+/// 쪽 편집(순서 변경·삭제·회전)을 파일에 씁니다. `target_path` 가 있으면 그 경로에 새로 쓰고 세션이 그
+/// 파일을 가리키게 하므로, 돌려받은 경로를 세션 경로로 기록합니다.
+#[tauri::command]
+pub async fn apply_page_edits(
+    engine: State<'_, EngineState>,
+    sessions: State<'_, SessionPaths>,
+    doc_id: DocId,
+    edit: PageEdit,
+    target_path: Option<String>,
+) -> Result<DocumentInfo, CommandError> {
+    let info = run_engine(&engine, move |engine| {
+        engine.apply_page_edits(doc_id, edit, target_path.as_deref().map(Path::new))
+    })
+    .await?;
+    sessions.record(&info);
+    Ok(info)
+}
+
+/// 고른 쪽 범위들을 순서대로 이어 `target_path` 에 새 파일로 씁니다. 쓴 쪽 수를 돌려줍니다.
+#[tauri::command]
+pub async fn extract_pages(
+    engine: State<'_, EngineState>,
+    doc_id: DocId,
+    ranges: Vec<PageRange>,
+    target_path: String,
+) -> Result<u32, CommandError> {
+    run_engine(&engine, move |engine| {
+        engine.extract_pages(doc_id, ranges, Path::new(&target_path))
+    })
+    .await
+}
+
+/// 문서를 `pages_per_file` 쪽씩 잘라 `target_dir` 에 씁니다. 만든 파일 경로를 순서대로 돌려줍니다.
+#[tauri::command]
+pub async fn split_every(
+    engine: State<'_, EngineState>,
+    doc_id: DocId,
+    pages_per_file: u32,
+    target_dir: String,
+    base_name: String,
+) -> Result<Vec<String>, CommandError> {
+    let files = run_engine(&engine, move |engine| {
+        engine.split_every(doc_id, pages_per_file, Path::new(&target_dir), &base_name)
+    })
+    .await?;
+    Ok(files
+        .iter()
+        .map(|file| file.to_string_lossy().into_owned())
+        .collect())
+}
+
+/// 여러 PDF 를 순서대로 이어 `target_path` 에 새 파일로 씁니다. 합친 쪽 수를 돌려줍니다.
+#[tauri::command]
+pub async fn merge_files(
+    engine: State<'_, EngineState>,
+    paths: Vec<String>,
+    target_path: String,
+) -> Result<u32, CommandError> {
+    run_engine(&engine, move |engine| {
+        let sources = paths.into_iter().map(PathBuf::from).collect();
+        engine.merge_files(sources, Path::new(&target_path))
+    })
+    .await
+}
+
+/// 세션의 현재 파일을 OS 인쇄 대화상자로 보냅니다(`print` 모듈). 부른 창에 대화상자를 붙입니다.
+#[tauri::command]
+pub async fn print(
+    window: WebviewWindow,
+    sessions: State<'_, SessionPaths>,
+    doc_id: DocId,
+) -> Result<(), CommandError> {
+    let path = sessions
+        .path(doc_id)
+        .ok_or_else(|| CommandError::from(CoreError::UnknownDocument(doc_id)))?;
+    crate::print::print_file(window, PathBuf::from(path)).await
+}
+
+/// UTF-8 텍스트 파일을 씁니다(주석 요약 내보내기). 임시 파일에 쓴 뒤 교체하므로 쓰는 도중 멈춰도
+/// 기존 파일이 깨지지 않습니다. 같은 경로의 파일은 덮어씁니다.
+#[tauri::command]
+pub async fn write_text_file(path: String, text: String) -> Result<(), CommandError> {
+    run_blocking(move || {
+        crate::json_store::write_bytes(Path::new(&path), text.as_bytes())
+            .map_err(|error| CommandError::io("파일을 쓰지 못했습니다", &error))
+    })
+    .await
+}
+
+/// 디스크에 쌓인 데이터 크기를 받습니다.
+#[tauri::command]
+pub async fn cache_info(engine: State<'_, EngineState>) -> Result<CacheInfo, CommandError> {
+    run_engine(&engine, |engine| engine.cache_info()).await
+}
+
+/// 썸네일 캐시를 비웁니다. 지운 바이트 수를 돌려줍니다.
+#[tauri::command]
+pub async fn clear_thumbnail_cache(engine: State<'_, EngineState>) -> Result<u64, CommandError> {
+    run_engine(&engine, |engine| engine.clear_thumbnail_cache()).await
+}
+
+/// 최근 파일 기록(문서별 보기 위치 포함)을 지웁니다. 책갈피와 책별 보기 설정은 지우지 않습니다.
+#[tauri::command]
+pub async fn clear_recent(recent: State<'_, RecentState>) -> Result<(), CommandError> {
+    run_store(recent.store(), |store| {
+        store
+            .clear()
+            .map_err(|error| CommandError::io("최근 파일 기록을 지우지 못했습니다", &error))
+    })
+    .await
+}
+
+/// 프런트가 창 닫기 요청을 받았다고 알립니다. 처리기를 부르기 전에 호출되며, 이 확인이 오지 않으면
+/// 셸이 프런트가 멈춘 것으로 보고 창을 닫습니다(`close_watch`).
+#[tauri::command]
+pub fn acknowledge_close_request(watch: State<'_, CloseWatch>) {
+    watch.acknowledge();
+}
+
+/// 최근 파일 목록을 최근 순으로 반환합니다. 디스크에 없는 파일은 뺍니다.
+#[tauri::command]
+pub async fn recent_files(recent: State<'_, RecentState>) -> Result<Vec<RecentFile>, CommandError> {
+    run_store(recent.store(), |store| Ok(store.list())).await
+}
+
+/// 문서를 열었음을 기록합니다(최근 파일 맨 앞으로).
+#[tauri::command]
+pub async fn touch_recent(
+    recent: State<'_, RecentState>,
+    path: String,
+) -> Result<(), CommandError> {
+    run_store(recent.store(), move |store| {
+        store
+            .touch(&path)
+            .map_err(|error| CommandError::io("최근 파일 목록을 저장하지 못했습니다", &error))
+    })
+    .await
+}
+
+/// 문서의 마지막 보기 상태를 저장합니다.
+#[tauri::command]
+pub async fn save_view(
+    recent: State<'_, RecentState>,
+    path: String,
+    view: SavedView,
+) -> Result<(), CommandError> {
+    run_store(recent.store(), move |store| {
+        store
+            .save_view(&path, view)
+            .map_err(|error| CommandError::io("보기 상태를 저장하지 못했습니다", &error))
+    })
+    .await
+}
+
+/// 파일 경로에 딸린 책갈피를 쪽 순서로 받습니다. 없으면 빈 목록입니다.
+#[tauri::command]
+pub async fn bookmarks(
+    bookmarks: State<'_, BookmarkState>,
+    path: String,
+) -> Result<Vec<Bookmark>, CommandError> {
+    run_store(bookmarks.store(), move |store| Ok(store.get(&path))).await
+}
+
+/// 파일 경로의 책갈피 전체를 바꿔 씁니다(빈 목록이면 지웁니다).
+#[tauri::command]
+pub async fn set_bookmarks(
+    state: State<'_, BookmarkState>,
+    path: String,
+    bookmarks: Vec<Bookmark>,
+) -> Result<(), CommandError> {
+    run_store(state.store(), move |store| {
+        store
+            .set(&path, bookmarks)
+            .map_err(|error| CommandError::io("책갈피를 저장하지 못했습니다", &error))
+    })
+    .await
+}
+
+/// 파일 경로에 딸린 보기 설정을 받습니다. 없으면 빈 설정입니다.
+#[tauri::command]
+pub async fn doc_settings(
+    state: State<'_, DocSettingsState>,
+    path: String,
+) -> Result<DocSettings, CommandError> {
+    run_store(state.store(), move |store| Ok(store.get(&path))).await
+}
+
+/// 파일 경로의 보기 설정 전체를 바꿔 씁니다(빈 설정이면 지웁니다).
+#[tauri::command]
+pub async fn set_doc_settings(
+    state: State<'_, DocSettingsState>,
+    path: String,
+    settings: DocSettings,
+) -> Result<(), CommandError> {
+    run_store(state.store(), move |store| {
+        store
+            .set(&path, settings)
+            .map_err(|error| CommandError::io("보기 설정을 저장하지 못했습니다", &error))
+    })
+    .await
+}
+
+/// 한 쪽의 링크 목록을 받습니다. 없으면 빈 목록입니다.
+#[tauri::command]
+pub async fn page_links(
+    engine: State<'_, EngineState>,
+    doc_id: DocId,
+    page: u32,
+) -> Result<Vec<PageLink>, CommandError> {
+    run_engine(&engine, move |engine| engine.page_links(doc_id, page)).await
+}
+
+/// 한 쪽의 사각형 안에 있는 글자를 받습니다. 없으면 빈 문자열입니다.
+#[tauri::command]
+pub async fn region_text(
+    engine: State<'_, EngineState>,
+    doc_id: DocId,
+    page: u32,
+    rect: PdfRect,
+) -> Result<String, CommandError> {
+    run_engine(&engine, move |engine| {
+        engine.region_text(doc_id, page, rect)
+    })
+    .await
+}
+
+/// 쪽의 한 영역을 그려 글자를 인식합니다(`ocr`). 지원하지 않는 OS 에서는 `unsupported` 입니다.
+#[tauri::command]
+pub async fn recognize_text(
+    engine: State<'_, EngineState>,
+    request: RegionRequest,
+) -> Result<String, CommandError> {
+    let engine = engine.engine()?;
+    run_blocking(move || crate::ocr::recognize_region(&engine, &request)).await
+}
+
+/// 글자를 클립보드에 넣습니다.
+#[tauri::command]
+pub async fn copy_text(text: String) -> Result<(), CommandError> {
+    run_blocking(move || crate::clipboard::copy_text(&text)).await
+}
+
+/// 쪽의 한 영역을 그려 그림으로 클립보드에 넣습니다.
+#[tauri::command]
+pub async fn copy_image(
+    engine: State<'_, EngineState>,
+    request: RegionRequest,
+) -> Result<(), CommandError> {
+    let engine = engine.engine()?;
+    run_blocking(move || {
+        let bitmap = crate::region::render(&engine, &request)?;
+        crate::clipboard::copy_image(bitmap)
+    })
+    .await
+}
+
+/// 주소를 기본 프로그램으로 엽니다. http, https, mailto 만 열고 그 밖은 거절합니다(`external`).
+#[tauri::command]
+pub async fn open_external(url: String) -> Result<(), CommandError> {
+    run_blocking(move || crate::external::open(&url)).await
+}
+
+/// 부른 창을 전체 화면으로 바꾸거나 되돌립니다.
+#[tauri::command]
+pub async fn set_fullscreen(window: WebviewWindow, on: bool) -> Result<(), CommandError> {
+    window
+        .set_fullscreen(on)
+        .map_err(|error| CommandError::other(format!("전체 화면을 바꾸지 못했습니다: {error}")))
+}
+
+/// 부른 창이 지금 전체 화면인지 알려 줍니다.
+#[tauri::command]
+pub async fn is_fullscreen(window: WebviewWindow) -> Result<bool, CommandError> {
+    window
+        .is_fullscreen()
+        .map_err(|error| CommandError::other(format!("전체 화면 상태를 읽지 못했습니다: {error}")))
+}
+
+/// 부른 창의 제목에 문서 이름과 저장하지 않은 변경 표시를 보입니다(`window`). 이름이 없으면 기본 제목
+/// (실행 환경이 정한 제목)으로 되돌립니다.
+#[tauri::command]
+pub async fn set_document_title(
+    window: WebviewWindow,
+    profile: State<'_, RuntimeProfile>,
+    name: Option<String>,
+    dirty: bool,
+) -> Result<(), CommandError> {
+    let title = crate::window::document_title(&profile.info.title, name.as_deref(), dirty);
+    window
+        .set_title(&title)
+        .map_err(|error| CommandError::other(format!("창 제목을 바꾸지 못했습니다: {error}")))
+}
+
+/// 앱 시작 전·직후에 파일 연결·명령줄 인자로 넘어온 경로를 한 번 넘깁니다.
+/// 이 호출 뒤에 들어오는 요청은 `mpdf://open-files` 이벤트로 갑니다.
+#[tauri::command]
+pub fn take_pending_files(pending: State<'_, PendingFiles>) -> Vec<String> {
+    pending.take()
+}

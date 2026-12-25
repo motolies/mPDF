@@ -1,0 +1,80 @@
+/*
+ * 뷰어 부품(링크 층·돋보기)의 스타일입니다. 쪽 상자·종이색의 기본 규칙은 viewer.css 에 있습니다.
+ */
+
+/*
+ * 링크 층입니다. 쪽 전체 상자를 꽉 채우지만 포인터를 받지 않아 빈 곳의 끌기·클릭은 아래로 통과합니다.
+ * 링크 상자만 포인터를 받습니다. 손 도구로 끄는 동안에는 쥔 손 커서를 유지합니다.
+ */
+.mpdf-page__links {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.mpdf-link {
+  position: absolute;
+  border-radius: 2px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.mpdf-link:hover {
+  background: rgb(0 110 255 / 12%);
+}
+
+.mpdf-viewer[data-panning] .mpdf-link {
+  cursor: grabbing;
+}
+
+/*
+ * 돋보기 창입니다. body 에 붙는 고정 위치 요소이고 포인터 이벤트를 받지 않습니다.
+ * 위치는 스크립트가 transform 으로 옮깁니다. 테두리는 안쪽 크기를 줄이지 않도록 그림자 고리로 그립니다.
+ */
+.mpdf-magnifier {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 25;
+  inline-size: 360px;
+  block-size: 220px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--color-canvas);
+  box-shadow:
+    0 0 0 1px var(--color-border),
+    var(--shadow-popover);
+  contain: strict;
+  pointer-events: none;
+}
+
+.mpdf-magnifier:not([data-visible]) {
+  display: none;
+}
+
+.mpdf-magnifier__paper,
+.mpdf-magnifier__image {
+  position: absolute;
+  display: block;
+}
+
+/* 쪽 바탕입니다. 그림이 오기 전에도 쪽 자리를 보여 줍니다(종이색은 viewer.css 의 쪽 바탕과 같은 값). */
+.mpdf-magnifier__paper {
+  background: #fff;
+}
+
+.mpdf-magnifier[data-paper='sepia'] .mpdf-magnifier__paper {
+  background: #faefda;
+}
+
+.mpdf-magnifier[data-paper='sepia'] .mpdf-magnifier__image {
+  filter: contrast(0.9) brightness(0.92) sepia(0.35);
+}
+
+.mpdf-magnifier[data-paper='night'] .mpdf-magnifier__paper {
+  background: #1f1f1f;
+}
+
+.mpdf-magnifier[data-paper='night'] .mpdf-magnifier__image {
+  filter: invert(0.88) hue-rotate(180deg);
+}

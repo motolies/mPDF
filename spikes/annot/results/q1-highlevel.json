@@ -1,0 +1,919 @@
+{
+  "circle": "고수준 생성 함수 없음",
+  "colorAfterAp_childProcess": {
+    "exitCode": null,
+    "input": "rt1_rendered.pdf (8종 모두 AP 있음)",
+    "savedFileInspect": null,
+    "signal": 11,
+    "stderrTail": [],
+    "stdout": [
+      "STEP read 0 Highlight stroke_color=Err(PdfiumLibraryInternalError(Unknown))",
+      "STEP read 1 Underline stroke_color=Err(PdfiumLibraryInternalError(Unknown))",
+      "STEP read 2 Strikeout stroke_color=Err(PdfiumLibraryInternalError(Unknown))",
+      "STEP read 3 FreeText stroke_color=Err(PdfiumLibraryInternalError(Unknown))",
+      "STEP read 4 Square stroke_color=Err(PdfiumLibraryInternalError(Unknown))",
+      "STEP read 5 Circle stroke_color=Err(PdfiumLibraryInternalError(Unknown))",
+      "STEP read 6 Ink stroke_color=Err(PdfiumLibraryInternalError(Unknown))",
+      "STEP read 7 Text stroke_color=Err(PdfiumLibraryInternalError(Unknown))"
+    ]
+  },
+  "freeText": {
+    "read bounds": {
+      "ok": true,
+      "value": "[60.0, 440.0, 300.0, 480.0]"
+    },
+    "read contents": "고수준 내용 ABC",
+    "read modification_date": "D:20261224014141Z00'00'",
+    "read name(NM)": null,
+    "read stroke_color (AP 없음)": {
+      "ok": true,
+      "value": "PdfColor { r: 0, g: 0, b: 255, a: 255 }"
+    },
+    "set_bounds": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_contents": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_creator": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_modification_date": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_stroke_color": {
+      "ok": true,
+      "value": "()"
+    }
+  },
+  "highlight": {
+    "attachment_point": {
+      "ok": true,
+      "value": "()"
+    },
+    "read bounds": {
+      "ok": true,
+      "value": "[60.0, 678.0, 259.0, 693.0]"
+    },
+    "read contents": "고수준 내용 ABC",
+    "read modification_date": "D:20261224014141Z00'00'",
+    "read name(NM)": null,
+    "read stroke_color (AP 없음)": {
+      "ok": true,
+      "value": "PdfColor { r: 255, g: 213, b: 0, a: 128 }"
+    },
+    "set_bounds": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_contents": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_creator": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_modification_date": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_stroke_color": {
+      "ok": true,
+      "value": "()"
+    }
+  },
+  "ink": {
+    "objects_mut.create_path_object_line": {
+      "ok": true,
+      "value": "()"
+    },
+    "read bounds": {
+      "ok": true,
+      "value": "[55.0, 305.0, 225.0, 385.0]"
+    },
+    "read contents": "고수준 내용 ABC",
+    "read modification_date": "D:20261224014141Z00'00'",
+    "read name(NM)": null,
+    "read stroke_color (AP 없음)": {
+      "ok": true,
+      "value": "PdfColor { r: 255, g: 120, b: 0, a: 255 }"
+    },
+    "set_bounds": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_contents": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_creator": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_modification_date": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_stroke_color": {
+      "ok": true,
+      "value": "()"
+    }
+  },
+  "note": {
+    "read bounds": {
+      "ok": true,
+      "value": "[520.0, 340.0, 544.0, 364.0]"
+    },
+    "read contents": "고수준 내용 ABC",
+    "read modification_date": "D:20261224014141Z00'00'",
+    "read name(NM)": null,
+    "read stroke_color (AP 없음)": {
+      "ok": true,
+      "value": "PdfColor { r: 255, g: 220, b: 0, a: 255 }"
+    },
+    "set_bounds": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_contents": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_creator": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_modification_date": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_stroke_color": {
+      "ok": true,
+      "value": "()"
+    }
+  },
+  "pdfkit": {
+    "file": "<scratch>/annot/out/hl_created.pdf",
+    "pages": [
+      {
+        "annotations": [
+          {
+            "borderWidth": 1,
+            "bounds": [
+              330,
+              420,
+              120,
+              70
+            ],
+            "color": [
+              0.902,
+              0,
+              0,
+              1
+            ],
+            "contents": "고수준 내용 ABC",
+            "interiorColor": [
+              1,
+              1,
+              0.667,
+              1
+            ],
+            "keys": [
+              "/Border",
+              "/C",
+              "/Contents",
+              "/F",
+              "/IC",
+              "/M",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:41:41Z",
+            "quadPointCount": 0,
+            "type": "Square",
+            "userName": "mPDF-HL"
+          },
+          {
+            "borderWidth": null,
+            "bounds": [
+              60,
+              678,
+              199,
+              15
+            ],
+            "color": [
+              1,
+              0.835,
+              0,
+              1
+            ],
+            "contents": "고수준 내용 ABC",
+            "interiorColor": null,
+            "keys": [
+              "/C",
+              "/Contents",
+              "/F",
+              "/M",
+              "/QuadPoints",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:41:41Z",
+            "quadPointCount": 4,
+            "type": "Highlight",
+            "userName": "mPDF-HL"
+          },
+          {
+            "borderWidth": null,
+            "bounds": [
+              60,
+              638,
+              199,
+              15
+            ],
+            "color": [
+              0.863,
+              0,
+              0,
+              1
+            ],
+            "contents": "고수준 내용 ABC",
+            "interiorColor": null,
+            "keys": [
+              "/C",
+              "/Contents",
+              "/F",
+              "/M",
+              "/QuadPoints",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:41:41Z",
+            "quadPointCount": 4,
+            "type": "Underline",
+            "userName": "mPDF-HL"
+          },
+          {
+            "borderWidth": null,
+            "bounds": [
+              60,
+              598,
+              208,
+              15
+            ],
+            "color": [
+              0,
+              0,
+              0.863,
+              1
+            ],
+            "contents": "고수준 내용 ABC",
+            "interiorColor": null,
+            "keys": [
+              "/C",
+              "/Contents",
+              "/F",
+              "/M",
+              "/QuadPoints",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:41:41Z",
+            "quadPointCount": 4,
+            "type": "StrikeOut",
+            "userName": "mPDF-HL"
+          },
+          {
+            "borderWidth": 1,
+            "bounds": [
+              60,
+              440,
+              240,
+              40
+            ],
+            "color": [
+              0,
+              0,
+              1,
+              1
+            ],
+            "contents": "고수준 내용 ABC",
+            "fontColor": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "fontName": "Helvetica",
+            "fontSize": 12,
+            "interiorColor": null,
+            "keys": [
+              "/Border",
+              "/C",
+              "/Contents",
+              "/F",
+              "/M",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:41:41Z",
+            "quadPointCount": 0,
+            "type": "FreeText",
+            "userName": "mPDF-HL"
+          },
+          {
+            "borderWidth": 1,
+            "bounds": [
+              55,
+              305,
+              170,
+              80
+            ],
+            "color": [
+              1,
+              0.471,
+              0,
+              1
+            ],
+            "contents": "고수준 내용 ABC",
+            "inkPaths": 0,
+            "interiorColor": null,
+            "keys": [
+              "/Border",
+              "/C",
+              "/Contents",
+              "/F",
+              "/M",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:41:41Z",
+            "quadPointCount": 0,
+            "type": "Ink",
+            "userName": "mPDF-HL"
+          },
+          {
+            "borderWidth": null,
+            "bounds": [
+              520,
+              340,
+              24,
+              24
+            ],
+            "color": [
+              1,
+              0.863,
+              0,
+              1
+            ],
+            "contents": "고수준 내용 ABC",
+            "interiorColor": null,
+            "keys": [
+              "/C",
+              "/Contents",
+              "/F",
+              "/M",
+              "/Name",
+              "/Rect",
+              "/Subtype",
+              "/T"
+            ],
+            "modificationDate": "2026-12-24T01:41:41Z",
+            "quadPointCount": 0,
+            "type": "Text",
+            "userName": "mPDF-HL"
+          }
+        ],
+        "page": 0
+      },
+      {
+        "annotations": [],
+        "page": 1
+      }
+    ]
+  },
+  "png": {
+    "pdfium": "<scratch>/annot/png/hl_created-p0-pdfium.png",
+    "pdfkit": "<scratch>/annot/png/hl_created-p0-pdfkit.png"
+  },
+  "reopen_highLevel": [
+    {
+      "attachment_points": 0,
+      "bounds": [
+        330.0,
+        420.0,
+        450.0,
+        490.0
+      ],
+      "contents": "고수준 내용 ABC",
+      "creation_date": "D:20261224014141Z00'00'",
+      "creator(T)": "mPDF-HL",
+      "modification_date": "D:20261224014141Z00'00'",
+      "name(NM)": null,
+      "objects": 0,
+      "type": "Square"
+    },
+    {
+      "attachment_points": 1,
+      "bounds": [
+        60.0,
+        678.0,
+        259.0,
+        693.0
+      ],
+      "contents": "고수준 내용 ABC",
+      "creation_date": "D:20261224014141Z00'00'",
+      "creator(T)": "mPDF-HL",
+      "modification_date": "D:20261224014141Z00'00'",
+      "name(NM)": null,
+      "objects": 0,
+      "type": "Highlight"
+    },
+    {
+      "attachment_points": 1,
+      "bounds": [
+        60.0,
+        638.0,
+        259.0,
+        653.0
+      ],
+      "contents": "고수준 내용 ABC",
+      "creation_date": "D:20261224014141Z00'00'",
+      "creator(T)": "mPDF-HL",
+      "modification_date": "D:20261224014141Z00'00'",
+      "name(NM)": null,
+      "objects": 0,
+      "type": "Underline"
+    },
+    {
+      "attachment_points": 1,
+      "bounds": [
+        60.0,
+        598.0,
+        268.0,
+        613.0
+      ],
+      "contents": "고수준 내용 ABC",
+      "creation_date": "D:20261224014141Z00'00'",
+      "creator(T)": "mPDF-HL",
+      "modification_date": "D:20261224014141Z00'00'",
+      "name(NM)": null,
+      "objects": 0,
+      "type": "Strikeout"
+    },
+    {
+      "attachment_points": 0,
+      "bounds": [
+        60.0,
+        440.0,
+        300.0,
+        480.0
+      ],
+      "contents": "고수준 내용 ABC",
+      "creation_date": "D:20261224014141Z00'00'",
+      "creator(T)": "mPDF-HL",
+      "modification_date": "D:20261224014141Z00'00'",
+      "name(NM)": null,
+      "objects": 0,
+      "type": "FreeText"
+    },
+    {
+      "attachment_points": 0,
+      "bounds": [
+        55.0,
+        305.0,
+        225.0,
+        385.0
+      ],
+      "contents": "고수준 내용 ABC",
+      "creation_date": "D:20261224014141Z00'00'",
+      "creator(T)": "mPDF-HL",
+      "modification_date": "D:20261224014141Z00'00'",
+      "name(NM)": null,
+      "objects": 1,
+      "type": "Ink"
+    },
+    {
+      "attachment_points": 0,
+      "bounds": [
+        520.0,
+        340.0,
+        544.0,
+        364.0
+      ],
+      "contents": "고수준 내용 ABC",
+      "creation_date": "D:20261224014141Z00'00'",
+      "creator(T)": "mPDF-HL",
+      "modification_date": "D:20261224014141Z00'00'",
+      "name(NM)": null,
+      "objects": 0,
+      "type": "Text"
+    }
+  ],
+  "reopen_raw": [
+    {
+      "CA": 1.0,
+      "C_getColor": [
+        230,
+        0,
+        0,
+        255
+      ],
+      "Contents": "고수준 내용 ABC",
+      "DA": null,
+      "IC_getColor": [
+        255,
+        255,
+        170,
+        255
+      ],
+      "M": "D:20261224014141Z00'00'",
+      "MPDFGeom": null,
+      "MPDFKind": null,
+      "NM": null,
+      "T": "mPDF-HL",
+      "apHead": "",
+      "apLen": 0,
+      "border": null,
+      "index": 0,
+      "ink": [],
+      "line": null,
+      "objectCount": 0,
+      "quads": [],
+      "rect": [
+        330.0,
+        420.0,
+        450.0,
+        490.0
+      ],
+      "subtype": "Square"
+    },
+    {
+      "CA": 0.501960813999176,
+      "C_getColor": [
+        255,
+        213,
+        0,
+        128
+      ],
+      "Contents": "고수준 내용 ABC",
+      "DA": null,
+      "IC_getColor": [
+        255,
+        255,
+        0,
+        128
+      ],
+      "M": "D:20261224014141Z00'00'",
+      "MPDFGeom": null,
+      "MPDFKind": null,
+      "NM": null,
+      "T": "mPDF-HL",
+      "apHead": "",
+      "apLen": 0,
+      "border": null,
+      "index": 1,
+      "ink": [],
+      "line": null,
+      "objectCount": 0,
+      "quads": [
+        [
+          60.0,
+          678.0,
+          259.0,
+          678.0,
+          259.0,
+          693.0,
+          60.0,
+          693.0
+        ]
+      ],
+      "rect": [
+        60.0,
+        678.0,
+        259.0,
+        693.0
+      ],
+      "subtype": "Highlight"
+    },
+    {
+      "CA": 1.0,
+      "C_getColor": [
+        220,
+        0,
+        0,
+        255
+      ],
+      "Contents": "고수준 내용 ABC",
+      "DA": null,
+      "IC_getColor": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "M": "D:20261224014141Z00'00'",
+      "MPDFGeom": null,
+      "MPDFKind": null,
+      "NM": null,
+      "T": "mPDF-HL",
+      "apHead": "",
+      "apLen": 0,
+      "border": null,
+      "index": 2,
+      "ink": [],
+      "line": null,
+      "objectCount": 0,
+      "quads": [
+        [
+          60.0,
+          638.0,
+          259.0,
+          638.0,
+          259.0,
+          653.0,
+          60.0,
+          653.0
+        ]
+      ],
+      "rect": [
+        60.0,
+        638.0,
+        259.0,
+        653.0
+      ],
+      "subtype": "Underline"
+    },
+    {
+      "CA": 1.0,
+      "C_getColor": [
+        0,
+        0,
+        220,
+        255
+      ],
+      "Contents": "고수준 내용 ABC",
+      "DA": null,
+      "IC_getColor": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "M": "D:20261224014141Z00'00'",
+      "MPDFGeom": null,
+      "MPDFKind": null,
+      "NM": null,
+      "T": "mPDF-HL",
+      "apHead": "",
+      "apLen": 0,
+      "border": null,
+      "index": 3,
+      "ink": [],
+      "line": null,
+      "objectCount": 0,
+      "quads": [
+        [
+          60.0,
+          598.0,
+          268.0,
+          598.0,
+          268.0,
+          613.0,
+          60.0,
+          613.0
+        ]
+      ],
+      "rect": [
+        60.0,
+        598.0,
+        268.0,
+        613.0
+      ],
+      "subtype": "StrikeOut"
+    },
+    {
+      "CA": 1.0,
+      "C_getColor": [
+        0,
+        0,
+        255,
+        255
+      ],
+      "Contents": "고수준 내용 ABC",
+      "DA": null,
+      "IC_getColor": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "M": "D:20261224014141Z00'00'",
+      "MPDFGeom": null,
+      "MPDFKind": null,
+      "NM": null,
+      "T": "mPDF-HL",
+      "apHead": "",
+      "apLen": 0,
+      "border": null,
+      "index": 4,
+      "ink": [],
+      "line": null,
+      "objectCount": 0,
+      "quads": [],
+      "rect": [
+        60.0,
+        440.0,
+        300.0,
+        480.0
+      ],
+      "subtype": "FreeText"
+    },
+    {
+      "CA": 1.0,
+      "C_getColor": null,
+      "Contents": "고수준 내용 ABC",
+      "DA": null,
+      "IC_getColor": null,
+      "M": "D:20261224014141Z00'00'",
+      "MPDFGeom": null,
+      "MPDFKind": null,
+      "NM": null,
+      "T": "mPDF-HL",
+      "apHead": "q 0 0 0 rg 1 .47058824 0 RG 2 w 60 330 m 60 330 m 220 380 l S Q\n",
+      "apLen": 64,
+      "border": null,
+      "index": 5,
+      "ink": [],
+      "line": null,
+      "objectCount": 1,
+      "quads": [],
+      "rect": [
+        55.0,
+        305.0,
+        225.0,
+        385.0
+      ],
+      "subtype": "Ink"
+    },
+    {
+      "CA": 1.0,
+      "C_getColor": [
+        255,
+        220,
+        0,
+        255
+      ],
+      "Contents": "고수준 내용 ABC",
+      "DA": null,
+      "IC_getColor": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "M": "D:20261224014141Z00'00'",
+      "MPDFGeom": null,
+      "MPDFKind": null,
+      "NM": null,
+      "T": "mPDF-HL",
+      "apHead": "",
+      "apLen": 0,
+      "border": null,
+      "index": 6,
+      "ink": [],
+      "line": null,
+      "objectCount": 0,
+      "quads": [],
+      "rect": [
+        520.0,
+        340.0,
+        544.0,
+        364.0
+      ],
+      "subtype": "Text"
+    }
+  ],
+  "square": {
+    "read bounds": {
+      "ok": true,
+      "value": "[330.0, 420.0, 450.0, 490.0]"
+    },
+    "read contents": "고수준 내용 ABC",
+    "read modification_date": "D:20261224014141Z00'00'",
+    "read name(NM)": null,
+    "read stroke_color (AP 없음)": {
+      "ok": true,
+      "value": "PdfColor { r: 230, g: 0, b: 0, a: 255 }"
+    },
+    "set_bounds": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_contents": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_creator": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_fill_color": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_modification_date": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_stroke_color": {
+      "ok": true,
+      "value": "()"
+    }
+  },
+  "strikeout": {
+    "attachment_point": {
+      "ok": true,
+      "value": "()"
+    },
+    "read bounds": {
+      "ok": true,
+      "value": "[60.0, 598.0, 268.0, 613.0]"
+    },
+    "read contents": "고수준 내용 ABC",
+    "read modification_date": "D:20261224014141Z00'00'",
+    "read name(NM)": null,
+    "read stroke_color (AP 없음)": {
+      "ok": true,
+      "value": "PdfColor { r: 0, g: 0, b: 220, a: 255 }"
+    },
+    "set_bounds": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_contents": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_creator": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_modification_date": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_stroke_color": {
+      "ok": true,
+      "value": "()"
+    }
+  },
+  "underline": {
+    "attachment_point": {
+      "ok": true,
+      "value": "()"
+    },
+    "read bounds": {
+      "ok": true,
+      "value": "[60.0, 638.0, 259.0, 653.0]"
+    },
+    "read contents": "고수준 내용 ABC",
+    "read modification_date": "D:20261224014141Z00'00'",
+    "read name(NM)": null,
+    "read stroke_color (AP 없음)": {
+      "ok": true,
+      "value": "PdfColor { r: 220, g: 0, b: 0, a: 255 }"
+    },
+    "set_bounds": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_contents": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_creator": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_modification_date": {
+      "ok": true,
+      "value": "()"
+    },
+    "set_stroke_color": {
+      "ok": true,
+      "value": "()"
+    }
+  }
+}

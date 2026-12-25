@@ -1,0 +1,525 @@
+{
+  "input": "<scratch>/save/real-copy.pdf",
+  "mode": "append",
+  "original_bytes": 526201151,
+  "rounds": [
+    {
+      "growth": 519052,
+      "open_fd_nlink_after_rename": 0,
+      "ops": [
+        "add square"
+      ],
+      "prefix_preserved_vs_original": true,
+      "round": 1,
+      "save": {
+        "append_ms": 1.017,
+        "clone_ms": 0.285,
+        "delta_bytes": 519052,
+        "fsync_ms": 8.368,
+        "fullfsync_ms": 0.008,
+        "passed_bytes": 526720203,
+        "pdfium_save_ms": 137.369,
+        "rename_ms": 4.962,
+        "save_read_bytes": 526201151,
+        "save_read_calls": 128468,
+        "save_total_ms": 152.039,
+        "save_total_with_fullfsync_ms": 152.047,
+        "write_calls": 16075
+      },
+      "save_ms": 152.049,
+      "size_after": 526720203,
+      "size_before": 526201151,
+      "validate": {
+        "eof_markers": 3,
+        "file_bytes": 526720203,
+        "pdfium": {
+          "annots": [
+            {
+              "bounds": [
+                147.6300048828125,
+                262.3599853515625,
+                344.4700012207031,
+                393.5400085449219
+              ],
+              "contents": "round1 square",
+              "type": "Square"
+            }
+          ],
+          "center_pixels": [
+            {
+              "with_annots_rgba": [
+                255,
+                40,
+                40,
+                255
+              ],
+              "without_annots_rgba": [
+                253,
+                252,
+                249,
+                255
+              ]
+            }
+          ],
+          "pages": 958,
+          "reopen_ms": 19.328,
+          "reopen_ok": true
+        },
+        "pdfkit": {
+          "annotations": [
+            {
+              "bounds": [
+                147.63,
+                262.36,
+                344.47,
+                393.54
+              ],
+              "center_rgb": [
+                255,
+                40,
+                40
+              ],
+              "contents": "round1 square",
+              "type": "Square"
+            }
+          ],
+          "page": 0,
+          "page_count": 958,
+          "pdfkit_open": true,
+          "png": "<scratch>/save/pdfkit-chain-real-r1.png"
+        },
+        "quicklook": {
+          "ms": 572.972,
+          "ok": true,
+          "png": "<scratch>/save/thumb-chain-real-r1.png",
+          "png_bytes": 759954,
+          "qlmanage_stdout": "Testing Quick Look thumbnails with files:\n\t<scratch>/save/chain-real.pdf\n* <scratch>/save/chain-real.pdf produced one thumbnail\nDone producing thumbnails"
+        },
+        "xref": {
+          "file_len": 526720203,
+          "ok": true,
+          "sections": [
+            {
+              "bad_examples": [],
+              "bad_offsets": 0,
+              "free": 0,
+              "in_use": 47,
+              "offset": 526718997,
+              "prev": 146,
+              "size": 127875,
+              "subsections": 9,
+              "trailer": "trailer\r <</Info 14496 0 R /Root 127822 0 R /Size 127875/Prev 146/ID[<93AC6F95DF50D115C945BF67465B3951><0E23BD756196F419B52A3C88037DEDB9>]>>"
+            },
+            {
+              "bad_examples": [],
+              "bad_offsets": 0,
+              "free": 0,
+              "in_use": 53,
+              "offset": 146,
+              "prev": 523644674,
+              "size": 127874,
+              "subsections": 1,
+              "trailer": "trailer <</Size 127874/Root 127822 0 R/Info 14496 0 R/ID[<93AC6F95DF50D115C945BF67465B3951><93AC6F95DF50D115C945BF67465B3951>]/Prev 523644674 >>"
+            },
+            {
+              "bad_examples": [],
+              "bad_offsets": 0,
+              "free": 1,
+              "in_use": 127820,
+              "offset": 523644674,
+              "prev": null,
+              "size": 127821,
+              "subsections": 1,
+              "trailer": "trailer<</Size 127821>>"
+            }
+          ],
+          "startxref": 526718997
+        }
+      }
+    },
+    {
+      "growth": 519311,
+      "open_fd_nlink_after_rename": 0,
+      "ops": [
+        "move annot0 up 100pt: Ok(())",
+        "set contents annot0: Ok(())",
+        "set stroke color annot0 (blue): Ok(())",
+        "add highlight"
+      ],
+      "prefix_preserved_vs_original": true,
+      "round": 2,
+      "save": {
+        "append_ms": 1.612,
+        "clone_ms": 0.308,
+        "delta_bytes": 519311,
+        "fsync_ms": 7.508,
+        "fullfsync_ms": 0.017,
+        "passed_bytes": 527239514,
+        "pdfium_save_ms": 95.86,
+        "rename_ms": 5.884,
+        "save_read_bytes": 526720203,
+        "save_read_calls": 128594,
+        "save_total_ms": 111.201,
+        "save_total_with_fullfsync_ms": 111.218,
+        "write_calls": 16091
+      },
+      "save_ms": 111.222,
+      "size_after": 527239514,
+      "size_before": 526720203,
+      "validate": {
+        "eof_markers": 4,
+        "file_bytes": 527239514,
+        "pdfium": {
+          "annots": [
+            {
+              "bounds": [
+                147.6300048828125,
+                362.3599853515625,
+                344.4700012207031,
+                493.5400085449219
+              ],
+              "contents": "round2 modified",
+              "type": "Square"
+            },
+            {
+              "bounds": [
+                147.6300048828125,
+                98.38500213623047,
+                344.4700012207031,
+                163.97499084472656
+              ],
+              "contents": "round2 highlight",
+              "type": "Highlight"
+            }
+          ],
+          "center_pixels": [
+            {
+              "with_annots_rgba": [
+                255,
+                40,
+                40,
+                255
+              ],
+              "without_annots_rgba": [
+                253,
+                252,
+                250,
+                255
+              ]
+            },
+            {
+              "with_annots_rgba": [
+                253,
+                252,
+                250,
+                255
+              ],
+              "without_annots_rgba": [
+                253,
+                252,
+                250,
+                255
+              ]
+            }
+          ],
+          "pages": 958,
+          "reopen_ms": 17.529,
+          "reopen_ok": true
+        },
+        "pdfkit": {
+          "annotations": [
+            {
+              "bounds": [
+                147.63,
+                362.36,
+                344.47,
+                493.54
+              ],
+              "center_rgb": [
+                255,
+                40,
+                40
+              ],
+              "contents": "round2 modified",
+              "type": "Square"
+            },
+            {
+              "bounds": [
+                147.63,
+                98.385,
+                344.47,
+                163.97499
+              ],
+              "center_rgb": [
+                254,
+                235,
+                69
+              ],
+              "contents": "round2 highlight",
+              "type": "Highlight"
+            }
+          ],
+          "page": 0,
+          "page_count": 958,
+          "pdfkit_open": true,
+          "png": "<scratch>/save/pdfkit-chain-real-r2.png"
+        },
+        "quicklook": {
+          "ms": 580.372,
+          "ok": true,
+          "png": "<scratch>/save/thumb-chain-real-r2.png",
+          "png_bytes": 759954,
+          "qlmanage_stdout": "Testing Quick Look thumbnails with files:\n\t<scratch>/save/chain-real.pdf\n* <scratch>/save/chain-real.pdf produced one thumbnail\nDone producing thumbnails"
+        },
+        "xref": {
+          "file_len": 527239514,
+          "ok": true,
+          "sections": [
+            {
+              "bad_examples": [],
+              "bad_offsets": 0,
+              "free": 0,
+              "in_use": 48,
+              "offset": 527238282,
+              "prev": 526718997,
+              "size": 127876,
+              "subsections": 9,
+              "trailer": "trailer\r <</Info 14496 0 R /Root 127822 0 R /Size 127876/Prev 526718997/ID[<93AC6F95DF50D115C945BF67465B3951><147DA07EC892592D2DB01D18C1455A9B>]>>"
+            },
+            {
+              "bad_examples": [],
+              "bad_offsets": 0,
+              "free": 0,
+              "in_use": 47,
+              "offset": 526718997,
+              "prev": 146,
+              "size": 127875,
+              "subsections": 9,
+              "trailer": "trailer\r <</Info 14496 0 R /Root 127822 0 R /Size 127875/Prev 146/ID[<93AC6F95DF50D115C945BF67465B3951><0E23BD756196F419B52A3C88037DEDB9>]>>"
+            },
+            {
+              "bad_examples": [],
+              "bad_offsets": 0,
+              "free": 0,
+              "in_use": 53,
+              "offset": 146,
+              "prev": 523644674,
+              "size": 127874,
+              "subsections": 1,
+              "trailer": "trailer <</Size 127874/Root 127822 0 R/Info 14496 0 R/ID[<93AC6F95DF50D115C945BF67465B3951><93AC6F95DF50D115C945BF67465B3951>]/Prev 523644674 >>"
+            },
+            {
+              "bad_examples": [],
+              "bad_offsets": 0,
+              "free": 1,
+              "in_use": 127820,
+              "offset": 523644674,
+              "prev": null,
+              "size": 127821,
+              "subsections": 1,
+              "trailer": "trailer<</Size 127821>>"
+            }
+          ],
+          "startxref": 527238282
+        }
+      }
+    },
+    {
+      "growth": 519514,
+      "open_fd_nlink_after_rename": 0,
+      "ops": [
+        "delete last annot (Highlight): Ok(())",
+        "add square"
+      ],
+      "prefix_preserved_vs_original": true,
+      "round": 3,
+      "save": {
+        "append_ms": 1.339,
+        "clone_ms": 0.302,
+        "delta_bytes": 519514,
+        "fsync_ms": 7.579,
+        "fullfsync_ms": 0.019,
+        "passed_bytes": 527759028,
+        "pdfium_save_ms": 95.76,
+        "rename_ms": 5.797,
+        "save_read_bytes": 527239514,
+        "save_read_calls": 128721,
+        "save_total_ms": 110.809,
+        "save_total_with_fullfsync_ms": 110.828,
+        "write_calls": 16106
+      },
+      "save_ms": 110.831,
+      "size_after": 527759028,
+      "size_before": 527239514,
+      "validate": {
+        "eof_markers": 5,
+        "file_bytes": 527759028,
+        "pdfium": {
+          "annots": [
+            {
+              "bounds": [
+                147.6300048828125,
+                362.3599853515625,
+                344.4700012207031,
+                493.5400085449219
+              ],
+              "contents": "round2 modified",
+              "type": "Square"
+            },
+            {
+              "bounds": [
+                147.6300048828125,
+                459.1299743652344,
+                344.4700012207031,
+                524.719970703125
+              ],
+              "contents": "round3 square",
+              "type": "Square"
+            }
+          ],
+          "center_pixels": [
+            {
+              "with_annots_rgba": [
+                255,
+                40,
+                40,
+                255
+              ],
+              "without_annots_rgba": [
+                253,
+                252,
+                250,
+                255
+              ]
+            },
+            {
+              "with_annots_rgba": [
+                255,
+                40,
+                40,
+                255
+              ],
+              "without_annots_rgba": [
+                253,
+                253,
+                250,
+                255
+              ]
+            }
+          ],
+          "pages": 958,
+          "reopen_ms": 16.689,
+          "reopen_ok": true
+        },
+        "pdfkit": {
+          "annotations": [
+            {
+              "bounds": [
+                147.63,
+                362.36,
+                344.47,
+                493.54
+              ],
+              "center_rgb": [
+                255,
+                40,
+                40
+              ],
+              "contents": "round2 modified",
+              "type": "Square"
+            },
+            {
+              "bounds": [
+                147.63,
+                459.12997,
+                344.47,
+                524.72
+              ],
+              "center_rgb": [
+                255,
+                40,
+                40
+              ],
+              "contents": "round3 square",
+              "type": "Square"
+            }
+          ],
+          "page": 0,
+          "page_count": 958,
+          "pdfkit_open": true,
+          "png": "<scratch>/save/pdfkit-chain-real-r3.png"
+        },
+        "quicklook": {
+          "ms": 567.794,
+          "ok": true,
+          "png": "<scratch>/save/thumb-chain-real-r3.png",
+          "png_bytes": 759954,
+          "qlmanage_stdout": "Testing Quick Look thumbnails with files:\n\t<scratch>/save/chain-real.pdf\n* <scratch>/save/chain-real.pdf produced one thumbnail\nDone producing thumbnails"
+        },
+        "xref": {
+          "file_len": 527759028,
+          "ok": true,
+          "sections": [
+            {
+              "bad_examples": [],
+              "bad_offsets": 0,
+              "free": 0,
+              "in_use": 49,
+              "offset": 527757776,
+              "prev": 527238282,
+              "size": 127877,
+              "subsections": 9,
+              "trailer": "trailer\r <</Info 14496 0 R /Root 127822 0 R /Size 127877/Prev 527238282/ID[<93AC6F95DF50D115C945BF67465B3951><775166FBB089B83ACF874B7E57976B07>]>>"
+            },
+            {
+              "bad_examples": [],
+              "bad_offsets": 0,
+              "free": 0,
+              "in_use": 48,
+              "offset": 527238282,
+              "prev": 526718997,
+              "size": 127876,
+              "subsections": 9,
+              "trailer": "trailer\r <</Info 14496 0 R /Root 127822 0 R /Size 127876/Prev 526718997/ID[<93AC6F95DF50D115C945BF67465B3951><147DA07EC892592D2DB01D18C1455A9B>]>>"
+            },
+            {
+              "bad_examples": [],
+              "bad_offsets": 0,
+              "free": 0,
+              "in_use": 47,
+              "offset": 526718997,
+              "prev": 146,
+              "size": 127875,
+              "subsections": 9,
+              "trailer": "trailer\r <</Info 14496 0 R /Root 127822 0 R /Size 127875/Prev 146/ID[<93AC6F95DF50D115C945BF67465B3951><0E23BD756196F419B52A3C88037DEDB9>]>>"
+            },
+            {
+              "bad_examples": [],
+              "bad_offsets": 0,
+              "free": 0,
+              "in_use": 53,
+              "offset": 146,
+              "prev": 523644674,
+              "size": 127874,
+              "subsections": 1,
+              "trailer": "trailer <</Size 127874/Root 127822 0 R/Info 14496 0 R/ID[<93AC6F95DF50D115C945BF67465B3951><93AC6F95DF50D115C945BF67465B3951>]/Prev 523644674 >>"
+            },
+            {
+              "bad_examples": [],
+              "bad_offsets": 0,
+              "free": 1,
+              "in_use": 127820,
+              "offset": 523644674,
+              "prev": null,
+              "size": 127821,
+              "subsections": 1,
+              "trailer": "trailer<</Size 127821>>"
+            }
+          ],
+          "startxref": 527757776
+        }
+      }
+    }
+  ],
+  "test": "chain"
+}

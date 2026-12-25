@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>ko</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ko</string>
+	</array>
+	<!--
+		macOS 할당기가 해제된 큰 버퍼(디코딩한 쪽 그림)를 오래 쥐고 있지 않게 합니다.
+		실제 책에서 보기 경로 최대 275MB → 177MB, 쪽 순서 뒤집기 653MB → 135MB 였고,
+		대가로 타일 렌더 중앙값이 141ms → 152ms 로 늘었습니다(코어 측정).
+		Finder·open 으로 띄운 앱에만 적용되고 터미널에서 실행 파일을 직접 띄우면 적용되지 않습니다.
+	-->
+	<key>LSEnvironment</key>
+	<dict>
+		<key>MallocSpaceEfficient</key>
+		<string>1</string>
+	</dict>
+</dict>
+</plist>

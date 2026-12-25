@@ -1,0 +1,2987 @@
+{
+  "foreignWithAP": {
+    "A_norender": {
+      "countAfter": 8,
+      "file": "preserve_withap_A_norender.pdf",
+      "foreignCountBefore": 6,
+      "foreignDiff": [
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 0,
+          "subtype": "/Highlight"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 1,
+          "subtype": "/Square"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 2,
+          "subtype": "/FreeText"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 3,
+          "subtype": "/Text"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 4,
+          "subtype": "/Line"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 5,
+          "subtype": "/Ink"
+        }
+      ],
+      "ours": [
+        {
+          "NM": "mpdf-sq-ours",
+          "Subtype": "/Square",
+          "hasAP": false
+        },
+        {
+          "NM": "mpdf-hl-ours",
+          "Subtype": "/Highlight",
+          "hasAP": false
+        }
+      ],
+      "pdfkit": {
+        "file": "<scratch>/annot/out/preserve_withap_A_norender.pdf",
+        "pages": [
+          {
+            "annotations": [
+              {
+                "borderWidth": null,
+                "bounds": [
+                  58,
+                  676,
+                  300,
+                  22
+                ],
+                "color": [
+                  0.188,
+                  0.82,
+                  0.345,
+                  1
+                ],
+                "contents": "PDFKit 형광펜",
+                "interiorColor": null,
+                "keys": [
+                  "/C",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/QuadPoints",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 4,
+                "type": "Highlight",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": 3,
+                "bounds": [
+                  400,
+                  380,
+                  120,
+                  80
+                ],
+                "color": [
+                  0.859,
+                  0.204,
+                  0.949,
+                  1
+                ],
+                "contents": "PDFKit 사각형",
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "Square",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": 1,
+                "bounds": [
+                  60,
+                  380,
+                  300,
+                  40
+                ],
+                "color": null,
+                "contents": "PDFKit FreeText 한글",
+                "fontColor": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "fontName": "Helvetica",
+                "fontSize": 12,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "FreeText",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": null,
+                "bounds": [
+                  530,
+                  776,
+                  24,
+                  24
+                ],
+                "color": [
+                  1,
+                  0.839,
+                  0,
+                  1
+                ],
+                "contents": "PDFKit 메모",
+                "interiorColor": null,
+                "keys": [
+                  "/C",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/Name",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "Text",
+                "userName": "PDFKit"
+              },
+              {
+                "/L": [
+                  65,
+                  305,
+                  300,
+                  350
+                ],
+                "/LE": [
+                  "/None",
+                  "/OpenArrow"
+                ],
+                "borderWidth": 2,
+                "bounds": [
+                  60,
+                  300,
+                  250,
+                  60
+                ],
+                "color": [
+                  0,
+                  0.569,
+                  1,
+                  1
+                ],
+                "contents": null,
+                "end": [
+                  240,
+                  50
+                ],
+                "endLineStyle": 4,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/F",
+                  "/L",
+                  "/LE",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "start": [
+                  5,
+                  5
+                ],
+                "type": "Line",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": 2,
+                "bounds": [
+                  330,
+                  280,
+                  150,
+                  80
+                ],
+                "color": [
+                  1,
+                  0.573,
+                  0.188,
+                  1
+                ],
+                "contents": null,
+                "inkPaths": 1,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/F",
+                  "/InkList",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "Ink",
+                "userName": "PDFKit"
+              },
+              {
+                "/NM": "mpdf-sq-ours",
+                "borderWidth": 2,
+                "bounds": [
+                  100,
+                  150,
+                  150,
+                  100
+                ],
+                "color": [
+                  1,
+                  0,
+                  0,
+                  1
+                ],
+                "contents": null,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/F",
+                  "/NM",
+                  "/Rect",
+                  "/Subtype"
+                ],
+                "modificationDate": null,
+                "quadPointCount": 0,
+                "type": "Square",
+                "userName": null
+              },
+              {
+                "/NM": "mpdf-hl-ours",
+                "borderWidth": null,
+                "bounds": [
+                  60,
+                  598,
+                  208,
+                  15
+                ],
+                "color": [
+                  1,
+                  0.835,
+                  0,
+                  1
+                ],
+                "contents": null,
+                "interiorColor": null,
+                "keys": [
+                  "/C",
+                  "/F",
+                  "/NM",
+                  "/QuadPoints",
+                  "/Rect",
+                  "/Subtype"
+                ],
+                "modificationDate": null,
+                "quadPointCount": 4,
+                "type": "Highlight",
+                "userName": null
+              }
+            ],
+            "page": 0
+          },
+          {
+            "annotations": [],
+            "page": 1
+          }
+        ]
+      },
+      "png": {
+        "pdfium": "<scratch>/annot/png/preserve_withap_A_norender-p0-pdfium.png",
+        "pdfkit": "<scratch>/annot/png/preserve_withap_A_norender-p0-pdfkit.png",
+        "quicklook": "<scratch>/annot/png/ql/preserve_withap_A_norender.pdf.png"
+      }
+    },
+    "B_render": {
+      "countAfter": 8,
+      "file": "preserve_withap_B_render.pdf",
+      "foreignCountBefore": 6,
+      "foreignDiff": [
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 0,
+          "subtype": "/Highlight"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 1,
+          "subtype": "/Square"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 2,
+          "subtype": "/FreeText"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 3,
+          "subtype": "/Text"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 4,
+          "subtype": "/Line"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 5,
+          "subtype": "/Ink"
+        }
+      ],
+      "ours": [
+        {
+          "NM": "mpdf-sq-ours",
+          "Subtype": "/Square",
+          "hasAP": true
+        },
+        {
+          "NM": "mpdf-hl-ours",
+          "Subtype": "/Highlight",
+          "hasAP": true
+        }
+      ],
+      "pdfkit": {
+        "file": "<scratch>/annot/out/preserve_withap_B_render.pdf",
+        "pages": [
+          {
+            "annotations": [
+              {
+                "borderWidth": null,
+                "bounds": [
+                  58,
+                  676,
+                  300,
+                  22
+                ],
+                "color": [
+                  0.188,
+                  0.82,
+                  0.345,
+                  1
+                ],
+                "contents": "PDFKit 형광펜",
+                "interiorColor": null,
+                "keys": [
+                  "/C",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/QuadPoints",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 4,
+                "type": "Highlight",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": 3,
+                "bounds": [
+                  400,
+                  380,
+                  120,
+                  80
+                ],
+                "color": [
+                  0.859,
+                  0.204,
+                  0.949,
+                  1
+                ],
+                "contents": "PDFKit 사각형",
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "Square",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": 1,
+                "bounds": [
+                  60,
+                  380,
+                  300,
+                  40
+                ],
+                "color": null,
+                "contents": "PDFKit FreeText 한글",
+                "fontColor": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "fontName": "Helvetica",
+                "fontSize": 12,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "FreeText",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": null,
+                "bounds": [
+                  530,
+                  776,
+                  24,
+                  24
+                ],
+                "color": [
+                  1,
+                  0.839,
+                  0,
+                  1
+                ],
+                "contents": "PDFKit 메모",
+                "interiorColor": null,
+                "keys": [
+                  "/C",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/Name",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "Text",
+                "userName": "PDFKit"
+              },
+              {
+                "/L": [
+                  65,
+                  305,
+                  300,
+                  350
+                ],
+                "/LE": [
+                  "/None",
+                  "/OpenArrow"
+                ],
+                "borderWidth": 2,
+                "bounds": [
+                  60,
+                  300,
+                  250,
+                  60
+                ],
+                "color": [
+                  0,
+                  0.569,
+                  1,
+                  1
+                ],
+                "contents": null,
+                "end": [
+                  240,
+                  50
+                ],
+                "endLineStyle": 4,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/F",
+                  "/L",
+                  "/LE",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "start": [
+                  5,
+                  5
+                ],
+                "type": "Line",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": 2,
+                "bounds": [
+                  330,
+                  280,
+                  150,
+                  80
+                ],
+                "color": [
+                  1,
+                  0.573,
+                  0.188,
+                  1
+                ],
+                "contents": null,
+                "inkPaths": 1,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/F",
+                  "/InkList",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "Ink",
+                "userName": "PDFKit"
+              },
+              {
+                "/NM": "mpdf-sq-ours",
+                "borderWidth": 2,
+                "bounds": [
+                  100,
+                  150,
+                  150,
+                  100
+                ],
+                "color": [
+                  1,
+                  0,
+                  0,
+                  1
+                ],
+                "contents": null,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/F",
+                  "/NM",
+                  "/Rect",
+                  "/Subtype"
+                ],
+                "modificationDate": null,
+                "quadPointCount": 0,
+                "type": "Square",
+                "userName": null
+              },
+              {
+                "/NM": "mpdf-hl-ours",
+                "borderWidth": null,
+                "bounds": [
+                  60,
+                  598,
+                  208,
+                  15
+                ],
+                "color": [
+                  1,
+                  0.835,
+                  0,
+                  1
+                ],
+                "contents": null,
+                "interiorColor": null,
+                "keys": [
+                  "/C",
+                  "/F",
+                  "/NM",
+                  "/QuadPoints",
+                  "/Rect",
+                  "/Subtype"
+                ],
+                "modificationDate": null,
+                "quadPointCount": 4,
+                "type": "Highlight",
+                "userName": null
+              }
+            ],
+            "page": 0
+          },
+          {
+            "annotations": [],
+            "page": 1
+          }
+        ]
+      },
+      "png": {
+        "pdfium": "<scratch>/annot/png/preserve_withap_B_render-p0-pdfium.png",
+        "pdfkit": "<scratch>/annot/png/preserve_withap_B_render-p0-pdfkit.png",
+        "quicklook": "<scratch>/annot/png/ql/preserve_withap_B_render.pdf.png"
+      }
+    },
+    "C_restore": {
+      "countAfter": 8,
+      "file": "preserve_withap_C_restore.pdf",
+      "foreignCountBefore": 6,
+      "foreignDiff": [
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 0,
+          "subtype": "/Highlight"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 1,
+          "subtype": "/Square"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 2,
+          "subtype": "/FreeText"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 3,
+          "subtype": "/Text"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 4,
+          "subtype": "/Line"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 5,
+          "subtype": "/Ink"
+        }
+      ],
+      "ours": [
+        {
+          "NM": "mpdf-sq-ours",
+          "Subtype": "/Square",
+          "hasAP": true
+        },
+        {
+          "NM": "mpdf-hl-ours",
+          "Subtype": "/Highlight",
+          "hasAP": true
+        }
+      ],
+      "pdfkit": {
+        "file": "<scratch>/annot/out/preserve_withap_C_restore.pdf",
+        "pages": [
+          {
+            "annotations": [
+              {
+                "borderWidth": null,
+                "bounds": [
+                  58,
+                  676,
+                  300,
+                  22
+                ],
+                "color": [
+                  0.188,
+                  0.82,
+                  0.345,
+                  1
+                ],
+                "contents": "PDFKit 형광펜",
+                "interiorColor": null,
+                "keys": [
+                  "/C",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/QuadPoints",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 4,
+                "type": "Highlight",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": 3,
+                "bounds": [
+                  400,
+                  380,
+                  120,
+                  80
+                ],
+                "color": [
+                  0.859,
+                  0.204,
+                  0.949,
+                  1
+                ],
+                "contents": "PDFKit 사각형",
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "Square",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": 1,
+                "bounds": [
+                  60,
+                  380,
+                  300,
+                  40
+                ],
+                "color": null,
+                "contents": "PDFKit FreeText 한글",
+                "fontColor": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "fontName": "Helvetica",
+                "fontSize": 12,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "FreeText",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": null,
+                "bounds": [
+                  530,
+                  776,
+                  24,
+                  24
+                ],
+                "color": [
+                  1,
+                  0.839,
+                  0,
+                  1
+                ],
+                "contents": "PDFKit 메모",
+                "interiorColor": null,
+                "keys": [
+                  "/C",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/Name",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "Text",
+                "userName": "PDFKit"
+              },
+              {
+                "/L": [
+                  65,
+                  305,
+                  300,
+                  350
+                ],
+                "/LE": [
+                  "/None",
+                  "/OpenArrow"
+                ],
+                "borderWidth": 2,
+                "bounds": [
+                  60,
+                  300,
+                  250,
+                  60
+                ],
+                "color": [
+                  0,
+                  0.569,
+                  1,
+                  1
+                ],
+                "contents": null,
+                "end": [
+                  240,
+                  50
+                ],
+                "endLineStyle": 4,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/F",
+                  "/L",
+                  "/LE",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "start": [
+                  5,
+                  5
+                ],
+                "type": "Line",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": 2,
+                "bounds": [
+                  330,
+                  280,
+                  150,
+                  80
+                ],
+                "color": [
+                  1,
+                  0.573,
+                  0.188,
+                  1
+                ],
+                "contents": null,
+                "inkPaths": 1,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/F",
+                  "/InkList",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "Ink",
+                "userName": "PDFKit"
+              },
+              {
+                "/NM": "mpdf-sq-ours",
+                "borderWidth": 2,
+                "bounds": [
+                  100,
+                  150,
+                  150,
+                  100
+                ],
+                "color": [
+                  1,
+                  0,
+                  0,
+                  1
+                ],
+                "contents": null,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/F",
+                  "/NM",
+                  "/Rect",
+                  "/Subtype"
+                ],
+                "modificationDate": null,
+                "quadPointCount": 0,
+                "type": "Square",
+                "userName": null
+              },
+              {
+                "/NM": "mpdf-hl-ours",
+                "borderWidth": null,
+                "bounds": [
+                  60,
+                  598,
+                  208,
+                  15
+                ],
+                "color": [
+                  1,
+                  0.835,
+                  0,
+                  1
+                ],
+                "contents": null,
+                "interiorColor": null,
+                "keys": [
+                  "/C",
+                  "/F",
+                  "/NM",
+                  "/QuadPoints",
+                  "/Rect",
+                  "/Subtype"
+                ],
+                "modificationDate": null,
+                "quadPointCount": 4,
+                "type": "Highlight",
+                "userName": null
+              }
+            ],
+            "page": 0
+          },
+          {
+            "annotations": [],
+            "page": 1
+          }
+        ]
+      },
+      "png": {
+        "pdfium": "<scratch>/annot/png/preserve_withap_C_restore-p0-pdfium.png",
+        "pdfkit": "<scratch>/annot/png/preserve_withap_C_restore-p0-pdfkit.png",
+        "quicklook": "<scratch>/annot/png/ql/preserve_withap_C_restore.pdf.png"
+      }
+    },
+    "C_restoreLog": [
+      {},
+      {},
+      {},
+      {},
+      {},
+      {}
+    ],
+    "sourceInspect": {
+      "bytes": 52576,
+      "file": "<scratch>/annot/fixtures/foreign.pdf",
+      "pages": [
+        {
+          "annotations": [
+            {
+              "AP": {
+                "BBox": [
+                  0,
+                  0,
+                  300,
+                  22
+                ],
+                "Matrix": null,
+                "contentHead": "q Q q 0 0 300 22 re W n /CS1 cs 0.1882353 0.8196078 0.3450980 sc /GS1 gs /GS2\ngs 0 11 m 0 15.4 2.2 19.8 4.4 19.8 c 295.6 19.8 l 297.8 19.8 300 15.4 300\n11 c 300",
+                "contentLen": 221,
+                "fonts": [],
+                "present": true,
+                "resourceKeys": [
+                  "ExtGState",
+                  "ColorSpace"
+                ]
+              },
+              "C": [
+                0.188,
+                0.82,
+                0.345
+              ],
+              "Contents": "PDFKit 형광펜",
+              "F": 4,
+              "M": "D:20261224101553+09'00'",
+              "QuadPointsLen": 8,
+              "Rect": [
+                58,
+                676,
+                358,
+                698
+              ],
+              "Subtype": "/Highlight",
+              "T": "PDFKit",
+              "keys": [
+                "Contents",
+                "AP",
+                "C",
+                "QuadPoints",
+                "M",
+                "Rect",
+                "T",
+                "Subtype",
+                "F"
+              ],
+              "obj": "18 0 R"
+            },
+            {
+              "AP": {
+                "BBox": [
+                  0,
+                  0,
+                  120,
+                  80
+                ],
+                "Matrix": null,
+                "contentHead": "q Q q 0 0 120 80 re W n 3 w /CS1 CS 0.8588235 0.2039216 0.9490196 SC q 1 0 0 1 -400 -380\ncm 401.5 381.5 117 77 re S Q Q",
+                "contentLen": 119,
+                "fonts": [],
+                "present": true,
+                "resourceKeys": [
+                  "ColorSpace"
+                ]
+              },
+              "BS": {
+                "W": 3
+              },
+              "C": [
+                0.859,
+                0.204,
+                0.949
+              ],
+              "Contents": "PDFKit 사각형",
+              "F": 4,
+              "M": "D:20261224101553+09'00'",
+              "Rect": [
+                400,
+                380,
+                520,
+                460
+              ],
+              "Subtype": "/Square",
+              "T": "PDFKit",
+              "keys": [
+                "Contents",
+                "BS",
+                "AP",
+                "C",
+                "M",
+                "Rect",
+                "T",
+                "AAPL:AKExtras",
+                "Subtype",
+                "F"
+              ],
+              "obj": "19 0 R"
+            },
+            {
+              "AP": {
+                "BBox": [
+                  0,
+                  0,
+                  300,
+                  40
+                ],
+                "Matrix": null,
+                "contentHead": "q Q q 2 2 296 36 re W n /CS1 cs 1 0.259 0.271 sc q 1 0 0 1 2 38 cm BT 14 0 0 14 0 -14\nTm /C1 1 Tf [ <003100250027002c004a00550001002700530046004600350046> 10 <0",
+                "contentLen": 257,
+                "fonts": [
+                  {
+                    "BaseFont": "/AAAAAA+AppleSDGothicNeo-Regular",
+                    "Encoding": "/Identity-H",
+                    "Subtype": "/Type0",
+                    "embedded": true,
+                    "res": "C1"
+                  }
+                ],
+                "present": true,
+                "resourceKeys": [
+                  "ColorSpace",
+                  "Font"
+                ]
+              },
+              "Contents": "PDFKit FreeText 한글",
+              "DA": "/AppleSDGothicNeo-Regular#2014#20Tf#201.000#200.259#200.271#20rg",
+              "F": 4,
+              "M": "D:20261224101553+09'00'",
+              "Rect": [
+                60,
+                380,
+                360,
+                420
+              ],
+              "Subtype": "/FreeText",
+              "T": "PDFKit",
+              "keys": [
+                "AP",
+                "Contents",
+                "DA",
+                "M",
+                "Rect",
+                "T",
+                "AAPL:AKExtras",
+                "Subtype",
+                "F"
+              ],
+              "obj": "20 0 R"
+            },
+            {
+              "AP": {
+                "BBox": [
+                  0,
+                  0,
+                  20,
+                  20
+                ],
+                "Matrix": null,
+                "contentHead": "q Q q 0 0 20 20 re W n 1 J 1 j /CS1 cs 1 0.8392157 0 sc /CS2 CS 0 SC q 1 0 0 1 -530 -780\ncm 532.02 780.5 m 532.02 799.5 l 547.98 799.5 l 547.98 785.25 l 543.99 ",
+                "contentLen": 347,
+                "fonts": [],
+                "present": true,
+                "resourceKeys": [
+                  "ColorSpace"
+                ]
+              },
+              "C": [
+                1,
+                0.839,
+                0
+              ],
+              "Contents": "PDFKit 메모",
+              "F": 4,
+              "M": "D:20261224101553+09'00'",
+              "Rect": [
+                530,
+                780,
+                550,
+                800
+              ],
+              "Subtype": "/Text",
+              "T": "PDFKit",
+              "keys": [
+                "Contents",
+                "AP",
+                "C",
+                "M",
+                "Rect",
+                "T",
+                "Subtype",
+                "F"
+              ],
+              "obj": "21 0 R"
+            },
+            {
+              "AP": {
+                "BBox": [
+                  0,
+                  0,
+                  250,
+                  60
+                ],
+                "Matrix": null,
+                "contentHead": "q Q q 0 0 250 60 re W n 2 w /CS1 CS 0 0.5686275 1 SC 5 5 m 240 50 l 233.5429\n51.81803 m 240 50 l 234.6713 45.9251 l S Q",
+                "contentLen": 119,
+                "fonts": [],
+                "present": true,
+                "resourceKeys": [
+                  "ColorSpace"
+                ]
+              },
+              "BS": {
+                "W": 2
+              },
+              "C": [
+                0,
+                0.569,
+                1
+              ],
+              "F": 4,
+              "L": [
+                65,
+                305,
+                300,
+                350
+              ],
+              "LE": [
+                "/None",
+                "/OpenArrow"
+              ],
+              "M": "D:20261224101553+09'00'",
+              "Rect": [
+                60,
+                300,
+                310,
+                360
+              ],
+              "Subtype": "/Line",
+              "T": "PDFKit",
+              "keys": [
+                "AP",
+                "C",
+                "BS",
+                "LE",
+                "L",
+                "M",
+                "Rect",
+                "T",
+                "AAPL:AKExtras",
+                "Subtype",
+                "F"
+              ],
+              "obj": "22 0 R"
+            },
+            {
+              "AP": {
+                "BBox": [
+                  0,
+                  0,
+                  150,
+                  80
+                ],
+                "Matrix": null,
+                "contentHead": "q Q q 0 0 150 80 re W n 2 w 1 J 1 j /CS1 CS 1 0.5725490 0.1882353 SC 5 5 m\n70 70 l 140 10 l S Q",
+                "contentLen": 95,
+                "fonts": [],
+                "present": true,
+                "resourceKeys": [
+                  "ColorSpace"
+                ]
+              },
+              "BS": {
+                "W": 2
+              },
+              "C": [
+                1,
+                0.573,
+                0.188
+              ],
+              "F": 4,
+              "InkListLen": 1,
+              "M": "D:20261224101553+09'00'",
+              "Rect": [
+                330,
+                280,
+                480,
+                360
+              ],
+              "Subtype": "/Ink",
+              "T": "PDFKit",
+              "keys": [
+                "InkList",
+                "BS",
+                "AP",
+                "C",
+                "M",
+                "Rect",
+                "T",
+                "AAPL:AKExtras",
+                "Subtype",
+                "F"
+              ],
+              "obj": "23 0 R"
+            }
+          ],
+          "page": 0
+        },
+        {
+          "annotations": [],
+          "page": 1
+        }
+      ]
+    }
+  },
+  "foreignWithoutAP": {
+    "A_norender": {
+      "countAfter": 8,
+      "file": "preserve_noap_A_norender.pdf",
+      "foreignCountBefore": 6,
+      "foreignDiff": [
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 0,
+          "subtype": "/Highlight"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 1,
+          "subtype": "/Square"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 2,
+          "subtype": "/FreeText"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 3,
+          "subtype": "/Text"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 4,
+          "subtype": "/Line"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 5,
+          "subtype": "/Ink"
+        }
+      ],
+      "ours": [
+        {
+          "NM": "mpdf-sq-ours",
+          "Subtype": "/Square",
+          "hasAP": false
+        },
+        {
+          "NM": "mpdf-hl-ours",
+          "Subtype": "/Highlight",
+          "hasAP": false
+        }
+      ],
+      "pdfkit": {
+        "file": "<scratch>/annot/out/preserve_noap_A_norender.pdf",
+        "pages": [
+          {
+            "annotations": [
+              {
+                "borderWidth": null,
+                "bounds": [
+                  58,
+                  676,
+                  300,
+                  22
+                ],
+                "color": [
+                  0.188,
+                  0.82,
+                  0.345,
+                  1
+                ],
+                "contents": "PDFKit 형광펜",
+                "interiorColor": null,
+                "keys": [
+                  "/C",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/QuadPoints",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 4,
+                "type": "Highlight",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": 3,
+                "bounds": [
+                  400,
+                  380,
+                  120,
+                  80
+                ],
+                "color": [
+                  0.859,
+                  0.204,
+                  0.949,
+                  1
+                ],
+                "contents": "PDFKit 사각형",
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "Square",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": 1,
+                "bounds": [
+                  60,
+                  380,
+                  300,
+                  40
+                ],
+                "color": null,
+                "contents": "PDFKit FreeText 한글",
+                "fontColor": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "fontName": "Helvetica",
+                "fontSize": 12,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "FreeText",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": null,
+                "bounds": [
+                  530,
+                  776,
+                  24,
+                  24
+                ],
+                "color": [
+                  1,
+                  0.839,
+                  0,
+                  1
+                ],
+                "contents": "PDFKit 메모",
+                "interiorColor": null,
+                "keys": [
+                  "/C",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/Name",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "Text",
+                "userName": "PDFKit"
+              },
+              {
+                "/L": [
+                  65,
+                  305,
+                  300,
+                  350
+                ],
+                "/LE": [
+                  "/None",
+                  "/OpenArrow"
+                ],
+                "borderWidth": 2,
+                "bounds": [
+                  60,
+                  300,
+                  250,
+                  60
+                ],
+                "color": [
+                  0,
+                  0.569,
+                  1,
+                  1
+                ],
+                "contents": null,
+                "end": [
+                  240,
+                  50
+                ],
+                "endLineStyle": 4,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/F",
+                  "/L",
+                  "/LE",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "start": [
+                  5,
+                  5
+                ],
+                "type": "Line",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": 2,
+                "bounds": [
+                  330,
+                  280,
+                  150,
+                  80
+                ],
+                "color": [
+                  1,
+                  0.573,
+                  0.188,
+                  1
+                ],
+                "contents": null,
+                "inkPaths": 1,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/F",
+                  "/InkList",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "Ink",
+                "userName": "PDFKit"
+              },
+              {
+                "/NM": "mpdf-sq-ours",
+                "borderWidth": 2,
+                "bounds": [
+                  100,
+                  150,
+                  150,
+                  100
+                ],
+                "color": [
+                  1,
+                  0,
+                  0,
+                  1
+                ],
+                "contents": null,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/F",
+                  "/NM",
+                  "/Rect",
+                  "/Subtype"
+                ],
+                "modificationDate": null,
+                "quadPointCount": 0,
+                "type": "Square",
+                "userName": null
+              },
+              {
+                "/NM": "mpdf-hl-ours",
+                "borderWidth": null,
+                "bounds": [
+                  60,
+                  598,
+                  208,
+                  15
+                ],
+                "color": [
+                  1,
+                  0.835,
+                  0,
+                  1
+                ],
+                "contents": null,
+                "interiorColor": null,
+                "keys": [
+                  "/C",
+                  "/F",
+                  "/NM",
+                  "/QuadPoints",
+                  "/Rect",
+                  "/Subtype"
+                ],
+                "modificationDate": null,
+                "quadPointCount": 4,
+                "type": "Highlight",
+                "userName": null
+              }
+            ],
+            "page": 0
+          },
+          {
+            "annotations": [],
+            "page": 1
+          }
+        ]
+      },
+      "png": {
+        "pdfium": "<scratch>/annot/png/preserve_noap_A_norender-p0-pdfium.png",
+        "pdfkit": "<scratch>/annot/png/preserve_noap_A_norender-p0-pdfkit.png",
+        "quicklook": "<scratch>/annot/png/ql/preserve_noap_A_norender.pdf.png"
+      }
+    },
+    "B_render": {
+      "countAfter": 8,
+      "file": "preserve_noap_B_render.pdf",
+      "foreignCountBefore": 6,
+      "foreignDiff": [
+        {
+          "changedKeys": [
+            "AP",
+            "PDFIUM_HasGeneratedAP"
+          ],
+          "detail": [
+            {
+              "after": {
+                "N": {
+                  "dict": {
+                    "BBox": [
+                      58,
+                      676,
+                      358,
+                      698
+                    ],
+                    "FormType": 1,
+                    "Matrix": [
+                      1,
+                      0,
+                      0,
+                      1,
+                      0,
+                      0
+                    ],
+                    "Resources": {
+                      "ExtGState": {
+                        "GS": {
+                          "AIS": "<depth>",
+                          "BM": "<depth>",
+                          "CA": "<depth>",
+                          "Type": "<depth>",
+                          "ca": "<depth>"
+                        }
+                      }
+                    },
+                    "Subtype": "/Form",
+                    "Type": "/XObject"
+                  },
+                  "len": 78,
+                  "sum": 4265
+                }
+              },
+              "before": null,
+              "key": "AP"
+            },
+            {
+              "after": true,
+              "before": null,
+              "key": "PDFIUM_HasGeneratedAP"
+            }
+          ],
+          "identical": false,
+          "index": 0,
+          "subtype": "/Highlight"
+        },
+        {
+          "changedKeys": [
+            "AP",
+            "PDFIUM_HasGeneratedAP"
+          ],
+          "detail": [
+            {
+              "after": {
+                "N": {
+                  "dict": {
+                    "BBox": [
+                      400,
+                      380,
+                      520,
+                      460
+                    ],
+                    "FormType": 1,
+                    "Matrix": [
+                      1,
+                      0,
+                      0,
+                      1,
+                      0,
+                      0
+                    ],
+                    "Resources": {
+                      "ExtGState": {
+                        "GS": {
+                          "AIS": "<depth>",
+                          "BM": "<depth>",
+                          "CA": "<depth>",
+                          "Type": "<depth>",
+                          "ca": "<depth>"
+                        }
+                      }
+                    },
+                    "Subtype": "/Form",
+                    "Type": "/XObject"
+                  },
+                  "len": 65,
+                  "sum": 3488
+                }
+              },
+              "before": null,
+              "key": "AP"
+            },
+            {
+              "after": true,
+              "before": null,
+              "key": "PDFIUM_HasGeneratedAP"
+            }
+          ],
+          "identical": false,
+          "index": 1,
+          "subtype": "/Square"
+        },
+        {
+          "changedKeys": [
+            "AP",
+            "PDFIUM_HasGeneratedAP"
+          ],
+          "detail": [
+            {
+              "after": {
+                "N": {
+                  "dict": {
+                    "BBox": [
+                      60,
+                      380,
+                      360,
+                      420
+                    ],
+                    "FormType": 1,
+                    "Matrix": [
+                      1,
+                      0,
+                      0,
+                      1,
+                      0,
+                      0
+                    ],
+                    "Resources": {
+                      "ExtGState": {
+                        "GS": {
+                          "AIS": "<depth>",
+                          "BM": "<depth>",
+                          "CA": "<depth>",
+                          "Type": "<depth>",
+                          "ca": "<depth>"
+                        }
+                      },
+                      "Font": {
+                        "": "<depth>"
+                      }
+                    },
+                    "Subtype": "/Form",
+                    "Type": "/XObject"
+                  },
+                  "len": 7,
+                  "sum": 483
+                }
+              },
+              "before": null,
+              "key": "AP"
+            },
+            {
+              "after": true,
+              "before": null,
+              "key": "PDFIUM_HasGeneratedAP"
+            }
+          ],
+          "identical": false,
+          "index": 2,
+          "subtype": "/FreeText"
+        },
+        {
+          "changedKeys": [
+            "AP",
+            "PDFIUM_HasGeneratedAP"
+          ],
+          "detail": [
+            {
+              "after": {
+                "N": {
+                  "dict": {
+                    "BBox": [
+                      530,
+                      780,
+                      550,
+                      800
+                    ],
+                    "FormType": 1,
+                    "Matrix": [
+                      1,
+                      0,
+                      0,
+                      1,
+                      0,
+                      0
+                    ],
+                    "Resources": {
+                      "ExtGState": {
+                        "GS": {
+                          "AIS": "<depth>",
+                          "BM": "<depth>",
+                          "CA": "<depth>",
+                          "Type": "<depth>",
+                          "ca": "<depth>"
+                        }
+                      }
+                    },
+                    "Subtype": "/Form",
+                    "Type": "/XObject"
+                  },
+                  "len": 228,
+                  "sum": 11515
+                }
+              },
+              "before": null,
+              "key": "AP"
+            },
+            {
+              "after": true,
+              "before": null,
+              "key": "PDFIUM_HasGeneratedAP"
+            }
+          ],
+          "identical": false,
+          "index": 3,
+          "subtype": "/Text"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 4,
+          "subtype": "/Line"
+        },
+        {
+          "changedKeys": [
+            "Rect",
+            "AP",
+            "PDFIUM_HasGeneratedAP"
+          ],
+          "detail": [
+            {
+              "after": [
+                329,
+                279,
+                481,
+                361
+              ],
+              "before": [
+                330,
+                280,
+                480,
+                360
+              ],
+              "key": "Rect"
+            },
+            {
+              "after": {
+                "N": {
+                  "dict": {
+                    "BBox": [
+                      329,
+                      279,
+                      481,
+                      361
+                    ],
+                    "FormType": 1,
+                    "Matrix": [
+                      1,
+                      0,
+                      0,
+                      1,
+                      0,
+                      0
+                    ],
+                    "Resources": {
+                      "ExtGState": {
+                        "GS": {
+                          "AIS": "<depth>",
+                          "BM": "<depth>",
+                          "CA": "<depth>",
+                          "Type": "<depth>",
+                          "ca": "<depth>"
+                        }
+                      }
+                    },
+                    "Subtype": "/Form",
+                    "Type": "/XObject"
+                  },
+                  "len": 75,
+                  "sum": 3950
+                }
+              },
+              "before": null,
+              "key": "AP"
+            },
+            {
+              "after": true,
+              "before": null,
+              "key": "PDFIUM_HasGeneratedAP"
+            }
+          ],
+          "identical": false,
+          "index": 5,
+          "subtype": "/Ink"
+        }
+      ],
+      "ours": [
+        {
+          "NM": "mpdf-sq-ours",
+          "Subtype": "/Square",
+          "hasAP": true
+        },
+        {
+          "NM": "mpdf-hl-ours",
+          "Subtype": "/Highlight",
+          "hasAP": true
+        }
+      ],
+      "pdfkit": {
+        "file": "<scratch>/annot/out/preserve_noap_B_render.pdf",
+        "pages": [
+          {
+            "annotations": [
+              {
+                "borderWidth": null,
+                "bounds": [
+                  58,
+                  676,
+                  300,
+                  22
+                ],
+                "color": [
+                  0.188,
+                  0.82,
+                  0.345,
+                  1
+                ],
+                "contents": "PDFKit 형광펜",
+                "interiorColor": null,
+                "keys": [
+                  "/C",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/QuadPoints",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 4,
+                "type": "Highlight",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": 3,
+                "bounds": [
+                  400,
+                  380,
+                  120,
+                  80
+                ],
+                "color": [
+                  0.859,
+                  0.204,
+                  0.949,
+                  1
+                ],
+                "contents": "PDFKit 사각형",
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "Square",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": 1,
+                "bounds": [
+                  60,
+                  380,
+                  300,
+                  40
+                ],
+                "color": null,
+                "contents": "PDFKit FreeText 한글",
+                "fontColor": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "fontName": "Helvetica",
+                "fontSize": 12,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "FreeText",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": null,
+                "bounds": [
+                  530,
+                  776,
+                  24,
+                  24
+                ],
+                "color": [
+                  1,
+                  0.839,
+                  0,
+                  1
+                ],
+                "contents": "PDFKit 메모",
+                "interiorColor": null,
+                "keys": [
+                  "/C",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/Name",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "Text",
+                "userName": "PDFKit"
+              },
+              {
+                "/L": [
+                  65,
+                  305,
+                  300,
+                  350
+                ],
+                "/LE": [
+                  "/None",
+                  "/OpenArrow"
+                ],
+                "borderWidth": 2,
+                "bounds": [
+                  60,
+                  300,
+                  250,
+                  60
+                ],
+                "color": [
+                  0,
+                  0.569,
+                  1,
+                  1
+                ],
+                "contents": null,
+                "end": [
+                  240,
+                  50
+                ],
+                "endLineStyle": 4,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/F",
+                  "/L",
+                  "/LE",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "start": [
+                  5,
+                  5
+                ],
+                "type": "Line",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": 2,
+                "bounds": [
+                  329,
+                  279,
+                  152,
+                  82
+                ],
+                "color": [
+                  1,
+                  0.573,
+                  0.188,
+                  1
+                ],
+                "contents": null,
+                "inkPaths": 1,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/F",
+                  "/InkList",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "Ink",
+                "userName": "PDFKit"
+              },
+              {
+                "/NM": "mpdf-sq-ours",
+                "borderWidth": 2,
+                "bounds": [
+                  100,
+                  150,
+                  150,
+                  100
+                ],
+                "color": [
+                  1,
+                  0,
+                  0,
+                  1
+                ],
+                "contents": null,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/F",
+                  "/NM",
+                  "/Rect",
+                  "/Subtype"
+                ],
+                "modificationDate": null,
+                "quadPointCount": 0,
+                "type": "Square",
+                "userName": null
+              },
+              {
+                "/NM": "mpdf-hl-ours",
+                "borderWidth": null,
+                "bounds": [
+                  60,
+                  598,
+                  208,
+                  15
+                ],
+                "color": [
+                  1,
+                  0.835,
+                  0,
+                  1
+                ],
+                "contents": null,
+                "interiorColor": null,
+                "keys": [
+                  "/C",
+                  "/F",
+                  "/NM",
+                  "/QuadPoints",
+                  "/Rect",
+                  "/Subtype"
+                ],
+                "modificationDate": null,
+                "quadPointCount": 4,
+                "type": "Highlight",
+                "userName": null
+              }
+            ],
+            "page": 0
+          },
+          {
+            "annotations": [],
+            "page": 1
+          }
+        ]
+      },
+      "png": {
+        "pdfium": "<scratch>/annot/png/preserve_noap_B_render-p0-pdfium.png",
+        "pdfkit": "<scratch>/annot/png/preserve_noap_B_render-p0-pdfkit.png",
+        "quicklook": "<scratch>/annot/png/ql/preserve_noap_B_render.pdf.png"
+      }
+    },
+    "C_restore": {
+      "countAfter": 8,
+      "file": "preserve_noap_C_restore.pdf",
+      "foreignCountBefore": 6,
+      "foreignDiff": [
+        {
+          "changedKeys": [
+            "PDFIUM_HasGeneratedAP"
+          ],
+          "detail": [
+            {
+              "after": true,
+              "before": null,
+              "key": "PDFIUM_HasGeneratedAP"
+            }
+          ],
+          "identical": false,
+          "index": 0,
+          "subtype": "/Highlight"
+        },
+        {
+          "changedKeys": [
+            "PDFIUM_HasGeneratedAP"
+          ],
+          "detail": [
+            {
+              "after": true,
+              "before": null,
+              "key": "PDFIUM_HasGeneratedAP"
+            }
+          ],
+          "identical": false,
+          "index": 1,
+          "subtype": "/Square"
+        },
+        {
+          "changedKeys": [
+            "PDFIUM_HasGeneratedAP"
+          ],
+          "detail": [
+            {
+              "after": true,
+              "before": null,
+              "key": "PDFIUM_HasGeneratedAP"
+            }
+          ],
+          "identical": false,
+          "index": 2,
+          "subtype": "/FreeText"
+        },
+        {
+          "changedKeys": [
+            "PDFIUM_HasGeneratedAP"
+          ],
+          "detail": [
+            {
+              "after": true,
+              "before": null,
+              "key": "PDFIUM_HasGeneratedAP"
+            }
+          ],
+          "identical": false,
+          "index": 3,
+          "subtype": "/Text"
+        },
+        {
+          "changedKeys": [],
+          "detail": [],
+          "identical": true,
+          "index": 4,
+          "subtype": "/Line"
+        },
+        {
+          "changedKeys": [
+            "PDFIUM_HasGeneratedAP"
+          ],
+          "detail": [
+            {
+              "after": true,
+              "before": null,
+              "key": "PDFIUM_HasGeneratedAP"
+            }
+          ],
+          "identical": false,
+          "index": 5,
+          "subtype": "/Ink"
+        }
+      ],
+      "ours": [
+        {
+          "NM": "mpdf-sq-ours",
+          "Subtype": "/Square",
+          "hasAP": true
+        },
+        {
+          "NM": "mpdf-hl-ours",
+          "Subtype": "/Highlight",
+          "hasAP": true
+        }
+      ],
+      "pdfkit": {
+        "file": "<scratch>/annot/out/preserve_noap_C_restore.pdf",
+        "pages": [
+          {
+            "annotations": [
+              {
+                "borderWidth": null,
+                "bounds": [
+                  58,
+                  676,
+                  300,
+                  22
+                ],
+                "color": [
+                  0.188,
+                  0.82,
+                  0.345,
+                  1
+                ],
+                "contents": "PDFKit 형광펜",
+                "interiorColor": null,
+                "keys": [
+                  "/C",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/QuadPoints",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 4,
+                "type": "Highlight",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": 3,
+                "bounds": [
+                  400,
+                  380,
+                  120,
+                  80
+                ],
+                "color": [
+                  0.859,
+                  0.204,
+                  0.949,
+                  1
+                ],
+                "contents": "PDFKit 사각형",
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "Square",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": 1,
+                "bounds": [
+                  60,
+                  380,
+                  300,
+                  40
+                ],
+                "color": null,
+                "contents": "PDFKit FreeText 한글",
+                "fontColor": [
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "fontName": "Helvetica",
+                "fontSize": 12,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "FreeText",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": null,
+                "bounds": [
+                  530,
+                  776,
+                  24,
+                  24
+                ],
+                "color": [
+                  1,
+                  0.839,
+                  0,
+                  1
+                ],
+                "contents": "PDFKit 메모",
+                "interiorColor": null,
+                "keys": [
+                  "/C",
+                  "/Contents",
+                  "/F",
+                  "/M",
+                  "/Name",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "Text",
+                "userName": "PDFKit"
+              },
+              {
+                "/L": [
+                  65,
+                  305,
+                  300,
+                  350
+                ],
+                "/LE": [
+                  "/None",
+                  "/OpenArrow"
+                ],
+                "borderWidth": 2,
+                "bounds": [
+                  60,
+                  300,
+                  250,
+                  60
+                ],
+                "color": [
+                  0,
+                  0.569,
+                  1,
+                  1
+                ],
+                "contents": null,
+                "end": [
+                  240,
+                  50
+                ],
+                "endLineStyle": 4,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/F",
+                  "/L",
+                  "/LE",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "start": [
+                  5,
+                  5
+                ],
+                "type": "Line",
+                "userName": "PDFKit"
+              },
+              {
+                "borderWidth": 2,
+                "bounds": [
+                  330,
+                  280,
+                  150,
+                  80
+                ],
+                "color": [
+                  1,
+                  0.573,
+                  0.188,
+                  1
+                ],
+                "contents": null,
+                "inkPaths": 1,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/F",
+                  "/InkList",
+                  "/M",
+                  "/Rect",
+                  "/Subtype",
+                  "/T"
+                ],
+                "modificationDate": "2026-12-24T01:15:53Z",
+                "quadPointCount": 0,
+                "type": "Ink",
+                "userName": "PDFKit"
+              },
+              {
+                "/NM": "mpdf-sq-ours",
+                "borderWidth": 2,
+                "bounds": [
+                  100,
+                  150,
+                  150,
+                  100
+                ],
+                "color": [
+                  1,
+                  0,
+                  0,
+                  1
+                ],
+                "contents": null,
+                "interiorColor": null,
+                "keys": [
+                  "/Border",
+                  "/C",
+                  "/F",
+                  "/NM",
+                  "/Rect",
+                  "/Subtype"
+                ],
+                "modificationDate": null,
+                "quadPointCount": 0,
+                "type": "Square",
+                "userName": null
+              },
+              {
+                "/NM": "mpdf-hl-ours",
+                "borderWidth": null,
+                "bounds": [
+                  60,
+                  598,
+                  208,
+                  15
+                ],
+                "color": [
+                  1,
+                  0.835,
+                  0,
+                  1
+                ],
+                "contents": null,
+                "interiorColor": null,
+                "keys": [
+                  "/C",
+                  "/F",
+                  "/NM",
+                  "/QuadPoints",
+                  "/Rect",
+                  "/Subtype"
+                ],
+                "modificationDate": null,
+                "quadPointCount": 4,
+                "type": "Highlight",
+                "userName": null
+              }
+            ],
+            "page": 0
+          },
+          {
+            "annotations": [],
+            "page": 1
+          }
+        ]
+      },
+      "png": {
+        "pdfium": "<scratch>/annot/png/preserve_noap_C_restore-p0-pdfium.png",
+        "pdfkit": "<scratch>/annot/png/preserve_noap_C_restore-p0-pdfkit.png",
+        "quicklook": "<scratch>/annot/png/ql/preserve_noap_C_restore.pdf.png"
+      }
+    },
+    "C_restoreLog": [
+      {
+        "clearAP": true,
+        "hasAPKeyAfterClear": false
+      },
+      {
+        "clearAP": true,
+        "hasAPKeyAfterClear": false
+      },
+      {
+        "clearAP": true,
+        "hasAPKeyAfterClear": false
+      },
+      {
+        "clearAP": true,
+        "hasAPKeyAfterClear": false
+      },
+      {
+        "clearAP": true,
+        "hasAPKeyAfterClear": false
+      },
+      {
+        "clearAP": true,
+        "hasAPKeyAfterClear": false,
+        "restoreRect": true
+      }
+    ],
+    "sourceInspect": {
+      "bytes": 50517,
+      "file": "<scratch>/annot/fixtures/foreign_noap.pdf",
+      "pages": [
+        {
+          "annotations": [
+            {
+              "AP": {
+                "present": false
+              },
+              "C": [
+                0.188,
+                0.82,
+                0.345
+              ],
+              "Contents": "PDFKit 형광펜",
+              "F": 4,
+              "M": "D:20261224101553+09'00'",
+              "QuadPointsLen": 8,
+              "Rect": [
+                58,
+                676,
+                358,
+                698
+              ],
+              "Subtype": "/Highlight",
+              "T": "PDFKit",
+              "keys": [
+                "Contents",
+                "F",
+                "C",
+                "QuadPoints",
+                "M",
+                "Rect",
+                "T",
+                "Subtype"
+              ],
+              "obj": "18 0 R"
+            },
+            {
+              "AP": {
+                "present": false
+              },
+              "BS": {
+                "W": 3
+              },
+              "C": [
+                0.859,
+                0.204,
+                0.949
+              ],
+              "Contents": "PDFKit 사각형",
+              "F": 4,
+              "M": "D:20261224101553+09'00'",
+              "Rect": [
+                400,
+                380,
+                520,
+                460
+              ],
+              "Subtype": "/Square",
+              "T": "PDFKit",
+              "keys": [
+                "Contents",
+                "BS",
+                "F",
+                "C",
+                "M",
+                "Rect",
+                "T",
+                "AAPL:AKExtras",
+                "Subtype"
+              ],
+              "obj": "19 0 R"
+            },
+            {
+              "AP": {
+                "present": false
+              },
+              "Contents": "PDFKit FreeText 한글",
+              "DA": "/AppleSDGothicNeo-Regular#2014#20Tf#201.000#200.259#200.271#20rg",
+              "F": 4,
+              "M": "D:20261224101553+09'00'",
+              "Rect": [
+                60,
+                380,
+                360,
+                420
+              ],
+              "Subtype": "/FreeText",
+              "T": "PDFKit",
+              "keys": [
+                "F",
+                "Contents",
+                "DA",
+                "M",
+                "Rect",
+                "T",
+                "AAPL:AKExtras",
+                "Subtype"
+              ],
+              "obj": "20 0 R"
+            },
+            {
+              "AP": {
+                "present": false
+              },
+              "C": [
+                1,
+                0.839,
+                0
+              ],
+              "Contents": "PDFKit 메모",
+              "F": 4,
+              "M": "D:20261224101553+09'00'",
+              "Rect": [
+                530,
+                780,
+                550,
+                800
+              ],
+              "Subtype": "/Text",
+              "T": "PDFKit",
+              "keys": [
+                "Contents",
+                "F",
+                "C",
+                "M",
+                "Rect",
+                "T",
+                "Subtype"
+              ],
+              "obj": "21 0 R"
+            },
+            {
+              "AP": {
+                "present": false
+              },
+              "BS": {
+                "W": 2
+              },
+              "C": [
+                0,
+                0.569,
+                1
+              ],
+              "F": 4,
+              "L": [
+                65,
+                305,
+                300,
+                350
+              ],
+              "LE": [
+                "/None",
+                "/OpenArrow"
+              ],
+              "M": "D:20261224101553+09'00'",
+              "Rect": [
+                60,
+                300,
+                310,
+                360
+              ],
+              "Subtype": "/Line",
+              "T": "PDFKit",
+              "keys": [
+                "F",
+                "C",
+                "BS",
+                "LE",
+                "L",
+                "M",
+                "Rect",
+                "T",
+                "AAPL:AKExtras",
+                "Subtype"
+              ],
+              "obj": "22 0 R"
+            },
+            {
+              "AP": {
+                "present": false
+              },
+              "BS": {
+                "W": 2
+              },
+              "C": [
+                1,
+                0.573,
+                0.188
+              ],
+              "F": 4,
+              "InkListLen": 1,
+              "M": "D:20261224101553+09'00'",
+              "Rect": [
+                330,
+                280,
+                480,
+                360
+              ],
+              "Subtype": "/Ink",
+              "T": "PDFKit",
+              "keys": [
+                "InkList",
+                "BS",
+                "F",
+                "C",
+                "M",
+                "Rect",
+                "T",
+                "AAPL:AKExtras",
+                "Subtype"
+              ],
+              "obj": "23 0 R"
+            }
+          ],
+          "page": 0
+        },
+        {
+          "annotations": [],
+          "page": 1
+        }
+      ]
+    }
+  },
+  "png_foreign_original": {
+    "pdfium": "<scratch>/annot/png/foreign_original-p0-pdfium.png",
+    "quicklook": "<scratch>/annot/png/ql/foreign.pdf.png"
+  }
+}

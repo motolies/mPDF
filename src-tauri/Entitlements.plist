@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!--
+	macOS 앱 서명 권한입니다. tauri.conf.json 의 bundle.macOS.entitlements 로 연결합니다.
+
+	왜 필요한가: Tauri 번들러는 hardened runtime(기본값)으로 앱 실행 파일을 `codesign -o runtime` 서명하고,
+	bundle.macOS.frameworks 로 넣은 Contents/Frameworks/libpdfium.dylib 는 같은 서명 주체로 runtime 없이 서명합니다.
+	hardened runtime 은 라이브러리 검증을 켜서 "Apple 서명이거나 앱과 Team ID 가 같은" 라이브러리만 불러옵니다.
+	ad-hoc("-")이나 자체 서명 인증서처럼 Team ID 가 없는 서명에서는 pdfium-render 가 libpdfium.dylib 를 dlopen 할 때
+	"mapping process and mapped file (non-platform) have different Team IDs" 로 거부되어 PDF 엔진이 시작되지 않습니다
+	(2026-12-25, macOS 27.3 에서 ad-hoc 서명 실험으로 확인). 그래서 hardened runtime 은 유지하고 라이브러리 검증만 끕니다.
+
+	언제 뺄 수 있나: Developer ID 인증서로 서명하면 번들러가 libpdfium.dylib 도 같은 Team ID 로 서명하므로 이 권한 없이
+	불러올 수 있습니다. 그때 이 키와 tauri.conf.json 의 연결을 함께 지웁니다.
+-->
+<dict>
+	<key>com.apple.security.cs.disable-library-validation</key>
+	<true/>
+</dict>
+</plist>

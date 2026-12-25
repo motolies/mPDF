@@ -1,0 +1,51 @@
+{
+  "name": "mpdf",
+  "private": true,
+  "version": "0.1.3",
+  "type": "module",
+  "packageManager": "pnpm@11.20.0",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "node scripts/dev.mjs --web",
+    "build": "CI=true TAURI_BUNDLER_DMG_IGNORE_CI=false tauri build",
+    "build:web": "pnpm typecheck && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run",
+    "check": "pnpm typecheck && pnpm test",
+    "release": "bash scripts/release.sh",
+    "release:prepare": "node scripts/release.mjs prepare",
+    "release:check": "node scripts/release.mjs check",
+    "release:tag": "node scripts/release.mjs tag",
+    "release:macos": "node scripts/release.mjs macos",
+    "signing:setup": "swift -suppress-warnings scripts/signing-identity.swift create",
+    "signing:status": "swift -suppress-warnings scripts/signing-identity.swift status",
+    "signing:export": "swift -suppress-warnings scripts/signing-identity.swift export",
+    "signing:import": "swift -suppress-warnings scripts/signing-identity.swift import",
+    "signing:verify-backup": "swift -suppress-warnings scripts/signing-identity.swift verify-backup",
+    "artifacts:status": "node scripts/artifacts.mjs status",
+    "artifacts:clean": "node scripts/artifacts.mjs clean",
+    "test:release": "node --test scripts/__tests__/release.test.mjs",
+    "test:runtime": "node --test scripts/__tests__/dev.test.mjs",
+    "test:artifacts": "node --test scripts/__tests__/artifacts.test.mjs",
+    "test:signing": "node --test scripts/signing-tests/signing.test.mjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,362 @@
+{
+  "generated_at": "2026-12-24T02:18:38.183Z",
+  "question": "PDFium 렌더·인코딩 시간 (Rust 단독, 전송 없음)",
+  "conditions": {
+    "machine": {
+      "os": {
+        "ProductName": "\tmacOS",
+        "ProductVersion": "\t27.3",
+        "BuildVersion": "\t26C62"
+      },
+      "cpu": "Apple M1 Pro",
+      "cpu_count": 10,
+      "total_mem_gib": 32,
+      "node": "v24.14.1",
+      "crates": {
+        "tauri": "2.13.1",
+        "wry": "0.58.2",
+        "pdfium-render": "0.9.8",
+        "jpeg-encoder": "0.7.1",
+        "png": "0.18.1"
+      },
+      "pdfium": "MAJOR=160 MINOR=0 BUILD=8179 PATCH=0",
+      "build": "cargo release (opt-level=3, lto, codegen-units=1, strip, panic=abort), pnpm tauri build"
+    },
+    "doc": {
+      "name": "scan-500mb.pdf",
+      "bytes": 523984869,
+      "mib": 499.711,
+      "page_count": 911
+    },
+    "screen_locked": true,
+    "pages": "30쪽(20쪽부터 연속)",
+    "how": "cold = 쪽마다 FPDF_LoadPage → RGBA 버퍼 직접 렌더 → FPDF_ClosePage. warm = 첫 쪽을 열어 둔 채 같은 영역을 20회 반복(첫 회 제외). 인코딩은 cold 렌더 결과로 측정(JPEG 품질 85 4:2:0 jpeg-encoder 0.7, PNG png 0.18 Fast).",
+    "tile_geometry": "sqN = N×N, 배율 = N / (0.8 × 쪽 폭 pt), 쪽 좌상단 10% 지점부터. full1190 = 쪽 전체를 폭 1190px에 맞춤",
+    "lock_check": "화면이 보이는 상태(smoke)와 잠긴 상태에서 같은 값(차이 5% 이내)을 확인함"
+  },
+  "open": {
+    "rust_open_ms": 3.031,
+    "page_count": 911,
+    "page0_pt": [
+      595.276,
+      841.89
+    ]
+  },
+  "cases": [
+    {
+      "size": "full150",
+      "w": 150,
+      "h": 212,
+      "scale": 0.252,
+      "rgba_bytes": 127200,
+      "cold_load_ms": {
+        "n": 30,
+        "median": 0.119,
+        "p95": 1.234,
+        "mean": 0.392,
+        "min": 0.079,
+        "max": 4.99
+      },
+      "cold_render_ms": {
+        "n": 30,
+        "median": 20.629,
+        "p95": 25.179,
+        "mean": 22.206,
+        "min": 19.936,
+        "max": 58.776
+      },
+      "warm_render_ms": {
+        "n": 19,
+        "median": 3.573,
+        "p95": 3.624,
+        "mean": 3.58,
+        "min": 3.559,
+        "max": 3.638
+      },
+      "jpeg_encode_ms": {
+        "n": 30,
+        "median": 0.25,
+        "p95": 0.269,
+        "mean": 0.256,
+        "min": 0.243,
+        "max": 0.414
+      },
+      "jpeg_bytes": {
+        "n": 30,
+        "median": 10117,
+        "p95": 10443.05,
+        "mean": 10070.533,
+        "min": 9521,
+        "max": 10510
+      },
+      "png_fast_encode_ms": {
+        "n": 30,
+        "median": 0.257,
+        "p95": 0.29,
+        "mean": 0.265,
+        "min": 0.241,
+        "max": 0.429
+      },
+      "png_fast_bytes": {
+        "n": 30,
+        "median": 64201,
+        "p95": 67715.7,
+        "mean": 64184.167,
+        "min": 58824,
+        "max": 69365
+      }
+    },
+    {
+      "size": "full300",
+      "w": 300,
+      "h": 424,
+      "scale": 0.504,
+      "rgba_bytes": 508800,
+      "cold_load_ms": {
+        "n": 30,
+        "median": 0.013,
+        "p95": 0.022,
+        "mean": 0.014,
+        "min": 0.01,
+        "max": 0.03
+      },
+      "cold_render_ms": {
+        "n": 30,
+        "median": 22.978,
+        "p95": 24.255,
+        "mean": 23.067,
+        "min": 22.106,
+        "max": 24.819
+      },
+      "warm_render_ms": {
+        "n": 19,
+        "median": 5.744,
+        "p95": 5.914,
+        "mean": 5.784,
+        "min": 5.706,
+        "max": 5.925
+      },
+      "jpeg_encode_ms": {
+        "n": 30,
+        "median": 0.863,
+        "p95": 0.923,
+        "mean": 0.868,
+        "min": 0.825,
+        "max": 0.931
+      },
+      "jpeg_bytes": {
+        "n": 30,
+        "median": 38443,
+        "p95": 40775.05,
+        "mean": 38032.9,
+        "min": 34313,
+        "max": 41314
+      },
+      "png_fast_encode_ms": {
+        "n": 30,
+        "median": 0.97,
+        "p95": 1.062,
+        "mean": 0.989,
+        "min": 0.952,
+        "max": 1.064
+      },
+      "png_fast_bytes": {
+        "n": 30,
+        "median": 207947,
+        "p95": 240243.25,
+        "mean": 212457.333,
+        "min": 188678,
+        "max": 242786
+      }
+    },
+    {
+      "size": "full600",
+      "w": 600,
+      "h": 849,
+      "scale": 1.008,
+      "rgba_bytes": 2037600,
+      "cold_load_ms": {
+        "n": 30,
+        "median": 0.015,
+        "p95": 0.022,
+        "mean": 0.016,
+        "min": 0.012,
+        "max": 0.024
+      },
+      "cold_render_ms": {
+        "n": 30,
+        "median": 33.134,
+        "p95": 33.93,
+        "mean": 33.182,
+        "min": 32.503,
+        "max": 34.417
+      },
+      "warm_render_ms": {
+        "n": 19,
+        "median": 15.816,
+        "p95": 15.881,
+        "mean": 15.81,
+        "min": 15.742,
+        "max": 15.93
+      },
+      "jpeg_encode_ms": {
+        "n": 30,
+        "median": 3.101,
+        "p95": 3.243,
+        "mean": 3.112,
+        "min": 3.002,
+        "max": 3.36
+      },
+      "jpeg_bytes": {
+        "n": 30,
+        "median": 127977,
+        "p95": 137731.2,
+        "mean": 126758.767,
+        "min": 111224,
+        "max": 141454
+      },
+      "png_fast_encode_ms": {
+        "n": 30,
+        "median": 3.489,
+        "p95": 4.105,
+        "mean": 3.603,
+        "min": 3.225,
+        "max": 4.216
+      },
+      "png_fast_bytes": {
+        "n": 30,
+        "median": 584925.5,
+        "p95": 737072.3,
+        "mean": 606880.333,
+        "min": 517824,
+        "max": 754798
+      }
+    },
+    {
+      "size": "full1190",
+      "w": 1190,
+      "h": 1683,
+      "scale": 1.999,
+      "rgba_bytes": 8011080,
+      "cold_load_ms": {
+        "n": 30,
+        "median": 0.017,
+        "p95": 0.027,
+        "mean": 0.019,
+        "min": 0.013,
+        "max": 0.028
+      },
+      "cold_render_ms": {
+        "n": 30,
+        "median": 39.618,
+        "p95": 41.07,
+        "mean": 39.733,
+        "min": 38.847,
+        "max": 41.379
+      },
+      "warm_render_ms": {
+        "n": 19,
+        "median": 22.204,
+        "p95": 22.4,
+        "mean": 22.225,
+        "min": 22.118,
+        "max": 22.521
+      },
+      "jpeg_encode_ms": {
+        "n": 30,
+        "median": 10.554,
+        "p95": 11.09,
+        "mean": 10.583,
+        "min": 10.252,
+        "max": 11.386
+      },
+      "jpeg_bytes": {
+        "n": 30,
+        "median": 316671.5,
+        "p95": 341149.4,
+        "mean": 312591.867,
+        "min": 275510,
+        "max": 349510
+      },
+      "png_fast_encode_ms": {
+        "n": 30,
+        "median": 9.959,
+        "p95": 11.825,
+        "mean": 10.326,
+        "min": 9.252,
+        "max": 11.924
+      },
+      "png_fast_bytes": {
+        "n": 30,
+        "median": 1480317,
+        "p95": 1746328.9,
+        "mean": 1497470.433,
+        "min": 1271078,
+        "max": 1773853
+      }
+    },
+    {
+      "size": "full2380",
+      "w": 2380,
+      "h": 3366,
+      "scale": 3.998,
+      "rgba_bytes": 32044320,
+      "cold_load_ms": {
+        "n": 30,
+        "median": 0.021,
+        "p95": 0.03,
+        "mean": 0.022,
+        "min": 0.016,
+        "max": 0.032
+      },
+      "cold_render_ms": {
+        "n": 30,
+        "median": 32.415,
+        "p95": 33.745,
+        "mean": 32.648,
+        "min": 31.604,
+        "max": 36.501
+      },
+      "warm_render_ms": {
+        "n": 19,
+        "median": 15.103,
+        "p95": 15.172,
+        "mean": 15.102,
+        "min": 15.05,
+        "max": 15.194
+      },
+      "jpeg_encode_ms": {
+        "n": 30,
+        "median": 37.906,
+        "p95": 39.091,
+        "mean": 38.047,
+        "min": 37.188,
+        "max": 40.468
+      },
+      "jpeg_bytes": {
+        "n": 30,
+        "median": 740615,
+        "p95": 805621.2,
+        "mean": 736779.467,
+        "min": 658681,
+        "max": 813615
+      },
+      "png_fast_encode_ms": {
+        "n": 30,
+        "median": 30.347,
+        "p95": 33.102,
+        "mean": 30.725,
+        "min": 28.417,
+        "max": 33.312
+      },
+      "png_fast_bytes": {
+        "n": 30,
+        "median": 4041400.5,
+        "p95": 4500843.85,
+        "mean": 4039413.367,
+        "min": 3413674,
+        "max": 4634470
+      }
+    }
+  ]
+}

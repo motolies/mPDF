@@ -1,0 +1,2208 @@
+/*
+ * 앱 크롬(도구 막대, 탭 막대, 사이드바, 검색 막대, 빈 화면, 알림) 스타일입니다.
+ * 색은 모두 tokens.css 의 토큰을 씁니다. 상태 표시는 ARIA 속성(aria-pressed, aria-selected)에서 읽어
+ * 화면 상태와 보조기기 상태가 어긋나지 않게 합니다.
+ */
+
+/* ── 공용 아이콘 버튼 ─────────────────────────────── */
+.tool-button {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: var(--control-size);
+  min-block-size: var(--control-size);
+  padding: 0 var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  line-height: 1;
+}
+
+.tool-button[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.tool-button[aria-disabled='true'] {
+  opacity: 0.38;
+}
+
+@media (hover: hover) {
+  .tool-button:not([aria-disabled='true']):hover {
+    background: var(--color-surface-hover);
+  }
+
+  .tool-button[aria-pressed='true']:not([aria-disabled='true']):hover {
+    background: var(--color-accent-soft);
+  }
+}
+
+.tool-button:not([aria-disabled='true']):active {
+  background: var(--color-surface-hover);
+}
+
+@media (forced-colors: active) {
+  .tool-button[aria-pressed='true'],
+  .sidebar__tab[aria-selected='true'] {
+    border-color: Highlight;
+  }
+}
+
+/*
+ * 일하는 중 표시(`data-busy`, 예: 여백 잘라 보기가 표본 쪽을 재는 동안)입니다. 단추 오른쪽 위의 작은 점이 깜박이고,
+ * 동작 줄이기 설정이면 깜박이지 않고 점만 둡니다. 상태 글은 단추 이름·툴팁이 알립니다.
+ */
+.tool-button[data-busy] {
+  position: relative;
+}
+
+.tool-button[data-busy]::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-end: 3px;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tool-button[data-busy]::after {
+    animation: tool-button-busy 0.9s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes tool-button-busy {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.25;
+  }
+}
+
+@media (forced-colors: active) {
+  .tool-button[data-busy]::after {
+    background: Highlight;
+  }
+}
+
+/* ── 도구 막대 ─────────────────────────────────────── */
+.toolbar {
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  user-select: none;
+}
+
+/*
+ * 줄바꿈하지 않는 한 줄입니다. 창이 좁으면 우선순위가 낮은 항목을 더보기 메뉴로 접습니다(Toolbar.tsx, toolbar-overflow.ts).
+ * 다 접어도 모자라는 드문 경우(엔진 경고 배지 등)에만 가로로 스크롤합니다(스크롤 막대는 숨김).
+ */
+.toolbar__row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  padding-inline: var(--space-2);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--space-6);
+  scrollbar-width: none;
+}
+
+.toolbar__slot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.toolbar__group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+/* 접을 수 있는 항목의 감싸개입니다. 접히면 hidden 으로 자리를 비웁니다(측정은 이 요소로 함). */
+.toolbar__fold {
+  display: flex;
+  flex: none;
+  align-items: center;
+  /* 단추 여럿을 한 항목으로 접는 묶음(뒤로·앞으로)도 막대와 같은 간격을 둡니다. */
+  gap: 2px;
+}
+
+.toolbar__fold[hidden] {
+  display: none;
+}
+
+.toolbar__separator {
+  flex: none;
+  block-size: 18px;
+  margin-inline: var(--space-1);
+  border-inline-start: 1px solid var(--color-border);
+}
+
+/* 최소 폭은 toolbar-overflow.ts 의 SPACER_MIN_WIDTH(8px)와 같아야 합니다. */
+.toolbar__spacer {
+  flex: 1;
+  min-width: 8px;
+}
+
+/* 여는 중 표시는 남는 폭만 씁니다(접기 계산에 넣지 않음, 모자라면 줄어듦). 줄어들지 않는 바깥 여백은 두지 않습니다. */
+.toolbar__status {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-1);
+  overflow: hidden;
+  min-width: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.toolbar__status-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toolbar__spinner {
+  flex: none;
+  inline-size: 12px;
+  block-size: 12px;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toolbar__spinner {
+    animation: toolbar-spin 0.8s linear infinite;
+  }
+}
+
+@keyframes toolbar-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.toolbar__zoom {
+  min-inline-size: 52px;
+  min-block-size: var(--control-size);
+  padding: 0 var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.toolbar__zoom[aria-disabled='true'] {
+  color: var(--color-text-muted);
+}
+
+@media (hover: hover) {
+  .toolbar__zoom:not([aria-disabled='true']):hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+.page-nav {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+}
+
+.page-nav__input {
+  block-size: 24px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.page-nav__input:disabled {
+  color: var(--color-text-muted);
+}
+
+.page-nav__total {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.engine-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: var(--space-1);
+  padding: 2px var(--space-2);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: var(--font-size-xs);
+  color: var(--color-danger);
+}
+
+/* ── 탭 막대 ───────────────────────────────────────── */
+.tabbar {
+  block-size: var(--tabbar-height);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-tabbar);
+  user-select: none;
+}
+
+/* 탭이 넘치면 가로로 스크롤합니다(줄바꿈하지 않음). */
+.tabbar__list {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.doc-tab {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  align-items: stretch;
+  min-inline-size: 96px;
+  max-inline-size: 240px;
+  border-inline-end: 1px solid var(--color-border);
+}
+
+/* 활성 탭은 줄어들지 않아 이름이 덜 잘립니다. */
+.doc-tab[data-active] {
+  flex-shrink: 0;
+  background: var(--color-tab-active);
+}
+
+.doc-tab__label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding-inline: var(--space-3) 28px;
+  border: none;
+  background: transparent;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-align: start;
+}
+
+.doc-tab__label[aria-selected='true'] {
+  color: var(--color-text);
+}
+
+/* 선택 표시는 색만이 아니라 밑줄 모양으로도 합니다(강제 색상 모드에서도 남도록 border 로 그림). */
+.doc-tab__label[aria-selected='true']::after {
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 2px solid var(--color-accent);
+  content: '';
+}
+
+.doc-tab__label:focus-visible {
+  outline-offset: -2px;
+}
+
+.doc-tab__title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.doc-tab__dirty {
+  flex: none;
+  font-size: 9px;
+  color: var(--color-accent);
+}
+
+.doc-tab__close {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 4px;
+  display: grid;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  opacity: 0;
+  translate: 0 -50%;
+}
+
+.doc-tab[data-active] .doc-tab__close {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .doc-tab:hover .doc-tab__close {
+    opacity: 1;
+  }
+
+  .doc-tab__close:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+  }
+
+  .doc-tab:not([data-active]):hover {
+    background: color-mix(in srgb, var(--color-tab-active) 50%, transparent);
+  }
+}
+
+/* ── 사이드바 ──────────────────────────────────────── */
+.sidebar {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  inline-size: var(--sidebar-width);
+  min-height: 0;
+  border-inline-end: 1px solid var(--color-border);
+  background: var(--color-sidebar);
+}
+
+.sidebar__header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  block-size: var(--sidebar-header-height);
+  padding-inline: 6px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.sidebar__tabs {
+  display: flex;
+  gap: 2px;
+}
+
+.sidebar__tab {
+  display: grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.sidebar__tab[aria-selected='true'] {
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+@media (hover: hover) {
+  .sidebar__tab:not([aria-selected='true']):hover {
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+  }
+}
+
+.sidebar__title {
+  margin-inline-start: var(--space-1);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.sidebar__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* 오른쪽 가장자리의 끌기 손잡이입니다. 보이는 선은 가운데 2px 만 그립니다. */
+.sidebar__resizer {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: -4px;
+  z-index: 2;
+  inline-size: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.sidebar__resizer::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 3px;
+  inline-size: 2px;
+  background: transparent;
+  content: '';
+}
+
+.sidebar__resizer:hover::after,
+.sidebar__resizer:active::after,
+.sidebar__resizer:focus-visible::after {
+  background: var(--color-accent);
+}
+
+.sidebar__resizer:focus-visible {
+  outline: none;
+}
+
+.panel-message {
+  margin: 0;
+  padding: var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* ── 썸네일 ────────────────────────────────────────── */
+.thumbs {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  contain: strict;
+}
+
+.thumbs:focus-visible {
+  outline-offset: -2px;
+}
+
+.thumbs__canvas {
+  position: relative;
+}
+
+.thumb {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-inline: auto;
+  cursor: pointer;
+}
+
+.thumb__frame {
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-thumb-paper);
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+
+.thumb__frame[data-state='loading'] {
+  background: var(--color-surface-hover);
+}
+
+.thumb__image {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.thumb__label {
+  block-size: 20px;
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+  color: var(--color-text-muted);
+}
+
+.thumb[aria-selected='true'] .thumb__frame {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.thumb[aria-selected='true'] .thumb__label {
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+/* 목록에 키보드 포커스가 있으면 현재 칸 테두리를 더 굵게 해 포커스 위치를 보여 줍니다. */
+.thumbs:focus-visible .thumb[aria-selected='true'] .thumb__frame {
+  outline-width: 3px;
+}
+
+@media (hover: hover) {
+  .thumb:not([aria-selected='true']):hover .thumb__frame {
+    box-shadow: 0 0 0 2px var(--color-border);
+  }
+}
+
+/* ── 목차 ──────────────────────────────────────────── */
+.outline,
+.outline__group {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outline {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-1);
+  font-size: var(--font-size-sm);
+}
+
+.outline__item:focus {
+  outline: none;
+}
+
+.outline__item:focus-visible > .outline__row {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.outline__row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-block-size: 26px;
+  padding-inline-end: var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+/* 지금 읽는 장입니다. 책갈피의 현재 줄과 같은 모양입니다. */
+.outline__row[data-current] {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+@media (hover: hover) {
+  .outline__row:not([data-current]):hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+.outline__toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 18px;
+  block-size: 18px;
+  color: var(--color-text-muted);
+}
+
+.outline__toggle[data-open] svg {
+  rotate: 90deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .outline__toggle svg {
+    transition: rotate var(--duration-fast);
+  }
+}
+
+.outline__title {
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.outline__row[data-disabled] .outline__title {
+  color: var(--color-text-muted);
+}
+
+.outline__page {
+  flex: none;
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+/* ── 검색 막대(문서 영역 위에 뜸) ─────────────────── */
+.searchbar {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-4);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  inline-size: min(440px, calc(100% - var(--space-6)));
+  padding: 3px 3px 3px var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+}
+
+.searchbar:has(> .searchbar__input:focus-visible) {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+.searchbar__icon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.searchbar__input {
+  flex: 1;
+  min-width: 60px;
+  block-size: 26px;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.searchbar__input:focus-visible {
+  outline: none;
+}
+
+.searchbar__count {
+  overflow: hidden;
+  max-inline-size: 170px;
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.searchbar__count[data-status='error'] {
+  color: var(--color-danger);
+}
+
+.searchbar__buttons {
+  display: flex;
+  flex: none;
+  gap: 1px;
+}
+
+.searchbar .tool-button {
+  min-inline-size: 26px;
+  min-block-size: 26px;
+}
+
+/* ── 빈 화면·최근 파일 ─────────────────────────────── */
+.empty-state {
+  display: grid;
+  grid-area: 1 / 1;
+  place-items: center;
+  overflow: auto;
+  padding: var(--space-6);
+}
+
+.empty-state__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  inline-size: min(480px, 100%);
+}
+
+.empty-state__lead {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 32px;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  font-weight: 600;
+  color: var(--color-accent-text);
+}
+
+@media (hover: hover) {
+  .primary-button:hover {
+    background: color-mix(in srgb, var(--color-accent) 88%, var(--color-text));
+  }
+}
+
+.primary-button__kbd {
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.recent {
+  align-self: stretch;
+}
+
+.recent__heading {
+  margin: var(--space-2) 0 var(--space-1);
+  padding-inline: var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.recent__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recent-item {
+  display: grid;
+  grid-template-areas:
+    'icon name meta'
+    'icon path path';
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  column-gap: var(--space-2);
+  inline-size: 100%;
+  padding: 6px var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  text-align: start;
+}
+
+@media (hover: hover) {
+  .recent-item:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+.recent-item__icon {
+  grid-area: icon;
+  align-self: center;
+  color: var(--color-text-muted);
+}
+
+.recent-item__name {
+  grid-area: name;
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.recent-item__meta {
+  grid-area: meta;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.recent-item__path {
+  grid-area: path;
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ── 알림 ──────────────────────────────────────────── */
+.notices {
+  position: fixed;
+  inset-block-end: var(--space-4);
+  inset-inline: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  inline-size: min(440px, calc(100% - var(--space-6)));
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-1) var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-inline-start: 3px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+  pointer-events: auto;
+}
+
+.notice__icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--color-danger);
+}
+
+/* 안내 알림: 경고 색 띠 없이 가운데에 작게 뜹니다. */
+.notice[data-tone='info'] {
+  align-self: center;
+  align-items: center;
+  border-inline-start: 1px solid var(--color-border);
+  padding-inline-start: var(--space-3);
+}
+
+.notice__body {
+  flex: 1;
+  min-width: 0;
+  padding-block: 2px;
+}
+
+.notice__message {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* 원인과 할 일입니다. */
+.notice__hint {
+  margin: 2px 0 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* 행동 단추와 '자세히'를 한 줄에 둡니다(좁으면 줄바꿈). */
+.notice__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-block-start: var(--space-2);
+}
+
+/* .dialog-button 보다 뒤에 오지 않아도 이기도록 알림 안으로 좁힙니다. */
+.notice .notice__action {
+  min-block-size: 26px;
+  font-size: var(--font-size-sm);
+}
+
+/* 원문 오류를 접어 두는 '자세히'입니다. 알림과 대화상자(닫기 전 확인 실패 등)가 같은 모양을 씁니다. */
+.notice__details,
+.confirm-dialog details {
+  min-width: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+/* 알림에서 '자세히'를 열면 원문이 아래 줄 전체를 씁니다. */
+.notice__details[open] {
+  flex-basis: 100%;
+}
+
+.notice__summary,
+.confirm-dialog summary {
+  inline-size: fit-content;
+  border-radius: var(--radius-sm);
+  cursor: default;
+}
+
+.notice__summary:focus-visible,
+.confirm-dialog summary:focus-visible {
+  outline-offset: 1px;
+}
+
+.confirm-dialog details .confirm-dialog__detail {
+  max-block-size: 8lh;
+  margin: 2px 0 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.notice__detail {
+  max-block-size: 8lh;
+  margin: 2px 0 0;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  white-space: pre-wrap;
+  word-break: break-all;
+  user-select: text;
+}
+
+.notice__close {
+  flex: none;
+}
+
+/* ── 좁은 창 ───────────────────────────────────────── */
+.toolbar {
+  container-type: inline-size;
+}
+
+/* 좁은 창에서는 여는 중 표시를 돌아가는 고리만 남깁니다(글자는 보조기기에만 읽힘). */
+@container (max-width: 960px) {
+  .toolbar__status-text {
+    position: absolute;
+    overflow: hidden;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+}
+
+/* ── 주석 도구(M2) ─────────────────────────────────── */
+.tool-button--attention:not([aria-disabled='true']) {
+  color: var(--color-accent);
+}
+
+/* 대표 도구 버튼 + 종류 선택 버튼을 한 덩어리로 보이게 묶습니다. */
+.split-tool {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.split-tool > .tool-button {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.split-tool__more {
+  display: grid;
+  place-items: center;
+  min-inline-size: 14px;
+  min-block-size: var(--control-size);
+  padding: 0;
+  border: 1px solid transparent;
+  border-start-end-radius: var(--radius-md);
+  border-end-end-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.split-tool[data-active] .split-tool__more {
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  border-inline-start-color: transparent;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.split-tool__more[aria-expanded='true'] {
+  background: var(--color-surface-hover);
+}
+
+.split-tool__more[aria-disabled='true'] {
+  opacity: 0.38;
+}
+
+@media (hover: hover) {
+  .split-tool__more:not([aria-disabled='true']):hover {
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+  }
+}
+
+/*
+ * 종류 선택 메뉴입니다. 위치는 열릴 때 스크립트가 정합니다(대상 웹뷰에 앵커 위치가 없음).
+ * 좁은 창에서 접힌 항목이 많이 들어간 더보기 메뉴는 낮은 창(최소 480px)보다 길 수 있어, 도구 막대 아래 공간에 맞춰 안에서 스크롤합니다.
+ */
+.tool-menu {
+  position: fixed;
+  inset: auto;
+  min-inline-size: 168px;
+  max-block-size: calc(100vh - var(--toolbar-height) - 12px);
+  margin: 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+  color: var(--color-text);
+}
+
+.tool-menu [role='menu'] {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.tool-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 28px;
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: start;
+}
+
+.tool-menu__item:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .tool-menu__item:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+.tool-menu__item[aria-checked='true'] {
+  color: var(--color-accent);
+}
+
+.tool-menu__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+.tool-menu__label {
+  flex: 1;
+  font-size: var(--font-size-sm);
+}
+
+.tool-menu__hint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+/* ── 속성 막대(문서 영역 왼쪽 위) ─────────────────── */
+.props-bar {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-4);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  max-inline-size: calc(100% - var(--space-6));
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--font-size-sm);
+}
+
+/* 검색 막대가 함께 뜨면 오른쪽 절반은 검색 막대 자리로 남깁니다. */
+.document-area:has(.searchbar) .props-bar {
+  max-inline-size: calc(100% - 440px - var(--space-6) - var(--space-4));
+}
+
+.props-bar__title {
+  font-weight: 600;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.swatches {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.swatches__legend {
+  float: inline-start;
+  margin-inline-end: var(--space-1);
+  padding: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.swatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+}
+
+.swatch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  border-radius: 50%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.swatch__chip {
+  inline-size: 16px;
+  block-size: 16px;
+  border: 1px solid color-mix(in srgb, var(--color-text) 25%, transparent);
+  border-radius: 50%;
+}
+
+/* 고른 색은 색만이 아니라 바깥 고리 모양으로도 표시합니다. */
+.swatch:has(input:checked) {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+.swatch:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.swatch--none .swatch__chip {
+  background: linear-gradient(135deg, transparent 45%, var(--color-danger) 45% 55%, transparent 55%), var(--color-surface);
+}
+
+.swatch--custom {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+@media (forced-colors: active) {
+  .swatch:has(input:checked),
+  .swatch--custom {
+    outline: 2px solid Highlight;
+  }
+}
+
+.props-range {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.props-range__label {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.props-range input[type='range'] {
+  inline-size: 96px;
+}
+
+.props-range__value {
+  min-inline-size: 36px;
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.props-choice {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.props-choice__button {
+  min-block-size: 24px;
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+
+.props-select {
+  block-size: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+/* ── 주석 목록 패널 ────────────────────────────────── */
+.annot-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.annot-list__status:empty {
+  display: none;
+}
+
+.annot-list__status {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.annot-list__scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  contain: strict;
+}
+
+.annot-list__scroll:focus-visible {
+  outline-offset: -2px;
+}
+
+.annot-list__canvas {
+  position: relative;
+}
+
+.annot-list__header,
+.annot-item {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+}
+
+/*
+ * 쪽 머리줄은 바탕 띠와 본문 색 굵은 글자로 주석 줄과 구별합니다.
+ * 높이는 가상 목록의 `HEADER_HEIGHT`(AnnotationListPanel.tsx)와 같아야 합니다.
+ * 바탕은 불투명해야 위에 붙은 머리줄(.annot-list__sticky) 아래로 지나가는 줄이 비치지 않습니다.
+ */
+.annot-list__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  block-size: 28px;
+  padding: 0 var(--space-3);
+  border-block-end: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-text) 7%, var(--color-sidebar));
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.annot-list__count {
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.annot-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  block-size: 44px;
+  margin-inline: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .annot-item:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+.annot-item[aria-selected='true'] {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.annot-list__scroll:focus-visible .annot-item[aria-selected='true'] {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.annot-item__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+.annot-item__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.annot-item__title {
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 줄 높이가 정해진 가상 목록이라 둘째 줄도 한 줄로 자릅니다. */
+.annot-item__meta {
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.annot-item[data-foreign] .annot-item__title {
+  color: var(--color-text-muted);
+}
+
+.annot-item__page {
+  flex: none;
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+/* ── 확인 대화상자 ─────────────────────────────────── */
+.confirm-dialog {
+  inline-size: min(440px, calc(100% - var(--space-6)));
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+  color: var(--color-text);
+}
+
+/* 대화상자 안의 스크롤이 뒤 화면으로 번지지 않게 합니다. */
+.confirm-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.confirm-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(0 0 0 / 35%);
+}
+
+.confirm-dialog__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-lg);
+}
+
+/* 바깥 주소처럼 띄어쓰기 없는 긴 글도 칸 안에서 줄을 바꿉니다. */
+.confirm-dialog__body p {
+  margin: 0 0 var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.confirm-dialog__list {
+  max-block-size: 160px;
+  margin: 0 0 var(--space-2);
+  padding-inline-start: var(--space-6);
+  overflow: auto;
+}
+
+.confirm-dialog__detail {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  word-break: break-all;
+}
+
+/* 되돌릴 수 없는 선택은 왼쪽에 떼어 두어, 같은 자리를 다시 눌러도 실수로 고르지 않게 합니다. */
+.confirm-dialog__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.confirm-dialog__separate,
+.confirm-dialog__main {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.dialog-button {
+  min-block-size: 30px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.dialog-button--primary {
+  border-color: transparent;
+  background: var(--color-accent);
+  font-weight: 600;
+  color: var(--color-accent-text);
+}
+
+.dialog-button--danger {
+  color: var(--color-danger);
+}
+
+@media (hover: hover) {
+  .dialog-button:not(.dialog-button--primary):hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+/* ── 주석 목록 아이콘 색 점 ─────────────────────────── */
+.annot-item__icon {
+  position: relative;
+  color: var(--color-text-muted);
+}
+
+.annot-item__swatch {
+  position: absolute;
+  inset-block-end: -2px;
+  inset-inline-end: -3px;
+  inline-size: 8px;
+  block-size: 8px;
+  border: 1px solid color-mix(in srgb, var(--color-text) 55%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--color-sidebar);
+}
+
+.annot-item[aria-selected='true'] .annot-item__icon {
+  color: var(--color-text);
+}
+
+/* ── 책갈피 ─────────────────────────────────────────── */
+.thumb__bookmark {
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline-end: 4px;
+  color: var(--color-accent);
+  filter: drop-shadow(0 0 1px var(--color-sidebar));
+}
+
+.bookmarks {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-1);
+  overflow: auto;
+  list-style: none;
+}
+
+.bookmark {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-block-size: 32px;
+  padding-inline-end: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+.bookmark[data-current] {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+@media (hover: hover) {
+  .bookmark:not([data-current]):hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+.bookmark__go {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  min-block-size: 32px;
+  padding: 7px var(--space-2) 7px var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: start;
+}
+
+.bookmark__go:focus-visible {
+  outline-offset: -2px;
+}
+
+/* 이름은 두 줄까지 보이고 넘치면 말줄임합니다(전체 이름은 툴팁). 긴 낱말도 칸 안에서 끊습니다. */
+.bookmark__label {
+  display: -webkit-box;
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.bookmark__page {
+  flex: none;
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.bookmark__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.bookmark__action {
+  min-inline-size: 24px;
+  min-block-size: 24px;
+  color: var(--color-text-muted);
+}
+
+/*
+ * 삭제 단추는 늘 보입니다. 이름 바꾸기 단추는 줄에 마우스를 올리거나 줄 안에 포커스가 있을 때만 자리를 차지해,
+ * 평소에는 이름 칸이 넓습니다. 마우스가 없는 환경(hover: none, 터치)에서는 둘 다 늘 보입니다.
+ */
+@media (hover: hover) {
+  .bookmark:not(:hover, :focus-within) .bookmark__action--rename {
+    display: none;
+  }
+}
+
+/* 이름 입력란은 내용에 맞춰 높이가 늘어납니다(높이는 스크립트가 맞춤, 아주 길면 안에서 스크롤). */
+.bookmark__input {
+  flex: 1;
+  min-width: 0;
+  max-block-size: calc(6lh + 10px);
+  margin: 3px var(--space-1);
+  padding: 4px var(--space-2);
+  overflow-y: auto;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  font-size: var(--font-size-sm);
+  line-height: 1.35;
+  resize: none;
+}
+
+/* ── 앱 툴팁(최상위 층의 popover) ──────────────────── */
+/* popover 기본 스타일(가운데 배치·테두리·스크롤)을 지우고, 위치는 스크립트가 left/top 으로 정합니다. */
+.app-tooltip {
+  position: fixed;
+  inset: auto;
+  inline-size: max-content;
+  max-inline-size: min(320px, calc(100vw - 8px));
+  block-size: auto;
+  margin: 0;
+  padding: 3px var(--space-2);
+  overflow: visible;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--color-tooltip-bg);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+  color: var(--color-tooltip-text);
+  white-space: pre-line;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-tooltip:popover-open {
+    animation: app-tooltip-in var(--duration-fast) ease-out;
+  }
+}
+
+@keyframes app-tooltip-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .app-tooltip {
+    border-color: CanvasText;
+  }
+}
+
+/* ── 메뉴 단추(보기 방식·더보기) ───────────────────── */
+.menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding-inline: var(--space-1) 3px;
+}
+
+.menu-trigger__caret {
+  color: var(--color-text-muted);
+}
+
+.menu-trigger[aria-expanded='true'] {
+  background: var(--color-surface-hover);
+}
+
+.menu-trigger--more {
+  padding-inline: var(--space-1);
+}
+
+.menu-trigger--more .menu-trigger__caret {
+  display: none;
+}
+
+.tool-menu__sep {
+  margin: var(--space-1) var(--space-1);
+  border: none;
+  border-block-start: 1px solid var(--color-border);
+}
+
+.tool-menu__group-label {
+  padding: var(--space-1) var(--space-2) 2px;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.tool-menu__item[aria-disabled='true'] {
+  opacity: 0.45;
+}
+
+@media (hover: hover) {
+  .tool-menu__item[aria-disabled='true']:hover {
+    background: transparent;
+  }
+}
+
+/* 고른 항목은 색만이 아니라 앞의 점(하나 고르기)·체크(켜고 끄기)로도 표시합니다. */
+.tool-menu__item[role='menuitemradio'],
+.tool-menu__item[role='menuitemcheckbox'] {
+  position: relative;
+  padding-inline-start: 18px;
+}
+
+.tool-menu__item[role='menuitemradio'][aria-checked='true']::before {
+  position: absolute;
+  inset-inline-start: 7px;
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  content: '';
+}
+
+.tool-menu__item[role='menuitemcheckbox'][aria-checked='true']::before {
+  position: absolute;
+  inset-inline-start: 6px;
+  inline-size: 7px;
+  block-size: 4px;
+  margin-block-start: -2px;
+  border-block-end: 1.5px solid currentColor;
+  border-inline-start: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  content: '';
+}
+
+/* ── 읽기 진행률(문서 영역 아래) ───────────────────── */
+.reading-progress {
+  display: flex;
+  grid-row: 2;
+  grid-column: 1;
+  align-items: center;
+  gap: var(--space-2);
+  block-size: 22px;
+  padding-inline: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  user-select: none;
+}
+
+.reading-progress__track {
+  flex: 1;
+  overflow: hidden;
+  block-size: 3px;
+  border-radius: 999px;
+  background: var(--color-border);
+}
+
+.reading-progress__fill {
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reading-progress__fill {
+    transition: inline-size var(--duration-fast);
+  }
+}
+
+.reading-progress__text {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .reading-progress__track {
+    outline: 1px solid CanvasText;
+  }
+
+  .reading-progress__fill {
+    background: Highlight;
+  }
+}
+
+/* ── 쪽 개요 자리(문서 영역을 덮음) ────────────────── */
+.overview-host {
+  z-index: 6;
+  display: grid;
+  grid-area: 1 / 1;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  background: var(--color-canvas);
+}
+
+/* ── 설정 대화상자 ─────────────────────────────────── */
+.settings-dialog {
+  inline-size: min(680px, calc(100% - var(--space-6)));
+  block-size: min(560px, calc(100% - var(--space-6)));
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-popover);
+  color: var(--color-text);
+}
+
+.settings-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.settings-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.settings-dialog::backdrop {
+  background: rgb(0 0 0 / 35%);
+}
+
+.settings-dialog__header {
+  padding: var(--space-3) var(--space-4);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.settings-dialog__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.settings-dialog__layout {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  min-height: 0;
+}
+
+.settings-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2);
+  border-inline-end: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+}
+
+.settings-tabs__tab {
+  min-block-size: 30px;
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  text-align: start;
+}
+
+.settings-tabs__tab[aria-selected='true'] {
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  background: var(--color-accent-soft);
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+@media (hover: hover) {
+  .settings-tabs__tab:not([aria-selected='true']):hover {
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+  }
+}
+
+/*
+ * 내용이 넘치면 위·아래 가장자리에 그림자를 보여 더 있음을 알립니다(창이 낮아도 아래 항목이 있는 것이 드러나게).
+ * 그림자(scroll)는 칸 가장자리에 머물고, 덮개(local, 칸과 같은 바탕색)는 내용과 함께 움직여 끝에 닿으면 그림자를 가립니다.
+ * 대상 웹뷰(Safari 18)에 스크롤 연동 애니메이션이 없어 배경 고정 방식을 씁니다. 바탕색은 대화상자와 같아야 합니다.
+ */
+.settings-panel {
+  --settings-scroll-shadow: light-dark(rgb(0 0 0 / 16%), rgb(0 0 0 / 55%));
+  overflow: auto;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  background:
+    linear-gradient(var(--color-surface) 30%, transparent) top / 100% 32px no-repeat local,
+    linear-gradient(transparent, var(--color-surface) 70%) bottom / 100% 32px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, var(--settings-scroll-shadow), transparent) top / 100% 10px no-repeat,
+    radial-gradient(farthest-side at 50% 100%, var(--settings-scroll-shadow), transparent) bottom / 100% 10px no-repeat,
+    var(--color-surface);
+  overscroll-behavior: contain;
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings-group__footer {
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.settings-field {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.settings-field__label {
+  padding: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.settings-field__hint {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.settings-field--check {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-2);
+}
+
+.settings-field--check .settings-field__label {
+  font-weight: 400;
+}
+
+.settings-field--check .settings-field__hint {
+  grid-column: 2;
+}
+
+.settings-field--inline {
+  grid-template-columns: 150px auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-2);
+}
+
+.settings-field--inline .settings-field__hint {
+  grid-column: 2 / -1;
+}
+
+.settings-field__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.settings-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+}
+
+.settings-select {
+  block-size: 26px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+.settings-field__value {
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.settings-field__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.settings-field__status {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.settings-styles__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 2px var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-styles__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 30px;
+}
+
+.settings-styles__name {
+  flex: 1;
+  font-size: var(--font-size-sm);
+}
+
+.settings-styles__color {
+  inline-size: 30px;
+  block-size: 22px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: none;
+}
+
+.settings-link-button {
+  padding: 2px var(--space-1);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  font-size: var(--font-size-xs);
+  color: var(--color-accent);
+}
+
+.settings-link-button[aria-disabled='true'] {
+  color: var(--color-text-muted);
+  opacity: 0.6;
+}
+
+@media (hover: hover) {
+  .settings-link-button:not([aria-disabled='true']):hover {
+    background: var(--color-accent-soft);
+  }
+}
+
+.settings-storage {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.settings-storage__row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.settings-storage__row dt {
+  font-weight: 600;
+}
+
+.settings-storage__row dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.dialog-button[aria-disabled='true'] {
+  opacity: 0.45;
+}
+
+/* 좁은 창에서는 설정 탭을 위로 올려 가로로 놓습니다. */
+@media (max-width: 560px) {
+  .settings-dialog__layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .settings-tabs {
+    flex-direction: row;
+    overflow-x: auto;
+    border-inline-end: none;
+    border-block-end: 1px solid var(--color-border);
+  }
+
+  .settings-field--inline {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .settings-field--inline .settings-field__hint {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ── 도구 막대 끝 묶음 고정 ────────────────────────── */
+/* 다 접어도 모자라 가로로 스크롤될 때도 보기 묶음(더보기 포함)은 오른쪽 끝에 붙습니다. 포커스가 그 밑으로 숨지 않게 스크롤 여백을 둡니다. */
+.toolbar__group--end {
+  position: sticky;
+  inset-inline-end: 0;
+  z-index: 1;
+  padding-inline-start: var(--space-1);
+  background: var(--color-surface);
+}
+
+.toolbar__row {
+  scroll-padding-inline-end: 150px;
+}
+
+/* ── 검색 결과 패널 ────────────────────────────────── */
+.search-results {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.search-results__summary {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-block-end: 1px solid var(--color-border);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.search-results__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.search-results__open {
+  margin-inline: var(--space-4);
+}
+
+.search-results__scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  contain: strict;
+}
+
+.search-results__scroll:focus-visible {
+  outline-offset: -2px;
+}
+
+.search-results__canvas {
+  position: relative;
+}
+
+.search-results__header,
+.search-hit {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+}
+
+.search-results__header {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  block-size: 26px;
+  padding: 0 var(--space-3) 3px;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.search-results__count {
+  font-weight: 400;
+}
+
+.search-hit {
+  display: flex;
+  align-items: center;
+  block-size: 52px;
+  margin-inline: var(--space-1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .search-hit:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+.search-hit[aria-selected='true'] {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.search-results__scroll:focus-visible .search-hit[aria-selected='true'] {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+/* 줄 높이가 정해진 가상 목록이라 발췌문은 두 줄까지만 보입니다. */
+.search-hit__snippet {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  word-break: break-word;
+}
+
+.search-hit__mark {
+  border-radius: 2px;
+  background: var(--color-search-mark);
+  font-weight: 600;
+  color: inherit;
+}
+
+@media (forced-colors: active) {
+  .search-hit__mark {
+    background: Mark;
+    color: MarkText;
+  }
+}
+
+/* ── 주석 목록 위쪽 막대(개수·내보내기) ────────────── */
+.annot-list__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: 32px;
+  padding-inline: var(--space-3) var(--space-1);
+  border-block-end: 1px solid var(--color-border);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.annot-list__total {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.annot-list__export-status {
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  text-align: end;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.annot-list__export {
+  flex: none;
+}

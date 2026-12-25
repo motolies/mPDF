@@ -1,0 +1,153 @@
+//! mPDF 앱 셸입니다. 창·IPC 명령을 구성하고 PDF 처리는 `mpdf-core` 에 맡깁니다.
+
+mod bookmarks;
+mod clipboard;
+mod close_watch;
+mod commands;
+mod doc_settings;
+mod engine;
+mod error;
+mod external;
+mod json_store;
+#[cfg(target_os = "macos")]
+mod menu;
+mod ocr;
+mod open_requests;
+mod print;
+mod recent;
+mod region;
+mod runtime_profile;
+mod sessions;
+mod window;
+
+/// 코어의 시험용 PDF 작성기입니다(글자 인식 시험이 엔진으로 그릴 문서). 크레이트의 다른 항목에 의존하지
+/// 않는 파일이라 코어 통합 시험처럼 경로로 포함합니다.
+#[cfg(all(test, target_os = "macos"))]
+#[path = "../../crates/mpdf-core/src/test_pdf.rs"]
+mod test_pdf;
+
+use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
+
+/// Tauri 앱을 구성하고 실행합니다.
+///
+/// - 실행 환경: 창·플러그인을 만들기 전에 정합니다(`runtime_profile`). 개발 실행은 앱 ID·앱 디렉터리
+///   (`target/runtime/<워크트리 ID>`)·WebKit 저장소·창 제목을 배포 앱과 나누고, 배포는 설정을 그대로 씁니다.
+///   그래서 아래 엔진 저널·썸네일 캐시·최근 파일·책갈피도 개발 실행에서는 그 폴더 아래에 놓입니다.
+/// - 빌더 단계: 명령줄 인자로 받은 PDF 를 대기 목록에 넣습니다(macOS `Opened` 가 `setup` 보다 먼저 올 수
+///   있어 대기 목록은 여기서 등록합니다).
+/// - `setup`: PDFium 엔진을 한 번 시작하고 최근 파일·책갈피·책별 보기 설정 저장소를 준비합니다. 실패해도
+///   앱은 뜨고 명령이 오류 메시지를 돌려줍니다.
+/// - 바깥 주소 열기(`open_external`)는 opener 플러그인의 Rust 함수만 부르므로 플러그인을 등록하지 않습니다
+///   (화면에 여는 권한이 생기지 않습니다).
+/// - 실행 루프: macOS 파일 연결로 들어온 경로를 프런트로 전달합니다.
+/// - macOS 메뉴: Quit(Cmd+Q) 이 프런트 닫기 처리기를 거치게 하고, 탭 닫기·저장·실행 취소 같은 단축키를
+///   메뉴 명령으로 프런트에 보냅니다(`menu` 모듈).
+/// - 창 닫기 감시: 닫기 요청에 프런트가 응답하지 않으면 창을 강제로 닫습니다(`close_watch` 모듈).
+pub fn run() {
+    let profile =
+        runtime_profile::RuntimeProfile::detect().expect("mPDF 실행 환경을 정하지 못했습니다");
+    let mut context = tauri::generate_context!();
+    // 앱 ID·앱 디렉터리·WebKit 저장소는 창과 플러그인이 만들어지기 전에 바꿔야 합니다.
+    profile.configure(context.config_mut());
+
+    let builder = tauri::Builder::default();
+
+    // 다른 플러그인보다 먼저 등록해야 두 번째 프로세스가 나머지 초기화 전에 끝납니다.
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
+        let paths = open_requests::pdf_paths_from_args(argv, std::path::Path::new(&cwd));
+        open_requests::deliver(app, paths);
+        open_requests::focus_main_window(app);
+    }));
+
+    // macOS 만 앱 메뉴를 만듭니다. Windows 는 메뉴가 없으므로 Ctrl+W·Ctrl+S·Ctrl+Shift+S·Ctrl+Z·Ctrl+Y·
+    // Ctrl+P·Ctrl+,·Ctrl+1~3·Ctrl+Shift+O·Ctrl+Shift+F 같은 단축키가 웹뷰 keydown 으로 바로 들어오고 메뉴 명령
+    // 이벤트는 오지 않습니다(프런트가 화면 단축키로 같은 명령을 부르며, 입력란의 실행 취소는 WebView2 기본
+    // 동작이 맡습니다). WebView2 는 Ctrl+P·Ctrl+F·F5 를 브라우저 기능으로도 받으므로 Windows 에서는
+    // `browserAcceleratorKeys: false` 창 설정이 필요할 수 있습니다(미검증).
+    #[cfg(target_os = "macos")]
+    let builder = builder.menu(menu::build).on_menu_event(menu::handle_event);
+
+    let app = builder
+        .plugin(tauri_plugin_dialog::init())
+        .manage(profile)
+        .manage(open_requests::PendingFiles::from_startup_args())
+        .manage(close_watch::CloseWatch::default())
+        .manage(sessions::SessionPaths::default())
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { .. } = event {
+                close_watch::watch_close_request(window);
+            }
+        })
+        .setup(|app| {
+            app.manage(engine::EngineState::init(app.handle()));
+            app.manage(recent::RecentState::init(app.handle()));
+            app.manage(bookmarks::BookmarkState::init(app.handle()));
+            app.manage(doc_settings::DocSettingsState::init(app.handle()));
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::pdfium_version,
+            commands::open_document,
+            commands::close_document,
+            commands::page_sizes,
+            commands::page_info,
+            commands::render_tile,
+            commands::cancel_renders,
+            commands::render_thumbnail,
+            commands::outline,
+            commands::search,
+            commands::text_rects,
+            commands::recent_files,
+            commands::touch_recent,
+            commands::save_view,
+            commands::bookmarks,
+            commands::set_bookmarks,
+            commands::take_pending_files,
+            commands::list_annotations,
+            commands::apply_annotation_ops,
+            commands::take_recovered_ops,
+            commands::discard_recovered_ops,
+            commands::save,
+            commands::save_as,
+            commands::text_box_font,
+            commands::acknowledge_close_request,
+            commands::apply_page_edits,
+            commands::extract_pages,
+            commands::split_every,
+            commands::merge_files,
+            commands::print,
+            commands::write_text_file,
+            commands::cache_info,
+            commands::clear_thumbnail_cache,
+            commands::clear_recent,
+            commands::doc_settings,
+            commands::set_doc_settings,
+            commands::page_links,
+            commands::region_text,
+            commands::recognize_text,
+            commands::copy_text,
+            commands::copy_image,
+            commands::open_external,
+            commands::set_fullscreen,
+            commands::is_fullscreen,
+            commands::set_document_title,
+        ])
+        .build(context)
+        .expect("mPDF 를 구성하는 중 오류가 발생했습니다");
+
+    app.run(handle_run_event);
+}
+
+/// macOS 에서 Finder 더블클릭·"다음으로 열기"로 넘어온 PDF 를 프런트로 전달합니다.
+/// 앱이 이 요청으로 처음 뜬 경우에도 같은 이벤트가 오며, 그때는 대기 목록에 보관됩니다.
+#[cfg(target_os = "macos")]
+fn handle_run_event(app: &AppHandle, event: RunEvent) {
+    if let RunEvent::Opened { urls } = event {
+        open_requests::deliver(app, open_requests::pdf_paths_from_urls(&urls));
+    }
+}
+
+/// macOS 외에는 실행 루프에서 처리할 열기 요청이 없습니다(명령줄 인자·단일 인스턴스로 받습니다).
+#[cfg(not(target_os = "macos"))]
+fn handle_run_event(_app: &AppHandle, _event: RunEvent) {}

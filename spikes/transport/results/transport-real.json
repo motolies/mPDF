@@ -1,0 +1,4794 @@
+{
+  "generated_at": "2026-12-24T08:45:52.345Z",
+  "question": "Rust → 웹뷰 타일 전송 방식 비교",
+  "conditions": {
+    "machine": {
+      "os": {
+        "ProductName": "\tmacOS",
+        "ProductVersion": "\t27.3",
+        "BuildVersion": "\t26C62"
+      },
+      "cpu": "Apple M1 Pro",
+      "cpu_count": 10,
+      "total_mem_gib": 32,
+      "node": "v24.14.1",
+      "crates": {
+        "tauri": "2.13.1",
+        "wry": "0.58.2",
+        "pdfium-render": "0.9.8",
+        "jpeg-encoder": "0.7.1",
+        "png": "0.18.1"
+      },
+      "pdfium": "MAJOR=160 MINOR=0 BUILD=8179 PATCH=0",
+      "build": "cargo release (opt-level=3, lto, codegen-units=1, strip, panic=abort), pnpm tauri build"
+    },
+    "doc": {
+      "name": "real-book.pdf",
+      "bytes": 526201151,
+      "mib": 501.825,
+      "page_count": 958
+    },
+    "dpr": 2,
+    "app_runs": 2,
+    "run_status": [
+      {
+        "tag": "real-0",
+        "ok": true,
+        "exit_code": 0,
+        "stalled": false,
+        "last_progress": "1798101834570.9 status transport done ok=true",
+        "aborted": null,
+        "stuck": [],
+        "error": null
+      },
+      {
+        "tag": "real-1",
+        "ok": true,
+        "exit_code": 0,
+        "stalled": false,
+        "last_progress": "1798101950255.0 status transport done ok=true",
+        "aborted": null,
+        "stuck": [],
+        "error": null
+      }
+    ],
+    "screen_locked_per_run": [
+      false,
+      false
+    ],
+    "params": {
+      "iters": 30,
+      "warm": 3,
+      "q": 85,
+      "pageStart": 20,
+      "sizes": [
+        {
+          "kind": "square",
+          "size": 512,
+          "label": "sq512"
+        },
+        {
+          "kind": "square",
+          "size": 1024,
+          "label": "sq1024"
+        },
+        {
+          "kind": "square",
+          "size": 2048,
+          "label": "sq2048"
+        },
+        {
+          "kind": "full",
+          "size": 1190,
+          "label": "full1190"
+        }
+      ],
+      "methods": [
+        "ipc-rgba-put",
+        "ipc-rgba-bitmap",
+        "proto-rgba-put",
+        "proto-rgba-bitmap",
+        "ipc-jpeg-bitmap",
+        "proto-jpeg-bitmap",
+        "proto-jpeg-img",
+        "proto-png-bitmap"
+      ],
+      "pages": [
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52
+      ],
+      "reqTimeout": 15000,
+      "maxStuck": 5
+    },
+    "tile_geometry": "sqN = N×N 장치 픽셀 정사각 타일. 쪽 폭의 80%를 덮도록 배율을 정하고(배율 = N / (0.8 × 쪽 폭 pt)) 쪽 좌상단 10% 지점부터 그립니다. full1190 = 쪽 전체를 폭 1190px(A4 595pt × 2)에 맞춤, 높이는 쪽 비율에 따름.",
+    "render": "요청마다 FPDF_LoadPage → 버퍼 직접 렌더(FPDF_RenderPageBitmapWithMatrix + clip, RGBA) → FPDF_ClosePage (콜드 쪽 렌더). PDFium 전용 스레드 1개.",
+    "encode": "JPEG = jpeg-encoder 0.7 품질 85(4:2:0), PNG = png 0.18 Compression::Fast, RGBA = 무압축",
+    "order": "반복 i마다 같은 쪽을 모든 방식이 연속 렌더하고, 방식 순서를 반복마다 회전",
+    "timing": "프런트: performance.now()(WebKit 해상도 1ms). total_ms = 요청 → 그리기 후 1px getImageData 완료(그리기 완료 강제 확인). Rust: Instant(µs). front_ms = total_ms − rust_ms(워커 대기+쪽 열기+렌더+닫기+인코딩) = IPC/프로토콜 왕복 + 디코드 + 그리기. transfer_ms = 수신 시점 − rust_ms(디코드 전). proto-jpeg-img는 전송·디코드를 분리할 수 없어 transfer/decode를 비웁니다.",
+    "statistics": "warmup 제외, 중앙값·p95는 선형 보간(R-7)",
+    "methods": {
+      "ipc-rgba-put": "(a) tauri::ipc::Response 원시 RGBA → ImageData → putImageData",
+      "ipc-rgba-bitmap": "(a) 위와 같고 createImageBitmap(ImageData) → drawImage",
+      "proto-rgba-put": "(b) 커스텀 URI 스킴(register_asynchronous_uri_scheme_protocol) 원시 RGBA → fetch → arrayBuffer → putImageData",
+      "proto-rgba-bitmap": "(b) 위와 같고 createImageBitmap → drawImage",
+      "ipc-jpeg-bitmap": "(d) ipc::Response JPEG → Blob → createImageBitmap → drawImage",
+      "proto-jpeg-bitmap": "(c) 커스텀 스킴 JPEG → fetch → blob → createImageBitmap → drawImage",
+      "proto-jpeg-img": "(c) 커스텀 스킴 JPEG → <img>.decode() → drawImage",
+      "proto-png-bitmap": "추가: 커스텀 스킴 PNG(Fast) → createImageBitmap → drawImage"
+    }
+  },
+  "cells": [
+    {
+      "size": "sq512",
+      "method": "proto-rgba-bitmap",
+      "w": 512,
+      "h": 512,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 25.5,
+        "p95": 57.1,
+        "mean": 30.633,
+        "min": 14,
+        "max": 88
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 2.389,
+        "p95": 8.432,
+        "mean": 3.156,
+        "min": 1.274,
+        "max": 19.43
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 0.82,
+        "p95": 1.526,
+        "mean": 0.84,
+        "min": 0.005,
+        "max": 1.646
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0.05,
+        "mean": 0.05,
+        "min": 0,
+        "max": 1
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.033,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 1.5,
+        "p95": 7.05,
+        "mean": 2.233,
+        "min": 1,
+        "max": 18
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.217,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 26,
+        "p95": 57.1,
+        "mean": 30.85,
+        "min": 14,
+        "max": 88
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 23.132,
+        "p95": 55.064,
+        "mean": 27.477,
+        "min": 11.57,
+        "max": 85.02
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.405,
+        "p95": 0.689,
+        "mean": 0.438,
+        "min": 0.198,
+        "max": 1.695
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 22.623,
+        "p95": 54.717,
+        "mean": 26.962,
+        "min": 11.329,
+        "max": 84.524
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.048,
+        "p95": 0.095,
+        "mean": 0.051,
+        "min": 0.019,
+        "max": 0.131
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.024,
+        "p95": 0.047,
+        "mean": 0.024,
+        "min": 0.009,
+        "max": 0.052
+      },
+      "bytes": {
+        "n": 60,
+        "median": 1048576,
+        "p95": 1048576,
+        "mean": 1048576,
+        "min": 1048576,
+        "max": 1048576
+      }
+    },
+    {
+      "size": "sq512",
+      "method": "ipc-jpeg-bitmap",
+      "w": 512,
+      "h": 512,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 28.5,
+        "p95": 63,
+        "mean": 33.583,
+        "min": 16,
+        "max": 92
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 4.157,
+        "p95": 5.792,
+        "mean": 4.721,
+        "min": 3.014,
+        "max": 21.88
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 0.72,
+        "p95": 1.565,
+        "mean": 0.804,
+        "min": -0.054,
+        "max": 1.765
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 2,
+        "p95": 3,
+        "mean": 2,
+        "min": 1,
+        "max": 3
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0.05,
+        "mean": 0.05,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 1,
+        "p95": 2.35,
+        "mean": 1.867,
+        "min": 1,
+        "max": 20
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.083,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 29,
+        "p95": 63,
+        "mean": 33.667,
+        "min": 17,
+        "max": 92
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 23.875,
+        "p95": 58.805,
+        "mean": 28.863,
+        "min": 12.386,
+        "max": 86.874
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.431,
+        "p95": 0.75,
+        "mean": 0.481,
+        "min": 0.206,
+        "max": 2.835
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 22.013,
+        "p95": 54.746,
+        "mean": 26.973,
+        "min": 10.926,
+        "max": 84.764
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.048,
+        "p95": 0.094,
+        "mean": 0.05,
+        "min": 0.016,
+        "max": 0.098
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 1.342,
+        "p95": 1.542,
+        "mean": 1.347,
+        "min": 1.144,
+        "max": 1.675
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.008,
+        "p95": 0.021,
+        "mean": 0.01,
+        "min": 0.004,
+        "max": 0.034
+      },
+      "bytes": {
+        "n": 60,
+        "median": 37367,
+        "p95": 64941,
+        "mean": 39356.867,
+        "min": 19353,
+        "max": 67493
+      }
+    },
+    {
+      "size": "sq512",
+      "method": "proto-jpeg-bitmap",
+      "w": 512,
+      "h": 512,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 31,
+        "p95": 60.6,
+        "mean": 36.517,
+        "min": 16,
+        "max": 174
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 3.814,
+        "p95": 16.295,
+        "mean": 5.701,
+        "min": 2.531,
+        "max": 23.947
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 0.498,
+        "p95": 1.259,
+        "mean": 0.551,
+        "min": -0.176,
+        "max": 1.437
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 2,
+        "p95": 3,
+        "mean": 1.983,
+        "min": 1,
+        "max": 3
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.033,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 1,
+        "p95": 14.05,
+        "mean": 3.133,
+        "min": 1,
+        "max": 22
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.1,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 31,
+        "p95": 60.6,
+        "mean": 36.617,
+        "min": 16,
+        "max": 175
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 24.903,
+        "p95": 56.73,
+        "mean": 30.816,
+        "min": 12.977,
+        "max": 167.753
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.425,
+        "p95": 0.702,
+        "mean": 0.464,
+        "min": 0.208,
+        "max": 1.596
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 22.853,
+        "p95": 55.045,
+        "mean": 28.928,
+        "min": 11.49,
+        "max": 164.519
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.048,
+        "p95": 0.093,
+        "mean": 0.051,
+        "min": 0.017,
+        "max": 0.106
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 1.343,
+        "p95": 1.562,
+        "mean": 1.351,
+        "min": 1.148,
+        "max": 1.824
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.018,
+        "p95": 0.046,
+        "mean": 0.021,
+        "min": 0.009,
+        "max": 0.086
+      },
+      "bytes": {
+        "n": 60,
+        "median": 37367,
+        "p95": 64941,
+        "mean": 39356.867,
+        "min": 19353,
+        "max": 67493
+      }
+    },
+    {
+      "size": "sq512",
+      "method": "proto-jpeg-img",
+      "w": 512,
+      "h": 512,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 29.5,
+        "p95": 59.05,
+        "mean": 33.183,
+        "min": 16,
+        "max": 95
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 3.624,
+        "p95": 7.324,
+        "mean": 4.126,
+        "min": 2.33,
+        "max": 16.906
+      },
+      "transfer_ms": null,
+      "decode_ms": null,
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.217,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 1,
+        "p95": 4.2,
+        "mean": 1.5,
+        "min": 0,
+        "max": 14
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.067,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 29.5,
+        "p95": 59.05,
+        "mean": 33.25,
+        "min": 16,
+        "max": 95
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 24.064,
+        "p95": 56.218,
+        "mean": 29.057,
+        "min": 12.351,
+        "max": 91.368
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.397,
+        "p95": 0.782,
+        "mean": 0.464,
+        "min": 0.191,
+        "max": 1.951
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 22.123,
+        "p95": 54.507,
+        "mean": 27.173,
+        "min": 10.975,
+        "max": 88.963
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.047,
+        "p95": 0.096,
+        "mean": 0.053,
+        "min": 0.021,
+        "max": 0.155
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 1.353,
+        "p95": 1.559,
+        "mean": 1.344,
+        "min": 1.149,
+        "max": 1.67
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.017,
+        "p95": 0.047,
+        "mean": 0.021,
+        "min": 0.009,
+        "max": 0.065
+      },
+      "bytes": {
+        "n": 60,
+        "median": 37367,
+        "p95": 64941,
+        "mean": 39356.867,
+        "min": 19353,
+        "max": 67493
+      }
+    },
+    {
+      "size": "sq512",
+      "method": "proto-png-bitmap",
+      "w": 512,
+      "h": 512,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 33,
+        "p95": 64.5,
+        "mean": 36.45,
+        "min": 17,
+        "max": 97
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 6.381,
+        "p95": 21.759,
+        "mean": 7.826,
+        "min": 4.574,
+        "max": 32.29
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 0.718,
+        "p95": 1.333,
+        "mean": 0.659,
+        "min": -0.325,
+        "max": 1.559
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 4,
+        "p95": 5,
+        "mean": 3.783,
+        "min": 2,
+        "max": 5
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.033,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 2,
+        "p95": 18,
+        "mean": 3.35,
+        "min": 1,
+        "max": 27
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0.05,
+        "mean": 0.05,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 33,
+        "p95": 64.5,
+        "mean": 36.5,
+        "min": 17,
+        "max": 97
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 24.619,
+        "p95": 55.541,
+        "mean": 28.624,
+        "min": 12.12,
+        "max": 89.571
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.419,
+        "p95": 0.699,
+        "mean": 0.463,
+        "min": 0.164,
+        "max": 2.523
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 23.002,
+        "p95": 54.102,
+        "mean": 27.033,
+        "min": 11.13,
+        "max": 87.505
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.052,
+        "p95": 0.085,
+        "mean": 0.051,
+        "min": 0.02,
+        "max": 0.095
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 1.06,
+        "p95": 1.444,
+        "mean": 1.052,
+        "min": 0.547,
+        "max": 1.483
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.019,
+        "p95": 0.042,
+        "mean": 0.022,
+        "min": 0.008,
+        "max": 0.055
+      },
+      "bytes": {
+        "n": 60,
+        "median": 198535,
+        "p95": 335306,
+        "mean": 190035.267,
+        "min": 82841,
+        "max": 372084
+      }
+    },
+    {
+      "size": "sq512",
+      "method": "ipc-rgba-put",
+      "w": 512,
+      "h": 512,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 25,
+        "p95": 56,
+        "mean": 29.133,
+        "min": 12,
+        "max": 88
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 1.303,
+        "p95": 2.099,
+        "mean": 1.364,
+        "min": 0.4,
+        "max": 2.603
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 1.152,
+        "p95": 1.741,
+        "mean": 1.114,
+        "min": 0.095,
+        "max": 2.147
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.133,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.117,
+        "min": 0,
+        "max": 1
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.133,
+        "min": 0,
+        "max": 2
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 25,
+        "p95": 56,
+        "mean": 29.267,
+        "min": 13,
+        "max": 88
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 23.502,
+        "p95": 54.813,
+        "mean": 27.769,
+        "min": 11.128,
+        "max": 86.46
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.406,
+        "p95": 0.821,
+        "mean": 0.484,
+        "min": 0.17,
+        "max": 2.518
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 22.859,
+        "p95": 54.445,
+        "mean": 27.224,
+        "min": 10.915,
+        "max": 85.961
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.047,
+        "p95": 0.09,
+        "mean": 0.05,
+        "min": 0.016,
+        "max": 0.102
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.009,
+        "p95": 0.016,
+        "mean": 0.01,
+        "min": 0.004,
+        "max": 0.04
+      },
+      "bytes": {
+        "n": 60,
+        "median": 1048576,
+        "p95": 1048576,
+        "mean": 1048576,
+        "min": 1048576,
+        "max": 1048576
+      }
+    },
+    {
+      "size": "sq512",
+      "method": "ipc-rgba-bitmap",
+      "w": 512,
+      "h": 512,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 28.5,
+        "p95": 64.25,
+        "mean": 32.233,
+        "min": 15,
+        "max": 88
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 2.775,
+        "p95": 12.476,
+        "mean": 4.408,
+        "min": 1.568,
+        "max": 25.146
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 0.993,
+        "p95": 1.859,
+        "mean": 1.058,
+        "min": 0.302,
+        "max": 2.057
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.067,
+        "min": 0,
+        "max": 1
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.033,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 2,
+        "p95": 11.05,
+        "mean": 3.25,
+        "min": 1,
+        "max": 24
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.1,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 28.5,
+        "p95": 64.25,
+        "mean": 32.333,
+        "min": 15,
+        "max": 88
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 23.077,
+        "p95": 57.925,
+        "mean": 27.826,
+        "min": 11.387,
+        "max": 84.9
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.412,
+        "p95": 0.692,
+        "mean": 0.543,
+        "min": 0.186,
+        "max": 4.848
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 22.533,
+        "p95": 54.968,
+        "mean": 27.22,
+        "min": 11.134,
+        "max": 84.418
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.052,
+        "p95": 0.092,
+        "mean": 0.051,
+        "min": 0.02,
+        "max": 0.1
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0.004
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.008,
+        "p95": 0.026,
+        "mean": 0.01,
+        "min": 0.004,
+        "max": 0.06
+      },
+      "bytes": {
+        "n": 60,
+        "median": 1048576,
+        "p95": 1048576,
+        "mean": 1048576,
+        "min": 1048576,
+        "max": 1048576
+      }
+    },
+    {
+      "size": "sq512",
+      "method": "proto-rgba-put",
+      "w": 512,
+      "h": 512,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 24.5,
+        "p95": 56,
+        "mean": 28.85,
+        "min": 12,
+        "max": 87
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 1.229,
+        "p95": 1.978,
+        "mean": 1.344,
+        "min": 0.287,
+        "max": 10.442
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 0.853,
+        "p95": 1.675,
+        "mean": 1.028,
+        "min": 0.054,
+        "max": 9.442
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0.05,
+        "mean": 0.05,
+        "min": 0,
+        "max": 1
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.033,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.233,
+        "min": 0,
+        "max": 1
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.1,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 24.5,
+        "p95": 56.05,
+        "mean": 28.95,
+        "min": 13,
+        "max": 87
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 22.722,
+        "p95": 54.332,
+        "mean": 27.506,
+        "min": 11.291,
+        "max": 85.584
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.399,
+        "p95": 0.789,
+        "mean": 0.44,
+        "min": 0.215,
+        "max": 0.911
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 22.235,
+        "p95": 54.032,
+        "mean": 26.992,
+        "min": 11.026,
+        "max": 85.104
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.047,
+        "p95": 0.087,
+        "mean": 0.051,
+        "min": 0.021,
+        "max": 0.112
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0.002
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.018,
+        "p95": 0.041,
+        "mean": 0.021,
+        "min": 0.008,
+        "max": 0.053
+      },
+      "bytes": {
+        "n": 60,
+        "median": 1048576,
+        "p95": 1048576,
+        "mean": 1048576,
+        "min": 1048576,
+        "max": 1048576
+      }
+    },
+    {
+      "size": "sq1024",
+      "method": "proto-rgba-bitmap",
+      "w": 1024,
+      "h": 1024,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 69,
+        "p95": 94.55,
+        "mean": 66.483,
+        "min": 38,
+        "max": 126
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 5.115,
+        "p95": 12.965,
+        "mean": 6.119,
+        "min": 3.736,
+        "max": 24.239
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 1.71,
+        "p95": 2.638,
+        "mean": 1.803,
+        "min": 0.736,
+        "max": 5.018
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.45,
+        "min": 0,
+        "max": 1
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.033,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 3,
+        "p95": 10.15,
+        "mean": 3.833,
+        "min": 2,
+        "max": 22
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.067,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 69,
+        "p95": 94.6,
+        "mean": 66.55,
+        "min": 38,
+        "max": 126
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 60.142,
+        "p95": 85.759,
+        "mean": 60.364,
+        "min": 32.861,
+        "max": 120.365
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.415,
+        "p95": 0.708,
+        "mean": 0.418,
+        "min": 0.209,
+        "max": 0.775
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 59.609,
+        "p95": 84.984,
+        "mean": 59.858,
+        "min": 32.564,
+        "max": 119.793
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.058,
+        "p95": 0.101,
+        "mean": 0.059,
+        "min": 0.022,
+        "max": 0.156
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0.015
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.028,
+        "p95": 0.049,
+        "mean": 0.028,
+        "min": 0.01,
+        "max": 0.056
+      },
+      "bytes": {
+        "n": 60,
+        "median": 4194304,
+        "p95": 4194304,
+        "mean": 4194304,
+        "min": 4194304,
+        "max": 4194304
+      }
+    },
+    {
+      "size": "sq1024",
+      "method": "ipc-jpeg-bitmap",
+      "w": 1024,
+      "h": 1024,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 72.5,
+        "p95": 100,
+        "mean": 72.1,
+        "min": 42,
+        "max": 141
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 6.937,
+        "p95": 12.468,
+        "mean": 7.615,
+        "min": 5.432,
+        "max": 19.11
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 1.159,
+        "p95": 1.794,
+        "mean": 1.115,
+        "min": 0.033,
+        "max": 1.95
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 4,
+        "p95": 5,
+        "mean": 3.9,
+        "min": 3,
+        "max": 5
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.017,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 2,
+        "p95": 6.1,
+        "mean": 2.583,
+        "min": 1,
+        "max": 14
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.2,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 72.5,
+        "p95": 100.05,
+        "mean": 72.3,
+        "min": 42,
+        "max": 141
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 64.894,
+        "p95": 92.451,
+        "mean": 64.485,
+        "min": 36.196,
+        "max": 124.818
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.416,
+        "p95": 0.71,
+        "mean": 0.44,
+        "min": 0.199,
+        "max": 0.781
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 59.26,
+        "p95": 85.904,
+        "mean": 58.977,
+        "min": 31.488,
+        "max": 118.418
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.056,
+        "p95": 0.102,
+        "mean": 0.06,
+        "min": 0.023,
+        "max": 0.156
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 4.97,
+        "p95": 5.796,
+        "mean": 4.995,
+        "min": 4.467,
+        "max": 5.949
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.009,
+        "p95": 0.024,
+        "mean": 0.011,
+        "min": 0.005,
+        "max": 0.038
+      },
+      "bytes": {
+        "n": 60,
+        "median": 119575,
+        "p95": 198591,
+        "mean": 119423.8,
+        "min": 59289,
+        "max": 205323
+      }
+    },
+    {
+      "size": "sq1024",
+      "method": "proto-jpeg-bitmap",
+      "w": 1024,
+      "h": 1024,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 71.5,
+        "p95": 99.05,
+        "mean": 71.417,
+        "min": 43,
+        "max": 136
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 6.504,
+        "p95": 12.436,
+        "mean": 7.089,
+        "min": 4.832,
+        "max": 14.14
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 0.589,
+        "p95": 1.365,
+        "mean": 0.639,
+        "min": -0.193,
+        "max": 1.499
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 4,
+        "p95": 5,
+        "mean": 3.9,
+        "min": 3,
+        "max": 5
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.033,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 2,
+        "p95": 8,
+        "mean": 2.517,
+        "min": 1,
+        "max": 10
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.1,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 71.5,
+        "p95": 99.05,
+        "mean": 71.517,
+        "min": 43,
+        "max": 136
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 64.075,
+        "p95": 92.799,
+        "mean": 64.327,
+        "min": 35.795,
+        "max": 127.801
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.403,
+        "p95": 0.71,
+        "mean": 0.427,
+        "min": 0.185,
+        "max": 0.814
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 58.433,
+        "p95": 86.148,
+        "mean": 58.822,
+        "min": 31.155,
+        "max": 121.027
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.059,
+        "p95": 0.096,
+        "mean": 0.056,
+        "min": 0.021,
+        "max": 0.113
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 5.02,
+        "p95": 5.526,
+        "mean": 4.993,
+        "min": 4.4,
+        "max": 6.193
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.026,
+        "p95": 0.045,
+        "mean": 0.027,
+        "min": 0.012,
+        "max": 0.06
+      },
+      "bytes": {
+        "n": 60,
+        "median": 119575,
+        "p95": 198591,
+        "mean": 119423.8,
+        "min": 59289,
+        "max": 205323
+      }
+    },
+    {
+      "size": "sq1024",
+      "method": "proto-jpeg-img",
+      "w": 1024,
+      "h": 1024,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 70.5,
+        "p95": 99.05,
+        "mean": 71.733,
+        "min": 43,
+        "max": 139
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 6.347,
+        "p95": 9.051,
+        "mean": 6.742,
+        "min": 4.601,
+        "max": 16.949
+      },
+      "transfer_ms": null,
+      "decode_ms": null,
+      "draw_ms": {
+        "n": 60,
+        "median": 1,
+        "p95": 1,
+        "mean": 0.7,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 1,
+        "p95": 4,
+        "mean": 1.417,
+        "min": 0,
+        "max": 11
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.1,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 70.5,
+        "p95": 99.05,
+        "mean": 71.833,
+        "min": 43,
+        "max": 139
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 64.244,
+        "p95": 92.136,
+        "mean": 64.992,
+        "min": 37.379,
+        "max": 132.309
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.415,
+        "p95": 0.753,
+        "mean": 0.435,
+        "min": 0.197,
+        "max": 0.767
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 58.424,
+        "p95": 86.121,
+        "mean": 59.475,
+        "min": 32.59,
+        "max": 125.927
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.055,
+        "p95": 0.099,
+        "mean": 0.057,
+        "min": 0.023,
+        "max": 0.114
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 5.009,
+        "p95": 5.643,
+        "mean": 4.994,
+        "min": 4.463,
+        "max": 5.994
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.026,
+        "p95": 0.051,
+        "mean": 0.029,
+        "min": 0.01,
+        "max": 0.079
+      },
+      "bytes": {
+        "n": 60,
+        "median": 119575,
+        "p95": 198591,
+        "mean": 119423.8,
+        "min": 59289,
+        "max": 205323
+      }
+    },
+    {
+      "size": "sq1024",
+      "method": "proto-png-bitmap",
+      "w": 1024,
+      "h": 1024,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 83.5,
+        "p95": 109.3,
+        "mean": 79.55,
+        "min": 45,
+        "max": 143
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 15.869,
+        "p95": 20.394,
+        "mean": 16.063,
+        "min": 10.747,
+        "max": 22.543
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 0.783,
+        "p95": 1.498,
+        "mean": 0.813,
+        "min": -0.117,
+        "max": 1.841
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 11,
+        "p95": 14,
+        "mean": 11.117,
+        "min": 7,
+        "max": 15
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 4,
+        "p95": 8,
+        "mean": 4.133,
+        "min": 3,
+        "max": 10
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.117,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 83.5,
+        "p95": 109.3,
+        "mean": 79.667,
+        "min": 45,
+        "max": 143
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 65.45,
+        "p95": 91.323,
+        "mean": 63.487,
+        "min": 34.253,
+        "max": 123.159
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.426,
+        "p95": 0.709,
+        "mean": 0.435,
+        "min": 0.193,
+        "max": 0.792
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 61.079,
+        "p95": 85.595,
+        "mean": 59.17,
+        "min": 31.856,
+        "max": 117.01
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.056,
+        "p95": 0.095,
+        "mean": 0.057,
+        "min": 0.024,
+        "max": 0.098
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 3.848,
+        "p95": 5.361,
+        "mean": 3.793,
+        "min": 2.084,
+        "max": 5.567
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.029,
+        "p95": 0.061,
+        "mean": 0.03,
+        "min": 0.01,
+        "max": 0.074
+      },
+      "bytes": {
+        "n": 60,
+        "median": 603111,
+        "p95": 1014716,
+        "mean": 584693.733,
+        "min": 235211,
+        "max": 1307354
+      }
+    },
+    {
+      "size": "sq1024",
+      "method": "ipc-rgba-put",
+      "w": 1024,
+      "h": 1024,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 63.5,
+        "p95": 89.05,
+        "mean": 63.25,
+        "min": 36,
+        "max": 122
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 3.393,
+        "p95": 4.176,
+        "mean": 3.387,
+        "min": 2.438,
+        "max": 4.372
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 1.887,
+        "p95": 2.646,
+        "mean": 1.92,
+        "min": 1.007,
+        "max": 3.076
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.017,
+        "min": 0,
+        "max": 1
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.467,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 1,
+        "p95": 1,
+        "mean": 0.983,
+        "min": 0,
+        "max": 1
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0.05,
+        "mean": 0.05,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 63.5,
+        "p95": 89.05,
+        "mean": 63.3,
+        "min": 36,
+        "max": 122
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 60.265,
+        "p95": 85.753,
+        "mean": 59.863,
+        "min": 32.48,
+        "max": 118.009
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.426,
+        "p95": 0.728,
+        "mean": 0.447,
+        "min": 0.194,
+        "max": 0.771
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 59.732,
+        "p95": 85.05,
+        "mean": 59.347,
+        "min": 32.241,
+        "max": 117.428
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.058,
+        "p95": 0.099,
+        "mean": 0.057,
+        "min": 0.024,
+        "max": 0.109
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.009,
+        "p95": 0.019,
+        "mean": 0.011,
+        "min": 0.005,
+        "max": 0.064
+      },
+      "bytes": {
+        "n": 60,
+        "median": 4194304,
+        "p95": 4194304,
+        "mean": 4194304,
+        "min": 4194304,
+        "max": 4194304
+      }
+    },
+    {
+      "size": "sq1024",
+      "method": "ipc-rgba-bitmap",
+      "w": 1024,
+      "h": 1024,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 64.5,
+        "p95": 95.05,
+        "mean": 65.967,
+        "min": 39,
+        "max": 129
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 5.313,
+        "p95": 12.821,
+        "mean": 6.235,
+        "min": 4.2,
+        "max": 20.205
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 2.021,
+        "p95": 2.797,
+        "mean": 2.018,
+        "min": 0.984,
+        "max": 3.008
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.483,
+        "min": 0,
+        "max": 1
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.017,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 3,
+        "p95": 10.05,
+        "mean": 3.717,
+        "min": 2,
+        "max": 18
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.117,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 65,
+        "p95": 95.05,
+        "mean": 66.083,
+        "min": 39,
+        "max": 129
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 59.71,
+        "p95": 89.601,
+        "mean": 59.732,
+        "min": 33.23,
+        "max": 123.557
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.441,
+        "p95": 0.706,
+        "mean": 0.442,
+        "min": 0.207,
+        "max": 0.776
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 59.113,
+        "p95": 88.759,
+        "mean": 59.224,
+        "min": 32.987,
+        "max": 123.064
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.057,
+        "p95": 0.098,
+        "mean": 0.056,
+        "min": 0.023,
+        "max": 0.104
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0.001
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.008,
+        "p95": 0.014,
+        "mean": 0.008,
+        "min": 0.004,
+        "max": 0.016
+      },
+      "bytes": {
+        "n": 60,
+        "median": 4194304,
+        "p95": 4194304,
+        "mean": 4194304,
+        "min": 4194304,
+        "max": 4194304
+      }
+    },
+    {
+      "size": "sq1024",
+      "method": "proto-rgba-put",
+      "w": 1024,
+      "h": 1024,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 62.5,
+        "p95": 87,
+        "mean": 62.3,
+        "min": 36,
+        "max": 124
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 3.128,
+        "p95": 3.797,
+        "mean": 3.138,
+        "min": 1.816,
+        "max": 3.927
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 1.784,
+        "p95": 2.544,
+        "mean": 1.838,
+        "min": 0.816,
+        "max": 2.927
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.45,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 1,
+        "p95": 1,
+        "mean": 0.85,
+        "min": 0,
+        "max": 1
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.2,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 62.5,
+        "p95": 87,
+        "mean": 62.5,
+        "min": 37,
+        "max": 124
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 59.384,
+        "p95": 83.855,
+        "mean": 59.162,
+        "min": 32.53,
+        "max": 121.207
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.398,
+        "p95": 0.645,
+        "mean": 0.419,
+        "min": 0.185,
+        "max": 0.81
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 58.903,
+        "p95": 82.98,
+        "mean": 58.657,
+        "min": 32.288,
+        "max": 120.62
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.057,
+        "p95": 0.1,
+        "mean": 0.056,
+        "min": 0.022,
+        "max": 0.108
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.028,
+        "p95": 0.047,
+        "mean": 0.029,
+        "min": 0.01,
+        "max": 0.051
+      },
+      "bytes": {
+        "n": 60,
+        "median": 4194304,
+        "p95": 4194304,
+        "mean": 4194304,
+        "min": 4194304,
+        "max": 4194304
+      }
+    },
+    {
+      "size": "sq2048",
+      "method": "proto-rgba-bitmap",
+      "w": 2048,
+      "h": 2048,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 142,
+        "p95": 171.1,
+        "mean": 136.45,
+        "min": 100,
+        "max": 191
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 12.984,
+        "p95": 14.81,
+        "mean": 13.115,
+        "min": 10.335,
+        "max": 23.326
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 5.07,
+        "p95": 6.63,
+        "mean": 5.082,
+        "min": 3.526,
+        "max": 7.123
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 2,
+        "p95": 2,
+        "mean": 1.683,
+        "min": 1,
+        "max": 3
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.033,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 6,
+        "p95": 7,
+        "mean": 6.317,
+        "min": 5,
+        "max": 15
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.217,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 142,
+        "p95": 171.1,
+        "mean": 136.667,
+        "min": 100,
+        "max": 191
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 127.937,
+        "p95": 158.991,
+        "mean": 123.335,
+        "min": 87.155,
+        "max": 178.936
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.399,
+        "p95": 0.68,
+        "mean": 0.409,
+        "min": 0.201,
+        "max": 0.727
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 127.423,
+        "p95": 158.149,
+        "mean": 122.84,
+        "min": 86.884,
+        "max": 178.416
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.057,
+        "p95": 0.101,
+        "mean": 0.057,
+        "min": 0.024,
+        "max": 0.105
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.024,
+        "p95": 0.042,
+        "mean": 0.027,
+        "min": 0.01,
+        "max": 0.049
+      },
+      "bytes": {
+        "n": 60,
+        "median": 16777216,
+        "p95": 16777216,
+        "mean": 16777216,
+        "min": 16777216,
+        "max": 16777216
+      }
+    },
+    {
+      "size": "sq2048",
+      "method": "ipc-jpeg-bitmap",
+      "w": 2048,
+      "h": 2048,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 166.5,
+        "p95": 193.05,
+        "mean": 160.033,
+        "min": 121,
+        "max": 240
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 17.658,
+        "p95": 21.422,
+        "mean": 17.995,
+        "min": 14.889,
+        "max": 33.117
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 1.037,
+        "p95": 1.652,
+        "mean": 1.112,
+        "min": 0.234,
+        "max": 6.117
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 12,
+        "p95": 15,
+        "mean": 11.967,
+        "min": 10,
+        "max": 16
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.017,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 5,
+        "p95": 6,
+        "mean": 4.9,
+        "min": 4,
+        "max": 13
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.217,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 166.5,
+        "p95": 193.05,
+        "mean": 160.25,
+        "min": 121,
+        "max": 240
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 147.457,
+        "p95": 173.154,
+        "mean": 142.038,
+        "min": 103.757,
+        "max": 206.883
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.437,
+        "p95": 0.658,
+        "mean": 0.429,
+        "min": 0.2,
+        "max": 0.796
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 127.968,
+        "p95": 152.594,
+        "mean": 122.897,
+        "min": 86.213,
+        "max": 179.174
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.057,
+        "p95": 0.098,
+        "mean": 0.057,
+        "min": 0.022,
+        "max": 0.107
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 18.611,
+        "p95": 20.227,
+        "mean": 18.643,
+        "min": 17.133,
+        "max": 27.105
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.009,
+        "p95": 0.02,
+        "mean": 0.011,
+        "min": 0.005,
+        "max": 0.033
+      },
+      "bytes": {
+        "n": 60,
+        "median": 335843.5,
+        "p95": 523022,
+        "mean": 318432.467,
+        "min": 167529,
+        "max": 540158
+      }
+    },
+    {
+      "size": "sq2048",
+      "method": "proto-jpeg-bitmap",
+      "w": 2048,
+      "h": 2048,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 165,
+        "p95": 189.1,
+        "mean": 159.7,
+        "min": 121,
+        "max": 234
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 17.363,
+        "p95": 23.441,
+        "mean": 18.142,
+        "min": 14.306,
+        "max": 28.445
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 0.779,
+        "p95": 1.417,
+        "mean": 0.759,
+        "min": -0.11,
+        "max": 1.571
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 12,
+        "p95": 15.05,
+        "mean": 11.933,
+        "min": 9,
+        "max": 18
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.033,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 5,
+        "p95": 10.05,
+        "mean": 5.417,
+        "min": 4,
+        "max": 17
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.133,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 165,
+        "p95": 189.1,
+        "mean": 159.833,
+        "min": 121,
+        "max": 234
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 147.104,
+        "p95": 169.345,
+        "mean": 141.558,
+        "min": 105.856,
+        "max": 209.67
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.406,
+        "p95": 0.652,
+        "mean": 0.419,
+        "min": 0.2,
+        "max": 0.731
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 127.708,
+        "p95": 148.833,
+        "mean": 122.505,
+        "min": 88.455,
+        "max": 186.153
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.059,
+        "p95": 0.093,
+        "mean": 0.056,
+        "min": 0.023,
+        "max": 0.101
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 18.731,
+        "p95": 19.874,
+        "mean": 18.504,
+        "min": 17.036,
+        "max": 20.989
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.035,
+        "p95": 0.072,
+        "mean": 0.071,
+        "min": 0.011,
+        "max": 2.199
+      },
+      "bytes": {
+        "n": 60,
+        "median": 335843.5,
+        "p95": 523022,
+        "mean": 318432.467,
+        "min": 167529,
+        "max": 540158
+      }
+    },
+    {
+      "size": "sq2048",
+      "method": "proto-jpeg-img",
+      "w": 2048,
+      "h": 2048,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 165,
+        "p95": 192.25,
+        "mean": 160.817,
+        "min": 121,
+        "max": 230
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 18.509,
+        "p95": 21.414,
+        "mean": 18.773,
+        "min": 15.327,
+        "max": 24.349
+      },
+      "transfer_ms": null,
+      "decode_ms": null,
+      "draw_ms": {
+        "n": 60,
+        "median": 3,
+        "p95": 4,
+        "mean": 2.967,
+        "min": 2,
+        "max": 4
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 2,
+        "p95": 3,
+        "mean": 2,
+        "min": 1,
+        "max": 3
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.233,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 165.5,
+        "p95": 192.25,
+        "mean": 161.05,
+        "min": 121,
+        "max": 230
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 144.739,
+        "p95": 171.701,
+        "mean": 142.043,
+        "min": 105.117,
+        "max": 205.651
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.409,
+        "p95": 0.672,
+        "mean": 0.416,
+        "min": 0.198,
+        "max": 0.702
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 125.463,
+        "p95": 151.067,
+        "mean": 123.097,
+        "min": 87.749,
+        "max": 184.298
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.057,
+        "p95": 0.105,
+        "mean": 0.057,
+        "min": 0.024,
+        "max": 0.117
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 18.444,
+        "p95": 19.897,
+        "mean": 18.436,
+        "min": 17.084,
+        "max": 20.777
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.037,
+        "p95": 0.068,
+        "mean": 0.035,
+        "min": 0.012,
+        "max": 0.097
+      },
+      "bytes": {
+        "n": 60,
+        "median": 335843.5,
+        "p95": 523022,
+        "mean": 318432.467,
+        "min": 167529,
+        "max": 540158
+      }
+    },
+    {
+      "size": "sq2048",
+      "method": "proto-png-bitmap",
+      "w": 2048,
+      "h": 2048,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 198.5,
+        "p95": 238.05,
+        "mean": 191.167,
+        "min": 130,
+        "max": 276
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 53.873,
+        "p95": 63.335,
+        "mean": 53.18,
+        "min": 35.593,
+        "max": 72.442
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 1.277,
+        "p95": 2.219,
+        "mean": 1.297,
+        "min": 0.247,
+        "max": 2.442
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 40,
+        "p95": 50.1,
+        "mean": 39.817,
+        "min": 23,
+        "max": 57
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.033,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 12,
+        "p95": 13.05,
+        "mean": 12.033,
+        "min": 10,
+        "max": 24
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.267,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 198.5,
+        "p95": 238.05,
+        "mean": 191.433,
+        "min": 131,
+        "max": 277
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 143.741,
+        "p95": 173.83,
+        "mean": 137.987,
+        "min": 94.407,
+        "max": 203.558
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.418,
+        "p95": 0.741,
+        "mean": 0.423,
+        "min": 0.197,
+        "max": 0.857
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 128.858,
+        "p95": 154.774,
+        "mean": 123.728,
+        "min": 86.904,
+        "max": 181.13
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.055,
+        "p95": 0.1,
+        "mean": 0.057,
+        "min": 0.023,
+        "max": 0.11
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 13.609,
+        "p95": 19.874,
+        "mean": 13.737,
+        "min": 7.231,
+        "max": 21.86
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.035,
+        "p95": 0.089,
+        "mean": 0.039,
+        "min": 0.011,
+        "max": 0.094
+      },
+      "bytes": {
+        "n": 60,
+        "median": 1815011,
+        "p95": 3226584,
+        "mean": 1803032.533,
+        "min": 705250,
+        "max": 4131745
+      }
+    },
+    {
+      "size": "sq2048",
+      "method": "ipc-rgba-put",
+      "w": 2048,
+      "h": 2048,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 137,
+        "p95": 162.05,
+        "mean": 131.8,
+        "min": 94,
+        "max": 183
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 8.76,
+        "p95": 9.895,
+        "mean": 8.579,
+        "min": 6.233,
+        "max": 10.909
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 5.954,
+        "p95": 7.413,
+        "mean": 5.796,
+        "min": 3.863,
+        "max": 7.909
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 2,
+        "p95": 2,
+        "mean": 1.6,
+        "min": 1,
+        "max": 2
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 1,
+        "p95": 2,
+        "mean": 1.183,
+        "min": 1,
+        "max": 2
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.4,
+        "min": 0,
+        "max": 2
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 137.5,
+        "p95": 162.1,
+        "mean": 132.2,
+        "min": 95,
+        "max": 184
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 127.157,
+        "p95": 152.64,
+        "mean": 123.221,
+        "min": 87.141,
+        "max": 174.798
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.436,
+        "p95": 0.731,
+        "mean": 0.454,
+        "min": 0.199,
+        "max": 1.773
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 126.592,
+        "p95": 151.987,
+        "mean": 122.697,
+        "min": 86.856,
+        "max": 174.223
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.057,
+        "p95": 0.094,
+        "mean": 0.057,
+        "min": 0.025,
+        "max": 0.117
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.01,
+        "p95": 0.019,
+        "mean": 0.012,
+        "min": 0.005,
+        "max": 0.082
+      },
+      "bytes": {
+        "n": 60,
+        "median": 16777216,
+        "p95": 16777216,
+        "mean": 16777216,
+        "min": 16777216,
+        "max": 16777216
+      }
+    },
+    {
+      "size": "sq2048",
+      "method": "ipc-rgba-bitmap",
+      "w": 2048,
+      "h": 2048,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 140.5,
+        "p95": 166.2,
+        "mean": 136.383,
+        "min": 98,
+        "max": 193
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 12.857,
+        "p95": 14.568,
+        "mean": 12.927,
+        "min": 10.21,
+        "max": 26.586
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 5.211,
+        "p95": 6.565,
+        "mean": 5.227,
+        "min": 3.418,
+        "max": 7.495
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 1,
+        "p95": 2,
+        "mean": 1.417,
+        "min": 1,
+        "max": 2
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.033,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 6,
+        "p95": 7,
+        "mean": 6.25,
+        "min": 5,
+        "max": 19
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.267,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 141,
+        "p95": 166.2,
+        "mean": 136.65,
+        "min": 98,
+        "max": 193
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 128.62,
+        "p95": 153.337,
+        "mean": 123.457,
+        "min": 86.37,
+        "max": 179.757
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.41,
+        "p95": 0.676,
+        "mean": 0.418,
+        "min": 0.203,
+        "max": 0.718
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 128.084,
+        "p95": 152.514,
+        "mean": 122.969,
+        "min": 86.132,
+        "max": 179.241
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.056,
+        "p95": 0.096,
+        "mean": 0.056,
+        "min": 0.024,
+        "max": 0.115
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.01,
+        "p95": 0.026,
+        "mean": 0.012,
+        "min": 0.005,
+        "max": 0.039
+      },
+      "bytes": {
+        "n": 60,
+        "median": 16777216,
+        "p95": 16777216,
+        "mean": 16777216,
+        "min": 16777216,
+        "max": 16777216
+      }
+    },
+    {
+      "size": "sq2048",
+      "method": "proto-rgba-put",
+      "w": 2048,
+      "h": 2048,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 138,
+        "p95": 162.05,
+        "mean": 130.75,
+        "min": 95,
+        "max": 186
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 8.001,
+        "p95": 9.333,
+        "mean": 8.135,
+        "min": 6.806,
+        "max": 9.732
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 5.244,
+        "p95": 6.419,
+        "mean": 5.285,
+        "min": 3.806,
+        "max": 7.359
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 2,
+        "p95": 2,
+        "mean": 1.667,
+        "min": 1,
+        "max": 2
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 1,
+        "p95": 2,
+        "mean": 1.183,
+        "min": 1,
+        "max": 2
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.2,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 138.5,
+        "p95": 162.05,
+        "mean": 130.95,
+        "min": 95,
+        "max": 186
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 129.7,
+        "p95": 153.262,
+        "mean": 122.615,
+        "min": 86.516,
+        "max": 178.241
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.401,
+        "p95": 0.665,
+        "mean": 0.418,
+        "min": 0.2,
+        "max": 0.777
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 129.121,
+        "p95": 152.472,
+        "mean": 122.111,
+        "min": 86.225,
+        "max": 177.699
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.056,
+        "p95": 0.095,
+        "mean": 0.056,
+        "min": 0.022,
+        "max": 0.118
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.031,
+        "p95": 0.046,
+        "mean": 0.029,
+        "min": 0.012,
+        "max": 0.056
+      },
+      "bytes": {
+        "n": 60,
+        "median": 16777216,
+        "p95": 16777216,
+        "mean": 16777216,
+        "min": 16777216,
+        "max": 16777216
+      }
+    },
+    {
+      "size": "full1190",
+      "method": "proto-rgba-bitmap",
+      "w": 1190,
+      "h": 1586,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 148.5,
+        "p95": 189.05,
+        "mean": 143.033,
+        "min": 104,
+        "max": 199
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 7.117,
+        "p95": 8.211,
+        "mean": 7.215,
+        "min": 5.689,
+        "max": 9.642
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 2.925,
+        "p95": 3.655,
+        "mean": 2.882,
+        "min": 1.471,
+        "max": 4.123
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 1,
+        "p95": 1,
+        "mean": 0.767,
+        "min": 0,
+        "max": 1
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.017,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 3.5,
+        "p95": 4,
+        "mean": 3.55,
+        "min": 3,
+        "max": 6
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.167,
+        "min": 0,
+        "max": 4
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 148.5,
+        "p95": 189.25,
+        "mean": 143.2,
+        "min": 104,
+        "max": 199
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 141.368,
+        "p95": 181.966,
+        "mean": 135.818,
+        "min": 97.052,
+        "max": 191.418
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.414,
+        "p95": 0.711,
+        "mean": 0.433,
+        "min": 0.208,
+        "max": 0.967
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 140.724,
+        "p95": 180.95,
+        "mean": 135.295,
+        "min": 96.77,
+        "max": 190.863
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.057,
+        "p95": 0.1,
+        "mean": 0.06,
+        "min": 0.023,
+        "max": 0.228
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.024,
+        "p95": 0.047,
+        "mean": 0.029,
+        "min": 0.01,
+        "max": 0.148
+      },
+      "bytes": {
+        "n": 60,
+        "median": 7549360,
+        "p95": 7549360,
+        "mean": 7549360,
+        "min": 7549360,
+        "max": 7549360
+      }
+    },
+    {
+      "size": "full1190",
+      "method": "ipc-jpeg-bitmap",
+      "w": 1190,
+      "h": 1586,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 164,
+        "p95": 194.9,
+        "mean": 159.333,
+        "min": 121,
+        "max": 289
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 11.557,
+        "p95": 13.897,
+        "mean": 11.869,
+        "min": 9.743,
+        "max": 19.809
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 1.148,
+        "p95": 1.928,
+        "mean": 1.253,
+        "min": 0.138,
+        "max": 4.564
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 6,
+        "p95": 7.05,
+        "mean": 6.117,
+        "min": 5,
+        "max": 9
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.017,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 4,
+        "p95": 5.1,
+        "mean": 4.483,
+        "min": 3,
+        "max": 12
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.1,
+        "min": 0,
+        "max": 2
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 164,
+        "p95": 194.9,
+        "mean": 159.433,
+        "min": 121,
+        "max": 291
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 151.218,
+        "p95": 182.441,
+        "mean": 147.464,
+        "min": 111.132,
+        "max": 269.191
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.416,
+        "p95": 0.783,
+        "mean": 0.44,
+        "min": 0.205,
+        "max": 0.896
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 141.638,
+        "p95": 171.96,
+        "mean": 137.863,
+        "min": 102.96,
+        "max": 246.629
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.056,
+        "p95": 0.096,
+        "mean": 0.057,
+        "min": 0.023,
+        "max": 0.109
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 8.935,
+        "p95": 9.929,
+        "mean": 9.084,
+        "min": 7.92,
+        "max": 21.783
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.009,
+        "p95": 0.028,
+        "mean": 0.018,
+        "min": 0.005,
+        "max": 0.314
+      },
+      "bytes": {
+        "n": 60,
+        "median": 193488,
+        "p95": 275616,
+        "mean": 174746.133,
+        "min": 82451,
+        "max": 282616
+      }
+    },
+    {
+      "size": "full1190",
+      "method": "proto-jpeg-bitmap",
+      "w": 1190,
+      "h": 1586,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 162.5,
+        "p95": 208,
+        "mean": 159.517,
+        "min": 115,
+        "max": 333
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 10.829,
+        "p95": 12.907,
+        "mean": 10.922,
+        "min": 9.029,
+        "max": 14.167
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 0.664,
+        "p95": 1.345,
+        "mean": 0.705,
+        "min": 0.005,
+        "max": 1.575
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 6,
+        "p95": 7,
+        "mean": 6.05,
+        "min": 5,
+        "max": 8
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.033,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 4,
+        "p95": 5,
+        "mean": 4.133,
+        "min": 3,
+        "max": 7
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.183,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 162.5,
+        "p95": 208.05,
+        "mean": 159.7,
+        "min": 115,
+        "max": 333
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 152.11,
+        "p95": 196.758,
+        "mean": 148.595,
+        "min": 105.436,
+        "max": 320.394
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.444,
+        "p95": 1.088,
+        "mean": 0.507,
+        "min": 0.213,
+        "max": 2.026
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 142.511,
+        "p95": 186.726,
+        "mean": 139.015,
+        "min": 97.134,
+        "max": 298.331
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.057,
+        "p95": 0.097,
+        "mean": 0.058,
+        "min": 0.025,
+        "max": 0.118
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 8.873,
+        "p95": 9.862,
+        "mean": 8.806,
+        "min": 7.965,
+        "max": 11.094
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.032,
+        "p95": 0.082,
+        "mean": 0.207,
+        "min": 0.011,
+        "max": 10.182
+      },
+      "bytes": {
+        "n": 60,
+        "median": 193488,
+        "p95": 275616,
+        "mean": 174746.133,
+        "min": 82451,
+        "max": 282616
+      }
+    },
+    {
+      "size": "full1190",
+      "method": "proto-jpeg-img",
+      "w": 1190,
+      "h": 1586,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 162.5,
+        "p95": 195.9,
+        "mean": 159,
+        "min": 114,
+        "max": 300
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 10.832,
+        "p95": 15.689,
+        "mean": 11.285,
+        "min": 7.804,
+        "max": 21.306
+      },
+      "transfer_ms": null,
+      "decode_ms": null,
+      "draw_ms": {
+        "n": 60,
+        "median": 1,
+        "p95": 2,
+        "mean": 1.4,
+        "min": 1,
+        "max": 2
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 1,
+        "p95": 3.05,
+        "mean": 1.683,
+        "min": 1,
+        "max": 8
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.1,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 162.5,
+        "p95": 195.9,
+        "mean": 159.1,
+        "min": 114,
+        "max": 300
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 150.752,
+        "p95": 184.612,
+        "mean": 147.715,
+        "min": 104.651,
+        "max": 278.694
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.413,
+        "p95": 0.689,
+        "mean": 0.423,
+        "min": 0.211,
+        "max": 0.78
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 141.286,
+        "p95": 174.339,
+        "mean": 137.093,
+        "min": 96.465,
+        "max": 202.565
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.057,
+        "p95": 0.093,
+        "mean": 0.057,
+        "min": 0.026,
+        "max": 0.109
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 8.894,
+        "p95": 9.96,
+        "mean": 10.111,
+        "min": 7.91,
+        "max": 86.706
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.025,
+        "p95": 0.057,
+        "mean": 0.028,
+        "min": 0.012,
+        "max": 0.061
+      },
+      "bytes": {
+        "n": 60,
+        "median": 193488,
+        "p95": 275616,
+        "mean": 174746.133,
+        "min": 82451,
+        "max": 282616
+      }
+    },
+    {
+      "size": "full1190",
+      "method": "proto-png-bitmap",
+      "w": 1190,
+      "h": 1586,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 172.5,
+        "p95": 219.45,
+        "mean": 168.933,
+        "min": 119,
+        "max": 274
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 24.701,
+        "p95": 29.699,
+        "mean": 24.931,
+        "min": 18.39,
+        "max": 38.556
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 0.97,
+        "p95": 1.959,
+        "mean": 1.181,
+        "min": 0.253,
+        "max": 9.079
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 17.5,
+        "p95": 21,
+        "mean": 16.983,
+        "min": 11,
+        "max": 23
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.033,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 6,
+        "p95": 9,
+        "mean": 6.733,
+        "min": 5,
+        "max": 19
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.183,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 172.5,
+        "p95": 219.45,
+        "mean": 169.117,
+        "min": 119,
+        "max": 274
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 147.529,
+        "p95": 193.53,
+        "mean": 144.002,
+        "min": 99.488,
+        "max": 250.149
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.422,
+        "p95": 0.676,
+        "mean": 0.43,
+        "min": 0.189,
+        "max": 1.065
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 140.757,
+        "p95": 186.044,
+        "mean": 137.44,
+        "min": 95.873,
+        "max": 243.915
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.057,
+        "p95": 0.101,
+        "mean": 0.059,
+        "min": 0.025,
+        "max": 0.148
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 6.437,
+        "p95": 7.596,
+        "mean": 6.026,
+        "min": 3.36,
+        "max": 8.389
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.028,
+        "p95": 0.084,
+        "mean": 0.045,
+        "min": 0.011,
+        "max": 0.582
+      },
+      "bytes": {
+        "n": 60,
+        "median": 902416,
+        "p95": 1409786,
+        "mean": 784754.567,
+        "min": 273628,
+        "max": 1467880
+      }
+    },
+    {
+      "size": "full1190",
+      "method": "ipc-rgba-put",
+      "w": 1190,
+      "h": 1586,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 148.5,
+        "p95": 178.75,
+        "mean": 142.45,
+        "min": 105,
+        "max": 203
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 5.023,
+        "p95": 6.171,
+        "mean": 5.092,
+        "min": 3.885,
+        "max": 7.243
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 3.358,
+        "p95": 4.369,
+        "mean": 3.392,
+        "min": 2.11,
+        "max": 5.243
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.033,
+        "min": 0,
+        "max": 1
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 1,
+        "p95": 1,
+        "mean": 0.75,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 1,
+        "p95": 1,
+        "mean": 0.917,
+        "min": 0,
+        "max": 1
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.133,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 148.5,
+        "p95": 178.75,
+        "mean": 142.583,
+        "min": 105,
+        "max": 203
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 143.119,
+        "p95": 173.206,
+        "mean": 137.358,
+        "min": 100.377,
+        "max": 197.061
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.452,
+        "p95": 0.771,
+        "mean": 0.467,
+        "min": 0.189,
+        "max": 1.245
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 142.13,
+        "p95": 172.709,
+        "mean": 136.811,
+        "min": 100.153,
+        "max": 195.943
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.056,
+        "p95": 0.103,
+        "mean": 0.059,
+        "min": 0.024,
+        "max": 0.165
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.01,
+        "p95": 0.032,
+        "mean": 0.02,
+        "min": 0.005,
+        "max": 0.399
+      },
+      "bytes": {
+        "n": 60,
+        "median": 7549360,
+        "p95": 7549360,
+        "mean": 7549360,
+        "min": 7549360,
+        "max": 7549360
+      }
+    },
+    {
+      "size": "full1190",
+      "method": "ipc-rgba-bitmap",
+      "w": 1190,
+      "h": 1586,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 152.5,
+        "p95": 190.1,
+        "mean": 147.367,
+        "min": 105,
+        "max": 251
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 7.417,
+        "p95": 13.423,
+        "mean": 8.123,
+        "min": 5.947,
+        "max": 27.38
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 3.183,
+        "p95": 3.995,
+        "mean": 3.356,
+        "min": 2.038,
+        "max": 12.38
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 1,
+        "p95": 1,
+        "mean": 0.833,
+        "min": 0,
+        "max": 2
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.083,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 3,
+        "p95": 8.05,
+        "mean": 3.85,
+        "min": 3,
+        "max": 14
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.167,
+        "min": 0,
+        "max": 1
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 153,
+        "p95": 190.1,
+        "mean": 147.533,
+        "min": 105,
+        "max": 251
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 143.063,
+        "p95": 183.229,
+        "mean": 139.244,
+        "min": 98.234,
+        "max": 234.713
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.441,
+        "p95": 0.858,
+        "mean": 0.468,
+        "min": 0.208,
+        "max": 2.076
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 142.447,
+        "p95": 182.706,
+        "mean": 138.704,
+        "min": 97.953,
+        "max": 233.734
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.055,
+        "p95": 0.095,
+        "mean": 0.057,
+        "min": 0.024,
+        "max": 0.103
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.009,
+        "p95": 0.033,
+        "mean": 0.013,
+        "min": 0.005,
+        "max": 0.09
+      },
+      "bytes": {
+        "n": 60,
+        "median": 7549360,
+        "p95": 7549360,
+        "mean": 7549360,
+        "min": 7549360,
+        "max": 7549360
+      }
+    },
+    {
+      "size": "full1190",
+      "method": "proto-rgba-put",
+      "w": 1190,
+      "h": 1586,
+      "n": 60,
+      "stuck": 0,
+      "frame_timeouts": 0,
+      "alpha_ok_ratio": 1,
+      "total_ms": {
+        "n": 60,
+        "median": 147,
+        "p95": 177.4,
+        "mean": 141.217,
+        "min": 101,
+        "max": 195
+      },
+      "front_ms": {
+        "n": 60,
+        "median": 4.792,
+        "p95": 5.659,
+        "mean": 4.739,
+        "min": 3.509,
+        "max": 5.803
+      },
+      "transfer_ms": {
+        "n": 60,
+        "median": 2.912,
+        "p95": 3.717,
+        "mean": 2.922,
+        "min": 1.725,
+        "max": 4.187
+      },
+      "decode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0.017,
+        "min": 0,
+        "max": 1
+      },
+      "draw_ms": {
+        "n": 60,
+        "median": 1,
+        "p95": 1,
+        "mean": 0.817,
+        "min": 0,
+        "max": 1
+      },
+      "fence_ms": {
+        "n": 60,
+        "median": 1,
+        "p95": 1.05,
+        "mean": 0.983,
+        "min": 0,
+        "max": 2
+      },
+      "frame_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 1,
+        "mean": 0.183,
+        "min": 0,
+        "max": 3
+      },
+      "total_frame_ms": {
+        "n": 60,
+        "median": 147,
+        "p95": 177.4,
+        "mean": 141.4,
+        "min": 101,
+        "max": 195
+      },
+      "rust_ms": {
+        "n": 60,
+        "median": 142.346,
+        "p95": 172.805,
+        "mean": 136.478,
+        "min": 96.65,
+        "max": 190.09
+      },
+      "rust_load_ms": {
+        "n": 60,
+        "median": 0.43,
+        "p95": 0.809,
+        "mean": 0.497,
+        "min": 0.231,
+        "max": 2.553
+      },
+      "rust_render_ms": {
+        "n": 60,
+        "median": 141.749,
+        "p95": 172.11,
+        "mean": 135.888,
+        "min": 96.333,
+        "max": 189.58
+      },
+      "rust_close_ms": {
+        "n": 60,
+        "median": 0.059,
+        "p95": 0.096,
+        "mean": 0.057,
+        "min": 0.024,
+        "max": 0.107
+      },
+      "rust_encode_ms": {
+        "n": 60,
+        "median": 0,
+        "p95": 0,
+        "mean": 0,
+        "min": 0,
+        "max": 0
+      },
+      "rust_queue_ms": {
+        "n": 60,
+        "median": 0.031,
+        "p95": 0.056,
+        "mean": 0.034,
+        "min": 0.008,
+        "max": 0.151
+      },
+      "bytes": {
+        "n": 60,
+        "median": 7549360,
+        "p95": 7549360,
+        "mean": 7549360,
+        "min": 7549360,
+        "max": 7549360
+      }
+    }
+  ],
+  "ranking": {
+    "sq512": {
+      "by_front_median": [
+        [
+          "proto-rgba-put",
+          1.229
+        ],
+        [
+          "ipc-rgba-put",
+          1.303
+        ],
+        [
+          "proto-rgba-bitmap",
+          2.389
+        ],
+        [
+          "ipc-rgba-bitmap",
+          2.775
+        ],
+        [
+          "proto-jpeg-img",
+          3.624
+        ],
+        [
+          "proto-jpeg-bitmap",
+          3.814
+        ],
+        [
+          "ipc-jpeg-bitmap",
+          4.157
+        ],
+        [
+          "proto-png-bitmap",
+          6.381
+        ]
+      ],
+      "by_total_median": [
+        [
+          "proto-rgba-put",
+          24.5
+        ],
+        [
+          "ipc-rgba-put",
+          25
+        ],
+        [
+          "proto-rgba-bitmap",
+          25.5
+        ],
+        [
+          "ipc-jpeg-bitmap",
+          28.5
+        ],
+        [
+          "ipc-rgba-bitmap",
+          28.5
+        ],
+        [
+          "proto-jpeg-img",
+          29.5
+        ],
+        [
+          "proto-jpeg-bitmap",
+          31
+        ],
+        [
+          "proto-png-bitmap",
+          33
+        ]
+      ]
+    },
+    "sq1024": {
+      "by_front_median": [
+        [
+          "proto-rgba-put",
+          3.128
+        ],
+        [
+          "ipc-rgba-put",
+          3.393
+        ],
+        [
+          "proto-rgba-bitmap",
+          5.115
+        ],
+        [
+          "ipc-rgba-bitmap",
+          5.313
+        ],
+        [
+          "proto-jpeg-img",
+          6.347
+        ],
+        [
+          "proto-jpeg-bitmap",
+          6.504
+        ],
+        [
+          "ipc-jpeg-bitmap",
+          6.937
+        ],
+        [
+          "proto-png-bitmap",
+          15.869
+        ]
+      ],
+      "by_total_median": [
+        [
+          "proto-rgba-put",
+          62.5
+        ],
+        [
+          "ipc-rgba-put",
+          63.5
+        ],
+        [
+          "ipc-rgba-bitmap",
+          64.5
+        ],
+        [
+          "proto-rgba-bitmap",
+          69
+        ],
+        [
+          "proto-jpeg-img",
+          70.5
+        ],
+        [
+          "proto-jpeg-bitmap",
+          71.5
+        ],
+        [
+          "ipc-jpeg-bitmap",
+          72.5
+        ],
+        [
+          "proto-png-bitmap",
+          83.5
+        ]
+      ]
+    },
+    "sq2048": {
+      "by_front_median": [
+        [
+          "proto-rgba-put",
+          8.001
+        ],
+        [
+          "ipc-rgba-put",
+          8.76
+        ],
+        [
+          "ipc-rgba-bitmap",
+          12.857
+        ],
+        [
+          "proto-rgba-bitmap",
+          12.984
+        ],
+        [
+          "proto-jpeg-bitmap",
+          17.363
+        ],
+        [
+          "ipc-jpeg-bitmap",
+          17.658
+        ],
+        [
+          "proto-jpeg-img",
+          18.509
+        ],
+        [
+          "proto-png-bitmap",
+          53.873
+        ]
+      ],
+      "by_total_median": [
+        [
+          "ipc-rgba-put",
+          137
+        ],
+        [
+          "proto-rgba-put",
+          138
+        ],
+        [
+          "ipc-rgba-bitmap",
+          140.5
+        ],
+        [
+          "proto-rgba-bitmap",
+          142
+        ],
+        [
+          "proto-jpeg-bitmap",
+          165
+        ],
+        [
+          "proto-jpeg-img",
+          165
+        ],
+        [
+          "ipc-jpeg-bitmap",
+          166.5
+        ],
+        [
+          "proto-png-bitmap",
+          198.5
+        ]
+      ]
+    },
+    "full1190": {
+      "by_front_median": [
+        [
+          "proto-rgba-put",
+          4.792
+        ],
+        [
+          "ipc-rgba-put",
+          5.023
+        ],
+        [
+          "proto-rgba-bitmap",
+          7.117
+        ],
+        [
+          "ipc-rgba-bitmap",
+          7.417
+        ],
+        [
+          "proto-jpeg-bitmap",
+          10.829
+        ],
+        [
+          "proto-jpeg-img",
+          10.832
+        ],
+        [
+          "ipc-jpeg-bitmap",
+          11.557
+        ],
+        [
+          "proto-png-bitmap",
+          24.701
+        ]
+      ],
+      "by_total_median": [
+        [
+          "proto-rgba-put",
+          147
+        ],
+        [
+          "proto-rgba-bitmap",
+          148.5
+        ],
+        [
+          "ipc-rgba-put",
+          148.5
+        ],
+        [
+          "ipc-rgba-bitmap",
+          152.5
+        ],
+        [
+          "proto-jpeg-bitmap",
+          162.5
+        ],
+        [
+          "proto-jpeg-img",
+          162.5
+        ],
+        [
+          "ipc-jpeg-bitmap",
+          164
+        ],
+        [
+          "proto-png-bitmap",
+          172.5
+        ]
+      ]
+    }
+  },
+  "rust_bench": [
+    {
+      "size": "sq512",
+      "w": 512,
+      "h": 512,
+      "scale": 1.301,
+      "rgba_bytes": 1048576,
+      "cold_load_ms": {
+        "n": 20,
+        "median": 0.848,
+        "p95": 3.621,
+        "mean": 1.213,
+        "min": 0.246,
+        "max": 7.028
+      },
+      "cold_render_ms": {
+        "n": 20,
+        "median": 20.246,
+        "p95": 27.872,
+        "mean": 20.079,
+        "min": 10.78,
+        "max": 31.103
+      },
+      "warm_render_ms": {
+        "n": 19,
+        "median": 0.502,
+        "p95": 0.521,
+        "mean": 0.506,
+        "min": 0.501,
+        "max": 0.546
+      },
+      "jpeg_encode_ms": {
+        "n": 20,
+        "median": 1.239,
+        "p95": 1.449,
+        "mean": 1.256,
+        "min": 1.16,
+        "max": 1.453
+      },
+      "jpeg_bytes": {
+        "n": 20,
+        "median": 25902,
+        "p95": 53917.9,
+        "mean": 28857.75,
+        "min": 19353,
+        "max": 54600
+      },
+      "png_fast_encode_ms": {
+        "n": 20,
+        "median": 0.831,
+        "p95": 1.249,
+        "mean": 0.848,
+        "min": 0.544,
+        "max": 1.317
+      },
+      "png_fast_bytes": {
+        "n": 20,
+        "median": 110900.5,
+        "p95": 267905.45,
+        "mean": 128178.85,
+        "min": 82841,
+        "max": 280511
+      }
+    },
+    {
+      "size": "sq1024",
+      "w": 1024,
+      "h": 1024,
+      "scale": 2.601,
+      "rgba_bytes": 4194304,
+      "cold_load_ms": {
+        "n": 20,
+        "median": 0.318,
+        "p95": 0.455,
+        "mean": 0.317,
+        "min": 0.176,
+        "max": 0.532
+      },
+      "cold_render_ms": {
+        "n": 20,
+        "median": 46.097,
+        "p95": 65.142,
+        "mean": 47.604,
+        "min": 30.642,
+        "max": 67.38
+      },
+      "warm_render_ms": {
+        "n": 19,
+        "median": 1.53,
+        "p95": 1.56,
+        "mean": 1.537,
+        "min": 1.525,
+        "max": 1.623
+      },
+      "jpeg_encode_ms": {
+        "n": 20,
+        "median": 4.705,
+        "p95": 5.286,
+        "mean": 4.767,
+        "min": 4.501,
+        "max": 5.338
+      },
+      "jpeg_bytes": {
+        "n": 20,
+        "median": 78615.5,
+        "p95": 162207.1,
+        "mean": 87042.1,
+        "min": 59289,
+        "max": 165097
+      },
+      "png_fast_encode_ms": {
+        "n": 20,
+        "median": 3.034,
+        "p95": 4.393,
+        "mean": 3.119,
+        "min": 1.986,
+        "max": 4.774
+      },
+      "png_fast_bytes": {
+        "n": 20,
+        "median": 332529,
+        "p95": 807372.1,
+        "mean": 384419,
+        "min": 235211,
+        "max": 868288
+      }
+    },
+    {
+      "size": "sq2048",
+      "w": 2048,
+      "h": 2048,
+      "scale": 5.202,
+      "rgba_bytes": 16777216,
+      "cold_load_ms": {
+        "n": 20,
+        "median": 0.299,
+        "p95": 0.49,
+        "mean": 0.323,
+        "min": 0.216,
+        "max": 0.653
+      },
+      "cold_render_ms": {
+        "n": 20,
+        "median": 106.133,
+        "p95": 136.327,
+        "mean": 109.225,
+        "min": 93.741,
+        "max": 143.961
+      },
+      "warm_render_ms": {
+        "n": 19,
+        "median": 6.164,
+        "p95": 6.54,
+        "mean": 6.209,
+        "min": 5.979,
+        "max": 6.736
+      },
+      "jpeg_encode_ms": {
+        "n": 20,
+        "median": 17.954,
+        "p95": 19.875,
+        "mean": 18.273,
+        "min": 17.59,
+        "max": 19.902
+      },
+      "jpeg_bytes": {
+        "n": 20,
+        "median": 211792.5,
+        "p95": 427444.3,
+        "mean": 234015.15,
+        "min": 167529,
+        "max": 427754
+      },
+      "png_fast_encode_ms": {
+        "n": 20,
+        "median": 11.151,
+        "p95": 16.26,
+        "mean": 11.446,
+        "min": 7.258,
+        "max": 17.739
+      },
+      "png_fast_bytes": {
+        "n": 20,
+        "median": 1020751.5,
+        "p95": 2518099.05,
+        "mean": 1178176,
+        "min": 705250,
+        "max": 2671316
+      }
+    },
+    {
+      "size": "full1190",
+      "w": 1190,
+      "h": 1586,
+      "scale": 2.418,
+      "rgba_bytes": 7549360,
+      "cold_load_ms": {
+        "n": 20,
+        "median": 0.277,
+        "p95": 0.445,
+        "mean": 0.304,
+        "min": 0.185,
+        "max": 0.529
+      },
+      "cold_render_ms": {
+        "n": 20,
+        "median": 114.887,
+        "p95": 146.208,
+        "mean": 118.282,
+        "min": 95.962,
+        "max": 155.512
+      },
+      "warm_render_ms": {
+        "n": 19,
+        "median": 15.629,
+        "p95": 16.083,
+        "mean": 15.669,
+        "min": 15.555,
+        "max": 16.092
+      },
+      "jpeg_encode_ms": {
+        "n": 20,
+        "median": 8.425,
+        "p95": 9.416,
+        "mean": 8.642,
+        "min": 8.1,
+        "max": 11.018
+      },
+      "jpeg_bytes": {
+        "n": 20,
+        "median": 114721,
+        "p95": 229735.65,
+        "mean": 131895.55,
+        "min": 82451,
+        "max": 246316
+      },
+      "png_fast_encode_ms": {
+        "n": 20,
+        "median": 5.032,
+        "p95": 7.094,
+        "mean": 5.12,
+        "min": 3.377,
+        "max": 7.168
+      },
+      "png_fast_bytes": {
+        "n": 20,
+        "median": 438354.5,
+        "p95": 1065895.25,
+        "mean": 522794.15,
+        "min": 273628,
+        "max": 1160957
+      }
+    }
+  ],
+  "rust_bench_note": "Rust 단독(전송 없음): cold = 요청마다 쪽 열기·렌더·닫기, warm = 같은 쪽을 열어 둔 채 같은 영역 반복 렌더(첫 회 제외). 인코딩은 cold 렌더 결과로 측정."
+}

@@ -1,0 +1,936 @@
+{
+  "a_createLineDirect": {
+    "CreateAnnot(LINE) returned": false,
+    "IsObjectSupportedSubtype 참고": "헤더상 ink, stamp 만",
+    "IsSupportedSubtype(INK)": true,
+    "IsSupportedSubtype(LINE)": false
+  },
+  "b_inkBased": {
+    "create": {
+      "mpdf-arrow-b": {
+        "addStrokes": [
+          0,
+          1
+        ],
+        "clearAP": true,
+        "removeInk": false,
+        "setBorder": true,
+        "setColor": true,
+        "setGeom": true,
+        "setKind": true,
+        "setM": true,
+        "setNM": true,
+        "setRect": true
+      },
+      "mpdf-line-b": {
+        "addStrokes": [
+          0
+        ],
+        "clearAP": true,
+        "removeInk": false,
+        "setBorder": true,
+        "setColor": true,
+        "setGeom": true,
+        "setKind": true,
+        "setM": true,
+        "setNM": true,
+        "setRect": true
+      }
+    },
+    "inspect2": {
+      "bytes": 12480,
+      "file": "<scratch>/annot/out/line_b2.pdf",
+      "pages": [
+        {
+          "annotations": [
+            {
+              "AP": {
+                "BBox": [
+                  105,
+                  285,
+                  435,
+                  395
+                ],
+                "Matrix": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "contentHead": "/GS gs 0 .627451 0 RG\n2 w 120 380 m 120 380 l 420 300 l S\n410.798 307.702 m 410.798 307.702 l 420 300 l 408.185 297.902 l S\n",
+                "contentLen": 124,
+                "fonts": [],
+                "present": true,
+                "resourceKeys": [
+                  "ExtGState"
+                ]
+              },
+              "Border": [
+                0,
+                0,
+                2
+              ],
+              "C": [
+                0,
+                0.627,
+                0
+              ],
+              "CA": 1,
+              "F": 4,
+              "InkListLen": 2,
+              "M": "D:20261224100000+09'00'",
+              "MPDFKind": "arrow",
+              "NM": "mpdf-arrow-b",
+              "Rect": [
+                105,
+                285,
+                435,
+                395
+              ],
+              "Subtype": "/Ink",
+              "keys": [
+                "AP",
+                "Border",
+                "C",
+                "CA",
+                "F",
+                "InkList",
+                "M",
+                "MPDFGeom",
+                "MPDFKind",
+                "NM",
+                "PDFIUM_HasGeneratedAP",
+                "Rect",
+                "Subtype",
+                "Type"
+              ],
+              "obj": "17 0 R"
+            },
+            {
+              "AP": {
+                "BBox": [
+                  85,
+                  185,
+                  315,
+                  215
+                ],
+                "Matrix": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "contentHead": "/GS gs .78431374 0 0 RG\n2 w 100 200 m 100 200 l 300 200 l S\n",
+                "contentLen": 60,
+                "fonts": [],
+                "present": true,
+                "resourceKeys": [
+                  "ExtGState"
+                ]
+              },
+              "Border": [
+                0,
+                0,
+                2
+              ],
+              "C": [
+                0.784,
+                0,
+                0
+              ],
+              "CA": 1,
+              "F": 4,
+              "InkListLen": 1,
+              "M": "D:20261224100000+09'00'",
+              "MPDFKind": "line",
+              "NM": "mpdf-line-b",
+              "Rect": [
+                85,
+                185,
+                315,
+                215
+              ],
+              "Subtype": "/Ink",
+              "keys": [
+                "AP",
+                "Border",
+                "C",
+                "CA",
+                "F",
+                "InkList",
+                "M",
+                "MPDFGeom",
+                "MPDFKind",
+                "NM",
+                "PDFIUM_HasGeneratedAP",
+                "Rect",
+                "Subtype",
+                "Type"
+              ],
+              "obj": "18 0 R"
+            }
+          ],
+          "page": 0
+        },
+        {
+          "annotations": [],
+          "page": 1
+        }
+      ]
+    },
+    "modifyArrow": {
+      "addStrokes": [
+        0,
+        1
+      ],
+      "clearAP": true,
+      "removeInk": true,
+      "setBorder": true,
+      "setColor": true,
+      "setGeom": true,
+      "setRect": true
+    },
+    "pdfkit2": {
+      "file": "<scratch>/annot/out/line_b2.pdf",
+      "pages": [
+        {
+          "annotations": [
+            {
+              "/NM": "mpdf-arrow-b",
+              "borderWidth": 2,
+              "bounds": [
+                105,
+                285,
+                330,
+                110
+              ],
+              "color": [
+                0,
+                0.627,
+                0,
+                1
+              ],
+              "contents": null,
+              "inkPaths": 2,
+              "interiorColor": null,
+              "keys": [
+                "/Border",
+                "/C",
+                "/F",
+                "/InkList",
+                "/M",
+                "/NM",
+                "/Rect",
+                "/Subtype"
+              ],
+              "modificationDate": "2026-12-24T01:00:00Z",
+              "quadPointCount": 0,
+              "type": "Ink",
+              "userName": null
+            },
+            {
+              "/NM": "mpdf-line-b",
+              "borderWidth": 2,
+              "bounds": [
+                85,
+                185,
+                230,
+                30
+              ],
+              "color": [
+                0.784,
+                0,
+                0,
+                1
+              ],
+              "contents": null,
+              "inkPaths": 1,
+              "interiorColor": null,
+              "keys": [
+                "/Border",
+                "/C",
+                "/F",
+                "/InkList",
+                "/M",
+                "/NM",
+                "/Rect",
+                "/Subtype"
+              ],
+              "modificationDate": "2026-12-24T01:00:00Z",
+              "quadPointCount": 0,
+              "type": "Ink",
+              "userName": null
+            }
+          ],
+          "page": 0
+        },
+        {
+          "annotations": [],
+          "page": 1
+        }
+      ]
+    },
+    "reopen1": [
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": null,
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": "100 250 300 330",
+        "MPDFKind": "arrow",
+        "NM": "mpdf-arrow-b",
+        "T": null,
+        "apHead": "/GS gs 0 0 1 RG\n2 w 100 250 m 100 250 l 300 330 l S\n288.019 330.67 m 288.019 330",
+        "apLen": 116,
+        "border": 2.0,
+        "index": 0,
+        "ink": [
+          [
+            [
+              100.0,
+              250.0
+            ],
+            [
+              300.0,
+              330.0
+            ]
+          ],
+          [
+            [
+              288.0187072753906,
+              330.6695556640625
+            ],
+            [
+              300.0,
+              330.0
+            ],
+            [
+              291.78564453125,
+              321.2521667480469
+            ]
+          ]
+        ],
+        "line": null,
+        "objectCount": 2,
+        "quads": [],
+        "rect": [
+          85.0,
+          235.0,
+          315.0,
+          345.0
+        ],
+        "subtype": "Ink"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": null,
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": "100 200 300 200",
+        "MPDFKind": "line",
+        "NM": "mpdf-line-b",
+        "T": null,
+        "apHead": "/GS gs .78431374 0 0 RG\n2 w 100 200 m 100 200 l 300 200 l S\n",
+        "apLen": 60,
+        "border": 2.0,
+        "index": 1,
+        "ink": [
+          [
+            [
+              100.0,
+              200.0
+            ],
+            [
+              300.0,
+              200.0
+            ]
+          ]
+        ],
+        "line": null,
+        "objectCount": 1,
+        "quads": [],
+        "rect": [
+          85.0,
+          185.0,
+          315.0,
+          215.0
+        ],
+        "subtype": "Ink"
+      }
+    ],
+    "reopen2": [
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": null,
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": "120 380 420 300",
+        "MPDFKind": "arrow",
+        "NM": "mpdf-arrow-b",
+        "T": null,
+        "apHead": "/GS gs 0 .627451 0 RG\n2 w 120 380 m 120 380 l 420 300 l S\n410.798 307.702 m 410.",
+        "apLen": 124,
+        "border": 2.0,
+        "index": 0,
+        "ink": [
+          [
+            [
+              120.0,
+              380.0
+            ],
+            [
+              420.0,
+              300.0
+            ]
+          ],
+          [
+            [
+              410.7982482910156,
+              307.70245361328125
+            ],
+            [
+              420.0,
+              300.0
+            ],
+            [
+              408.184814453125,
+              297.9020690917969
+            ]
+          ]
+        ],
+        "line": null,
+        "objectCount": 2,
+        "quads": [],
+        "rect": [
+          105.0,
+          285.0,
+          435.0,
+          395.0
+        ],
+        "subtype": "Ink"
+      },
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": null,
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": "100 200 300 200",
+        "MPDFKind": "line",
+        "NM": "mpdf-line-b",
+        "T": null,
+        "apHead": "/GS gs .78431374 0 0 RG\n2 w 100 200 m 100 200 l 300 200 l S\n",
+        "apLen": 60,
+        "border": 2.0,
+        "index": 1,
+        "ink": [
+          [
+            [
+              100.0,
+              200.0
+            ],
+            [
+              300.0,
+              200.0
+            ]
+          ]
+        ],
+        "line": null,
+        "objectCount": 1,
+        "quads": [],
+        "rect": [
+          85.0,
+          185.0,
+          315.0,
+          215.0
+        ],
+        "subtype": "Ink"
+      }
+    ]
+  },
+  "c_lopdfLine": {
+    "inspect_c2": {
+      "bytes": 11730,
+      "file": "<scratch>/annot/out/line_c2.pdf",
+      "pages": [
+        {
+          "annotations": [
+            {
+              "AP": {
+                "BBox": [
+                  106,
+                  286,
+                  434,
+                  394
+                ],
+                "Matrix": null,
+                "contentHead": "0 .627 0 RG 2 w 1 J 1 j 120 380 m 420 300 l S 410.79825 307.70245 m 420 300 l 408.1848 297.90207 l S",
+                "contentLen": 100,
+                "fonts": [],
+                "present": true,
+                "resourceKeys": null
+              },
+              "BS": {
+                "S": "/S",
+                "W": 2
+              },
+              "C": [
+                0,
+                0,
+                1
+              ],
+              "CA": 1,
+              "Contents": "PDFium 으로 수정한 화살표",
+              "F": 4,
+              "L": [
+                100,
+                250,
+                300,
+                330
+              ],
+              "LE": [
+                "/None",
+                "/OpenArrow"
+              ],
+              "M": "D:20261224100000+09'00'",
+              "MPDFKind": "arrow",
+              "NM": "mpdf-line-c",
+              "Rect": [
+                106,
+                286,
+                434,
+                394
+              ],
+              "Subtype": "/Line",
+              "T": "mPDF",
+              "keys": [
+                "AP",
+                "BS",
+                "C",
+                "CA",
+                "Contents",
+                "F",
+                "L",
+                "LE",
+                "M",
+                "MPDFKind",
+                "NM",
+                "P",
+                "Rect",
+                "Subtype",
+                "T",
+                "Type"
+              ],
+              "obj": "18 0 R"
+            }
+          ],
+          "page": 0
+        },
+        {
+          "annotations": [],
+          "page": 1
+        }
+      ]
+    },
+    "modifyViaPdfium": {
+      "L 수정 API": "없음(FPDFAnnot_SetLine 미제공, SetStringValue 는 문자열만 기록)",
+      "getColor(AP 있음)": null,
+      "getLineAfter": [
+        100.0,
+        250.0,
+        300.0,
+        330.0
+      ],
+      "setAP(직접 생성)": true,
+      "setColor(AP 교체 후)": false,
+      "setColor(AP 있음)": false,
+      "setContents": true,
+      "setRect": true
+    },
+    "pdfkit_c1": {
+      "file": "<scratch>/annot/out/line_c1.pdf",
+      "pages": [
+        {
+          "annotations": [
+            {
+              "/L": [
+                100,
+                250,
+                300,
+                330
+              ],
+              "/LE": [
+                "/None",
+                "/OpenArrow"
+              ],
+              "/NM": "mpdf-line-c",
+              "borderWidth": 2,
+              "bounds": [
+                86,
+                236,
+                228,
+                108
+              ],
+              "color": [
+                0,
+                0,
+                1,
+                1
+              ],
+              "contents": "화살표 (lopdf Line)",
+              "end": [
+                214,
+                94
+              ],
+              "endLineStyle": 4,
+              "interiorColor": null,
+              "keys": [
+                "/Border",
+                "/C",
+                "/Contents",
+                "/F",
+                "/L",
+                "/LE",
+                "/M",
+                "/NM",
+                "/Rect",
+                "/Subtype",
+                "/T"
+              ],
+              "modificationDate": "2026-12-24T01:00:00Z",
+              "quadPointCount": 0,
+              "start": [
+                14,
+                14
+              ],
+              "type": "Line",
+              "userName": "mPDF"
+            }
+          ],
+          "page": 0
+        },
+        {
+          "annotations": [],
+          "page": 1
+        }
+      ]
+    },
+    "pdfkit_c2": {
+      "file": "<scratch>/annot/out/line_c2.pdf",
+      "pages": [
+        {
+          "annotations": [
+            {
+              "/L": [
+                100,
+                250,
+                300,
+                330
+              ],
+              "/LE": [
+                "/None",
+                "/OpenArrow"
+              ],
+              "/NM": "mpdf-line-c",
+              "borderWidth": 2,
+              "bounds": [
+                106,
+                286,
+                328,
+                108
+              ],
+              "color": [
+                0,
+                0,
+                1,
+                1
+              ],
+              "contents": "PDFium 으로 수정한 화살표",
+              "end": [
+                194,
+                44
+              ],
+              "endLineStyle": 4,
+              "interiorColor": null,
+              "keys": [
+                "/Border",
+                "/C",
+                "/Contents",
+                "/F",
+                "/L",
+                "/LE",
+                "/M",
+                "/NM",
+                "/Rect",
+                "/Subtype",
+                "/T"
+              ],
+              "modificationDate": "2026-12-24T01:00:00Z",
+              "quadPointCount": 0,
+              "start": [
+                -6,
+                -36
+              ],
+              "type": "Line",
+              "userName": "mPDF"
+            }
+          ],
+          "page": 0
+        },
+        {
+          "annotations": [],
+          "page": 1
+        }
+      ]
+    },
+    "read_line_c1.pdf": {
+      "afterRender(AP 생성 여부)": [
+        {
+          "CA": 1.0,
+          "C_getColor": null,
+          "Contents": "화살표 (lopdf Line)",
+          "DA": null,
+          "IC_getColor": null,
+          "M": "D:20261224100000+09'00'",
+          "MPDFGeom": null,
+          "MPDFKind": "arrow",
+          "NM": "mpdf-line-c",
+          "T": "mPDF",
+          "apHead": "0 0 1 RG 2 w 1 J 1 j 100 250 m 300 330 l S 288.0187 330.66956 m 300 330 l 291.78",
+          "apLen": 97,
+          "border": null,
+          "index": 0,
+          "ink": [],
+          "line": [
+            100.0,
+            250.0,
+            300.0,
+            330.0
+          ],
+          "objectCount": 2,
+          "quads": [],
+          "rect": [
+            86.0,
+            236.0,
+            314.0,
+            344.0
+          ],
+          "subtype": "Line"
+        }
+      ],
+      "beforeRender": [
+        {
+          "CA": 1.0,
+          "C_getColor": null,
+          "Contents": "화살표 (lopdf Line)",
+          "DA": null,
+          "IC_getColor": null,
+          "M": "D:20261224100000+09'00'",
+          "MPDFGeom": null,
+          "MPDFKind": "arrow",
+          "NM": "mpdf-line-c",
+          "T": "mPDF",
+          "apHead": "0 0 1 RG 2 w 1 J 1 j 100 250 m 300 330 l S 288.0187 330.66956 m 300 330 l 291.78",
+          "apLen": 97,
+          "border": null,
+          "index": 0,
+          "ink": [],
+          "line": [
+            100.0,
+            250.0,
+            300.0,
+            330.0
+          ],
+          "objectCount": 2,
+          "quads": [],
+          "rect": [
+            86.0,
+            236.0,
+            314.0,
+            344.0
+          ],
+          "subtype": "Line"
+        }
+      ]
+    },
+    "read_line_c1_noap.pdf": {
+      "afterRender(AP 생성 여부)": [
+        {
+          "CA": 1.0,
+          "C_getColor": [
+            0,
+            0,
+            255,
+            255
+          ],
+          "Contents": "화살표 (lopdf Line)",
+          "DA": null,
+          "IC_getColor": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "M": "D:20261224100000+09'00'",
+          "MPDFGeom": null,
+          "MPDFKind": "arrow",
+          "NM": "mpdf-line-c-noap",
+          "T": "mPDF",
+          "apHead": "",
+          "apLen": 0,
+          "border": null,
+          "index": 0,
+          "ink": [],
+          "line": [
+            100.0,
+            250.0,
+            300.0,
+            330.0
+          ],
+          "objectCount": 0,
+          "quads": [],
+          "rect": [
+            86.0,
+            236.0,
+            314.0,
+            344.0
+          ],
+          "subtype": "Line"
+        }
+      ],
+      "beforeRender": [
+        {
+          "CA": 1.0,
+          "C_getColor": [
+            0,
+            0,
+            255,
+            255
+          ],
+          "Contents": "화살표 (lopdf Line)",
+          "DA": null,
+          "IC_getColor": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "M": "D:20261224100000+09'00'",
+          "MPDFGeom": null,
+          "MPDFKind": "arrow",
+          "NM": "mpdf-line-c-noap",
+          "T": "mPDF",
+          "apHead": "",
+          "apLen": 0,
+          "border": null,
+          "index": 0,
+          "ink": [],
+          "line": [
+            100.0,
+            250.0,
+            300.0,
+            330.0
+          ],
+          "objectCount": 0,
+          "quads": [],
+          "rect": [
+            86.0,
+            236.0,
+            314.0,
+            344.0
+          ],
+          "subtype": "Line"
+        }
+      ]
+    },
+    "reopen_c2": [
+      {
+        "CA": 1.0,
+        "C_getColor": null,
+        "Contents": "PDFium 으로 수정한 화살표",
+        "DA": null,
+        "IC_getColor": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "arrow",
+        "NM": "mpdf-line-c",
+        "T": "mPDF",
+        "apHead": "0 .627 0 RG 2 w 1 J 1 j 120 380 m 420 300 l S 410.79825 307.70245 m 420 300 l 40",
+        "apLen": 100,
+        "border": null,
+        "index": 0,
+        "ink": [],
+        "line": [
+          100.0,
+          250.0,
+          300.0,
+          330.0
+        ],
+        "objectCount": 2,
+        "quads": [],
+        "rect": [
+          106.0,
+          286.0,
+          434.0,
+          394.0
+        ],
+        "subtype": "Line"
+      }
+    ],
+    "write": [
+      {
+        "annotObj": "18 0 R",
+        "withAP": true,
+        "written": "<scratch>/annot/out/line_c1.pdf"
+      },
+      {
+        "annotObj": "17 0 R",
+        "withAP": false,
+        "written": "<scratch>/annot/out/line_c1_noap.pdf"
+      }
+    ]
+  },
+  "png": [
+    {
+      "file": "line_b1.pdf",
+      "pdfium": "<scratch>/annot/png/line_b1-p0-pdfium.png",
+      "pdfkit": "<scratch>/annot/png/line_b1-p0-pdfkit.png",
+      "quicklook": "<scratch>/annot/png/ql/line_b1.pdf.png"
+    },
+    {
+      "file": "line_b2.pdf",
+      "pdfium": "<scratch>/annot/png/line_b2-p0-pdfium.png",
+      "pdfkit": "<scratch>/annot/png/line_b2-p0-pdfkit.png",
+      "quicklook": "<scratch>/annot/png/ql/line_b2.pdf.png"
+    },
+    {
+      "file": "line_c1.pdf",
+      "pdfium": "<scratch>/annot/png/line_c1-p0-pdfium.png",
+      "pdfkit": "<scratch>/annot/png/line_c1-p0-pdfkit.png",
+      "quicklook": "<scratch>/annot/png/ql/line_c1.pdf.png"
+    },
+    {
+      "file": "line_c1_noap.pdf",
+      "pdfium": "<scratch>/annot/png/line_c1_noap-p0-pdfium.png",
+      "pdfkit": "<scratch>/annot/png/line_c1_noap-p0-pdfkit.png",
+      "quicklook": "<scratch>/annot/png/ql/line_c1_noap.pdf.png"
+    },
+    {
+      "file": "line_c2.pdf",
+      "pdfium": "<scratch>/annot/png/line_c2-p0-pdfium.png",
+      "pdfkit": "<scratch>/annot/png/line_c2-p0-pdfkit.png",
+      "quicklook": "<scratch>/annot/png/ql/line_c2.pdf.png"
+    }
+  ]
+}

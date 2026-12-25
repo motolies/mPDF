@@ -1,0 +1,94 @@
+[package]
+name = "mpdf"
+description = "mPDF PDF 주석 편집기"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+# bin 이름(mpdf)과 겹치지 않도록 라이브러리 이름에 _lib 를 붙입니다.
+name = "mpdf_lib"
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+arboard.workspace = true
+# 개발 실행 격리(`src/runtime_profile.rs`): checkout 경로 정규화와 워크트리 ID 해시
+dunce.workspace = true
+mpdf-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tauri.workspace = true
+tauri-plugin-dialog.workspace = true
+tauri-plugin-opener.workspace = true
+
+# 인쇄(macOS): PDFKit 인쇄 작업을 메인 창에 붙는 시트로 띄웁니다(`src/print.rs`).
+# tao·wry 가 이미 쓰는 objc2 0.6 계열과 같은 판이라 새로 받는 크레이트는 objc2-pdf-kit 하나입니다.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSArray",
+    "NSDictionary",
+    "NSError",
+    "NSObject",
+    "NSString",
+    "NSURL",
+] }
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSPrintInfo",
+    "NSPrintOperation",
+    "NSResponder",
+    "NSView",
+    "NSWindow",
+] }
+objc2-pdf-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "PDFDocument",
+    "objc2-app-kit",
+] }
+# 글자 인식(macOS, `src/ocr.rs`): 영역 그림(RGBA)을 CGImage 로 만들어 Vision 의 글자 인식 요청에 넘깁니다.
+# core-foundation·core-graphics 는 arboard 가 이미 같은 판으로 쓰므로 새로 받는 크레이트는 objc2-vision 하나입니다.
+objc2-core-foundation = { version = "0.3", default-features = false, features = [
+    "std",
+    "CFCGTypes",
+    "CFData",
+] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = [
+    "std",
+    "CGColorSpace",
+    "CGDataProvider",
+    "CGImage",
+] }
+objc2-vision = { version = "0.3", default-features = false, features = [
+    "std",
+    "VNObservation",
+    "VNRecognizeTextRequest",
+    "VNRequest",
+    "VNRequestHandler",
+    "objc2-core-foundation",
+    "objc2-core-graphics",
+] }
+
+# Windows 는 파일을 열 때마다 새 프로세스를 띄우므로, 이미 떠 있는 앱으로 경로를 넘깁니다.
+# macOS 는 LaunchServices 가 실행 중인 앱에 `RunEvent::Opened` 로 넘겨 주므로 필요하지 않습니다.
+# 인쇄(Windows)는 셸 `print` 동사를 씁니다(windows-sys 는 단일 인스턴스 플러그인과 같은 판).
+[target.'cfg(windows)'.dependencies]
+tauri-plugin-single-instance.workspace = true
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+# 메뉴 단축키 문자열이 실제로 해석되는지 시험합니다. Tauri 는 해석에 실패한 단축키를 조용히 버립니다.
+# Tauri 가 이미 쓰는 판이라 새로 받는 크레이트는 없습니다.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+muda = { version = "0.22", default-features = false }

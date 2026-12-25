@@ -1,0 +1,207 @@
+{
+  "annotated_pages": [
+    0,
+    455,
+    910
+  ],
+  "breakdown": {
+    "existing:image": {
+      "bytes": 1699406,
+      "count": 3
+    },
+    "existing:other": {
+      "bytes": 8926,
+      "count": 3
+    },
+    "existing:other_stream": {
+      "bytes": 345,
+      "count": 3
+    },
+    "existing:page": {
+      "bytes": 144719,
+      "count": 911
+    },
+    "new:annot": {
+      "bytes": 552,
+      "count": 3
+    }
+  },
+  "delta_objects": 923,
+  "dropped_existing_image_bytes": 1699406,
+  "filter_ms": 19.954,
+  "input": "<scratch>/synth/scan-500mb.pdf",
+  "original_size_entries": 2737,
+  "pdfium_save_ms": 91.536,
+  "render_pages_before_save": 0,
+  "test": "filtered",
+  "variants": [
+    {
+      "appended_bytes": 1879509,
+      "file": "<scratch>/save/filt-synth-pdfium_delta.pdf",
+      "page0_check": {
+        "annots": [
+          {
+            "bounds": [
+              178.5828094482422,
+              336.7560119628906,
+              416.6932067871094,
+              505.134033203125
+            ],
+            "contents": "filtered 0",
+            "type": "Square"
+          }
+        ],
+        "center_pixels": [
+          {
+            "with_annots_rgba": [
+              255,
+              40,
+              40,
+              255
+            ],
+            "without_annots_rgba": [
+              230,
+              224,
+              207,
+              255
+            ]
+          }
+        ],
+        "pages": 911,
+        "reopen_ms": 1.556,
+        "reopen_ok": true
+      },
+      "pages": [
+        {
+          "annots": 1,
+          "page": 0,
+          "render_w": 300
+        },
+        {
+          "annots": 1,
+          "page": 455,
+          "render_w": 300
+        },
+        {
+          "annots": 1,
+          "page": 910,
+          "render_w": 300
+        }
+      ],
+      "variant": "pdfium_delta",
+      "xref": {
+        "file_len": 525864378,
+        "ok": true,
+        "sections": [
+          {
+            "bad_examples": [],
+            "bad_offsets": 0,
+            "free": 1,
+            "in_use": 923,
+            "offset": 525838817,
+            "prev": 523930042,
+            "size": 2740,
+            "subsections": 909,
+            "trailer": "trailer\r <</Info 3 0 R /Root 1 0 R /Size 2740/Prev 523930042/ID[<BA2501B04EB6B94C9DD0766E4467CC93><BA2501B04EB6B94C9DD0766E4467CC93>]>>"
+          },
+          {
+            "bad_examples": [],
+            "bad_offsets": 0,
+            "free": 1,
+            "in_use": 2736,
+            "offset": 523930042,
+            "prev": null,
+            "size": 2737,
+            "subsections": 1,
+            "trailer": "trailer << /Size 2737 /Root 1 0 R /Info 3 0 R >>"
+          }
+        ],
+        "startxref": 525838817
+      }
+    },
+    {
+      "appended_bytes": 180069,
+      "file": "<scratch>/save/filt-synth-filtered_delta.pdf",
+      "page0_check": {
+        "annots": [
+          {
+            "bounds": [
+              178.5828094482422,
+              336.7560119628906,
+              416.6932067871094,
+              505.134033203125
+            ],
+            "contents": "filtered 0",
+            "type": "Square"
+          }
+        ],
+        "center_pixels": [
+          {
+            "with_annots_rgba": [
+              255,
+              40,
+              40,
+              255
+            ],
+            "without_annots_rgba": [
+              230,
+              224,
+              207,
+              255
+            ]
+          }
+        ],
+        "pages": 911,
+        "reopen_ms": 1.611,
+        "reopen_ok": true
+      },
+      "pages": [
+        {
+          "annots": 1,
+          "page": 0,
+          "render_w": 300
+        },
+        {
+          "annots": 1,
+          "page": 455,
+          "render_w": 300
+        },
+        {
+          "annots": 1,
+          "page": 910,
+          "render_w": 300
+        }
+      ],
+      "variant": "filtered_delta",
+      "xref": {
+        "file_len": 524164938,
+        "ok": true,
+        "sections": [
+          {
+            "bad_examples": [],
+            "bad_offsets": 0,
+            "free": 1,
+            "in_use": 920,
+            "offset": 524139411,
+            "prev": 523930042,
+            "size": 2740,
+            "subsections": 913,
+            "trailer": "trailer\r <</Info 3 0 R /Root 1 0 R /Size 2740/Prev 523930042/ID[<BA2501B04EB6B94C9DD0766E4467CC93><BA2501B04EB6B94C9DD0766E4467CC93>]>>"
+          },
+          {
+            "bad_examples": [],
+            "bad_offsets": 0,
+            "free": 1,
+            "in_use": 2736,
+            "offset": 523930042,
+            "prev": null,
+            "size": 2737,
+            "subsections": 1,
+            "trailer": "trailer << /Size 2737 /Root 1 0 R /Info 3 0 R >>"
+          }
+        ],
+        "startxref": 524139411
+      }
+    }
+  ]
+}

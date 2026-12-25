@@ -1,0 +1,19 @@
+[package]
+name = "annot-spike"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# 저장소 루트에 워크스페이스가 생겨도 이 스파이크는 독립 프로젝트로 빌드합니다.
+[workspace]
+
+[dependencies]
+# dates: 고수준 API의 set_modification_date 등을 시험하기 위해 켭니다.
+pdfium-render = { version = "0.9.8", features = ["dates"] }
+# 원시 딕셔너리 검사와 Line 주석 직접 기록(검토 질문 3-c)에 사용합니다.
+lopdf = "0.48"
+image = { version = "0.25", default-features = false, features = ["png"] }
+# 한글 글꼴 서브셋(검토 질문 4, F5): 쓰인 글리프만 남겨 Stamp 외형에 임베드합니다.
+subsetter = "0.2"
+ttf-parser = "0.25"
+serde_json = "1"

@@ -1,0 +1,49 @@
+{
+  "generated_at": "2026-12-24T01:36:59.719Z",
+  "question": "릴리스 번들 크기 (.app, .dmg)",
+  "conditions": {
+    "machine": {
+      "os": {
+        "ProductName": "\tmacOS",
+        "ProductVersion": "\t27.3",
+        "BuildVersion": "\t26C62"
+      },
+      "cpu": "Apple M1 Pro",
+      "cpu_count": 10,
+      "total_mem_gib": 32,
+      "node": "v24.14.1",
+      "crates": {
+        "tauri": "2.13.1",
+        "wry": "0.58.2",
+        "pdfium-render": "0.9.8",
+        "jpeg-encoder": "0.7.1",
+        "png": "0.18.1"
+      },
+      "pdfium": "MAJOR=160 MINOR=0 BUILD=8179 PATCH=0",
+      "build": "cargo release (opt-level=3, lto, codegen-units=1, strip, panic=abort), pnpm tauri build"
+    },
+    "note": "코드 서명 없음. 프런트엔드(React 19 + 측정 코드)는 실행 파일에 내장. libpdfium.dylib(8179)은 bundle.macOS.frameworks로 포함"
+  },
+  "app": {
+    "file_bytes_sum": 12216873,
+    "file_mib": 11.651,
+    "du_kib": 11940,
+    "du_mib": 11.66,
+    "parts_bytes": {
+      "executable": 4623984,
+      "libpdfium_dylib": 7579216,
+      "resources_dir": 12672
+    },
+    "parts_mib": {
+      "executable": 4.41,
+      "libpdfium_dylib": 7.228,
+      "resources_dir": 0.012
+    }
+  },
+  "dmg": {
+    "name": "mpdf-transport-spike_0.0.0_aarch64.dmg",
+    "bytes": 5326374,
+    "mib": 5.08
+  },
+  "target_mib": 20
+}

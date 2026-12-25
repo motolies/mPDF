@@ -1,0 +1,722 @@
+// 설정 대화상자입니다(Cmd+, · 메뉴 'settings' · 도구 막대 더보기 메뉴).
+// 왼쪽 세로 탭(보기 / 화면 / 주석 / 저장 공간)과 오른쪽 내용으로 나눕니다. 값은 바꾸는 즉시 적용·기억하고,
+// 묶음마다 '기본값으로 되돌리기' 가 있습니다. 모달은 `showModal()` 로 열어 포커스 가두기·Esc 닫기를 브라우저에 맡깁니다.
+// 보기 방식·두 쪽 보기의 첫 쪽·여백 잘라 보기는 기본값이고, 책마다 따로 바꾼 값이 있으면 그것이 우선합니다.
+// 내용 칸이 넘치면 위·아래 가장자리에 그림자를 보여 더 있음을 알립니다(chrome.css 의 .settings-panel).
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+
+import { getBackend, toIpcError, type AnnotKind, type AnnotStyle } from '../ipc';
+import type { PaperTone, TurnSensitivity } from '../viewer/contract';
+import {
+  ALL_KINDS,
+  TOOLTIP_DELAY_RANGE,
+  useAnnotStore,
+  useDocsStore,
+  useSettingsStore,
+  useUiStore,
+  type AnnotationSettings,
+  type AppearanceSettings,
+  type ThemeSetting,
+  type ViewSettings,
+} from '../store';
+import { KIND_LABELS } from './annot-meta';
+import { askConfirm } from './dialogs';
+import { describeError } from './error-messages';
+import { nextIndexForKey } from './roving';
+import { defaultStyleFor, resetToolStyles } from './settings-sync';
+import { setTheme } from './theme';
+import { LAYOUT_LABELS, LAYOUT_MODES, resetViewSettings, setDefaultLayoutMode } from './view-commands';
+
+type SectionId = 'view' | 'appearance' | 'annotation' | 'storage';
+
+const SECTIONS: ReadonlyArray<{ id: SectionId; label: string }> = [
+  { id: 'view', label: '보기' },
+  { id: 'appearance', label: '화면' },
+  { id: 'annotation', label: '주석' },
+  { id: 'storage', label: '저장 공간' },
+];
+
+/** 기본 도구 선택지입니다. 읽기(손)와 주석 편집(선택) 중 하나입니다. */
+const DEFAULT_TOOL_CHOICES: ReadonlyArray<{ value: AnnotationSettings['defaultTool']; label: string }> = [
+  { value: 'hand', label: '손(읽기)' },
+  { value: 'select', label: '선택(주석 편집)' },
+];
+
+/** 책마다 따로 바꿀 수 있는 보기 항목의 설명입니다. */
+const PER_BOOK_HINT = '책마다 따로 바꾼 값이 있으면 그것을 씁니다.';
+/** 여백 잘라 보기 기본값의 설명입니다. */
+const CROP_DEFAULT_HINT = '새로 여는 문서에 적용됩니다. 책마다 바꾼 값이 우선합니다.';
+
+/** 두 쪽 보기의 첫 쪽 선택지입니다('alone' 이면 표지를 오른쪽에 따로). */
+type CoverChoice = 'alone' | 'paired';
+const COVER_CHOICES: ReadonlyArray<{ value: CoverChoice; label: string }> = [
+  { value: 'alone', label: '표지로 오른쪽에 따로' },
+  { value: 'paired', label: '1·2쪽을 나란히' },
+];
+
+/** 탭 줄 선택지입니다. */
+const TAB_BAR_CHOICES: ReadonlyArray<{ value: AppearanceSettings['tabBar']; label: string }> = [
+  { value: 'auto', label: '탭이 둘 이상일 때만 보이기' },
+  { value: 'always', label: '항상 보이기' },
+];
+
+/** 사이드바 여는 방식 선택지입니다. */
+const SIDEBAR_MODE_CHOICES: ReadonlyArray<{ value: AppearanceSettings['sidebarMode']; label: string }> = [
+  { value: 'auto', label: '자동(창이 좁으면 겹쳐 띄움)' },
+  { value: 'docked', label: '문서 옆에 붙이기' },
+  { value: 'overlay', label: '문서 위에 겹쳐 띄우기' },
+];
+
+/** 사이드바 기본 패널 선택지입니다(사이드바 패널 id 와 같음). */
+const SIDEBAR_PANEL_CHOICES: ReadonlyArray<{ value: string; label: string }> = [
+  { value: 'thumbnails', label: '썸네일' },
+  { value: 'outline', label: '목차' },
+  { value: 'bookmarks', label: '책갈피' },
+  { value: 'annotations', label: '주석' },
+  { value: 'search', label: '검색 결과' },
+];
+
+/** 바이트 수를 읽기 쉬운 글자로 바꿉니다. */
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 KB';
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+/**
+ * 실패 문구를 만듭니다. 오류 종류를 알면(권한·디스크 공간 등) 그 설명을 덧붙이고, 모르면 머리 문구만 씁니다.
+ * 원문 오류(내부 문자열)는 넣지 않습니다.
+ */
+export function failureText(head: string, error: unknown): string {
+  const { title, hint } = describeError(toIpcError(error).code, 'general');
+  return [head, title, hint].filter(Boolean).join(' ');
+}
+
+/** 툴팁 지연을 초 단위 글자로 바꿉니다. */
+export function formatDelay(ms: number): string {
+  return ms === 0 ? '바로' : `${(ms / 1000).toFixed(1)}초`;
+}
+
+/** 설정 대화상자 자리입니다. 열려 있을 때만 그립니다. */
+export function SettingsDialog() {
+  const open = useUiStore((state) => state.settingsOpen);
+  return open ? <SettingsDialogBody /> : null;
+}
+
+/** 설정 대화상자 본문입니다. */
+function SettingsDialogBody() {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const baseId = useId();
+  const [section, setSection] = useState<SectionId>('view');
+  const tabRefs = useRef(new Map<SectionId, HTMLButtonElement>());
+
+  // 정리 단계에서 close() 를 부르지 않습니다(StrictMode 이중 실행 때 바로 닫힘). 요소가 빠지면 최상위 층에서 내려갑니다.
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+      tabRefs.current.get('view')?.focus();
+    }
+  }, []);
+
+  const onTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const index = SECTIONS.findIndex((item) => item.id === section);
+    const next = nextIndexForKey(event.key, index, SECTIONS.length, 'vertical');
+    if (next === null) return;
+    event.preventDefault();
+    const target = SECTIONS[next];
+    if (!target) return;
+    setSection(target.id);
+    tabRefs.current.get(target.id)?.focus();
+  };
+
+  return (
+    <dialog
+      ref={ref}
+      className="settings-dialog"
+      aria-labelledby={titleId}
+      onClose={() => useUiStore.getState().setSettingsOpen(false)}
+    >
+      <header className="settings-dialog__header">
+        <h1 id={titleId} className="settings-dialog__title">
+          설정
+        </h1>
+      </header>
+      <div className="settings-dialog__layout">
+        <div role="tablist" aria-orientation="vertical" aria-label="설정 묶음" className="settings-tabs" onKeyDown={onTabKeyDown}>
+          {SECTIONS.map((item) => (
+            <button
+              key={item.id}
+              ref={(node) => {
+                if (node) tabRefs.current.set(item.id, node);
+                else tabRefs.current.delete(item.id);
+              }}
+              type="button"
+              role="tab"
+              id={`${baseId}-tab-${item.id}`}
+              aria-selected={section === item.id}
+              aria-controls={`${baseId}-panel`}
+              tabIndex={section === item.id ? 0 : -1}
+              className="settings-tabs__tab"
+              onClick={() => setSection(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <div
+          role="tabpanel"
+          id={`${baseId}-panel`}
+          aria-labelledby={`${baseId}-tab-${section}`}
+          className="settings-panel"
+        >
+          {section === 'view' ? <ViewSection /> : null}
+          {section === 'appearance' ? <AppearanceSection /> : null}
+          {section === 'annotation' ? <AnnotationSection /> : null}
+          {section === 'storage' ? <StorageSection /> : null}
+        </div>
+      </div>
+      <form method="dialog" className="settings-dialog__actions">
+        <button className="dialog-button dialog-button--primary" value="close">
+          닫기
+        </button>
+      </form>
+    </dialog>
+  );
+}
+
+// ----- 보기 -----
+
+/** 보기 묶음입니다. */
+function ViewSection() {
+  const view = useSettingsStore((state) => state.settings.view);
+  const update = (patch: Partial<ViewSettings>) => useSettingsStore.getState().update('view', patch);
+  return (
+    <SettingsGroup title="보기" onReset={resetViewSettings}>
+      {/* 기본값을 바꾸면 따로 바꾼 적 없는 열린 문서가 따라가고, 배율 규칙(연속은 폭 맞춤, 한 쪽·두 쪽은 쪽 맞춤)도 함께 적용합니다. */}
+      <ChoiceField
+        legend="보기 방식"
+        hint={PER_BOOK_HINT}
+        value={view.layoutMode}
+        choices={LAYOUT_MODES.map((mode) => ({ value: mode, label: LAYOUT_LABELS[mode] }))}
+        onChange={setDefaultLayoutMode}
+      />
+      <ChoiceField<CoverChoice>
+        legend="두 쪽 보기의 첫 쪽"
+        hint={PER_BOOK_HINT}
+        value={view.spreadCoverAlone ? 'alone' : 'paired'}
+        choices={COVER_CHOICES}
+        onChange={(choice) => update({ spreadCoverAlone: choice === 'alone' })}
+      />
+      {/* 기본값을 바꾸면 따로 바꾼 적 없는 열린 문서도 따라 켜지거나 꺼집니다(doc-view 스토어가 설정을 구독). */}
+      <CheckField
+        label="여백 잘라 보기"
+        hint={CROP_DEFAULT_HINT}
+        checked={view.cropMargins}
+        onChange={(cropMargins) => update({ cropMargins })}
+      />
+      <SelectField
+        label="처음 열 때 배율"
+        hint="문서마다 기억한 배율이 있으면 그것을 씁니다."
+        value={view.zoomMode}
+        choices={[
+          { value: 'fit-width', label: '폭 맞춤' },
+          { value: 'fit-page', label: '쪽 맞춤' },
+        ]}
+        onChange={(zoomMode) => update({ zoomMode })}
+      />
+      <ChoiceField
+        legend="문서를 열 때"
+        value={view.openAt}
+        choices={[
+          { value: 'last', label: '마지막으로 읽던 곳' },
+          { value: 'first', label: '항상 첫 쪽' },
+        ]}
+        onChange={(openAt) => update({ openAt })}
+      />
+      <SelectField<PaperTone>
+        label="종이색"
+        value={view.paperTone}
+        choices={[
+          { value: 'none', label: '원래 색' },
+          { value: 'sepia', label: '세피아' },
+          { value: 'night', label: '야간(어둡게)' },
+        ]}
+        onChange={(paperTone) => update({ paperTone })}
+      />
+      <SelectField<TurnSensitivity>
+        label="넘김 민감도"
+        hint="한 쪽·두 쪽 보기에서 휠·트랙패드로 쪽을 넘기는 감도입니다."
+        value={view.turnSensitivity}
+        choices={[
+          { value: 'low', label: '낮음' },
+          { value: 'normal', label: '보통' },
+          { value: 'high', label: '높음' },
+        ]}
+        onChange={(turnSensitivity) => update({ turnSensitivity })}
+      />
+      <CheckField
+        label="쪽을 넘길 때 미끄러지는 전환"
+        hint="동작 줄이기 설정이 켜져 있으면 전환하지 않습니다."
+        checked={view.pageTurnAnimation}
+        onChange={(pageTurnAnimation) => update({ pageTurnAnimation })}
+      />
+      <CheckField
+        label="확대를 멈추면 맞춤 배율에 붙이기"
+        checked={view.snapToFit}
+        onChange={(snapToFit) => update({ snapToFit })}
+      />
+    </SettingsGroup>
+  );
+}
+
+// ----- 화면 -----
+
+/** 화면 묶음입니다. */
+function AppearanceSection() {
+  const appearance = useSettingsStore((state) => state.settings.appearance);
+  const update = useSettingsStore((state) => state.update);
+  return (
+    <SettingsGroup title="화면" onReset={() => useSettingsStore.getState().reset('appearance')}>
+      <ChoiceField<ThemeSetting>
+        legend="테마"
+        value={appearance.theme}
+        choices={[
+          { value: 'system', label: '시스템 설정 따르기' },
+          { value: 'light', label: '밝게' },
+          { value: 'dark', label: '어둡게' },
+        ]}
+        onChange={setTheme}
+      />
+      <CheckField
+        label="툴팁 보이기"
+        checked={appearance.tooltips}
+        onChange={(tooltips) => update('appearance', { tooltips })}
+      />
+      <RangeField
+        label="툴팁이 뜨기까지"
+        value={appearance.tooltipDelayMs}
+        min={TOOLTIP_DELAY_RANGE.min}
+        max={TOOLTIP_DELAY_RANGE.max}
+        step={100}
+        disabled={!appearance.tooltips}
+        format={formatDelay}
+        onChange={(tooltipDelayMs) => update('appearance', { tooltipDelayMs })}
+      />
+      <CheckField
+        label="읽기 진행률 보이기"
+        hint="문서 아래에 현재 쪽과 전체 쪽, 백분율을 보입니다."
+        checked={appearance.showProgress}
+        onChange={(showProgress) => update('appearance', { showProgress })}
+      />
+      <ChoiceField<AppearanceSettings['tabBar']>
+        legend="탭 줄"
+        hint="탭 줄이 없을 때는 문서 이름과 저장 안 됨 표시가 창 제목에 보입니다."
+        value={appearance.tabBar}
+        choices={TAB_BAR_CHOICES}
+        onChange={(tabBar) => update('appearance', { tabBar })}
+      />
+      <ChoiceField<AppearanceSettings['sidebarMode']>
+        legend="사이드바 여는 방식"
+        hint="겹쳐 띄운 사이드바는 문서를 누르거나 Esc를 누르면 닫힙니다."
+        value={appearance.sidebarMode}
+        choices={SIDEBAR_MODE_CHOICES}
+        onChange={(sidebarMode) => update('appearance', { sidebarMode })}
+      />
+      <CheckField
+        label="사이드바 열어 두기"
+        hint="문서 옆에 붙인 사이드바를 앱을 켤 때 열어 둘지입니다."
+        checked={appearance.sidebarOpen}
+        onChange={(sidebarOpen) => update('appearance', { sidebarOpen })}
+      />
+      <SelectField
+        label="사이드바 패널"
+        value={SIDEBAR_PANEL_CHOICES.some((choice) => choice.value === appearance.sidebarPanel) ? appearance.sidebarPanel : 'thumbnails'}
+        choices={SIDEBAR_PANEL_CHOICES}
+        onChange={(sidebarPanel) => update('appearance', { sidebarPanel })}
+      />
+    </SettingsGroup>
+  );
+}
+
+// ----- 주석 -----
+
+/** 주석 묶음입니다. */
+function AnnotationSection() {
+  const annotation = useSettingsStore((state) => state.settings.annotation);
+  const update = useSettingsStore((state) => state.update);
+  const [status, setStatus] = useState('');
+  return (
+    <SettingsGroup title="주석" onReset={() => useSettingsStore.getState().reset('annotation')}>
+      <ChoiceField<AnnotationSettings['defaultTool']>
+        legend="기본 도구"
+        hint="주석을 만든 뒤와 Esc를 눌렀을 때 이 도구로 돌아갑니다."
+        value={annotation.defaultTool}
+        choices={DEFAULT_TOOL_CHOICES}
+        onChange={(defaultTool) => update('annotation', { defaultTool })}
+      />
+      <CheckField
+        label="도구 유지"
+        hint="주석을 만든 뒤에도 같은 도구를 계속 씁니다. 끄면 한 번 쓰고 기본 도구로 돌아갑니다."
+        checked={annotation.keepTool}
+        onChange={(keepTool) => update('annotation', { keepTool })}
+      />
+      <CheckField
+        label="닫기 전에 저장할지 묻기"
+        hint="끄면 저장하지 않은 주석이 있을 때 묻지 않고 저장한 뒤 닫습니다."
+        checked={annotation.confirmOnClose}
+        onChange={(confirmOnClose) => update('annotation', { confirmOnClose })}
+      />
+      <fieldset className="settings-field settings-styles">
+        <legend className="settings-field__label">종류별 기본 색</legend>
+        <p className="settings-field__hint">
+          바꾸면 다음에 만드는 주석부터 그 색을 씁니다. ‘지금 모양으로’는 마지막에 쓴 색·굵기·불투명도를 기본으로 삼습니다.
+        </p>
+        <ul className="settings-styles__list">
+          {ALL_KINDS.map((kind) => (
+            <StyleRow key={kind} kind={kind} customized={annotation.defaultStyles[kind] !== undefined} />
+          ))}
+        </ul>
+        <div className="settings-field__row">
+          <button
+            type="button"
+            className="dialog-button"
+            onClick={() => {
+              resetToolStyles();
+              setStatus('모든 도구의 모양을 기본 모양으로 되돌렸습니다.');
+            }}
+          >
+            도구 모양을 기본 모양으로 되돌리기
+          </button>
+          <span role="status" className="settings-field__status">
+            {status}
+          </span>
+        </div>
+      </fieldset>
+    </SettingsGroup>
+  );
+}
+
+/** 한 종류의 기본 색 줄입니다. */
+function StyleRow({ kind, customized }: { kind: AnnotKind; customized: boolean }) {
+  const colorId = useId();
+  const style = useSettingsStore((state) => state.settings.annotation.defaultStyles[kind]) ?? defaultStyleFor(kind);
+  const label = KIND_LABELS[kind];
+
+  /** 기본 모양을 바꾸고 지금 도구 모양에도 바로 적용합니다. */
+  const setDefault = (next: AnnotStyle | undefined) => {
+    const settings = useSettingsStore.getState();
+    const defaultStyles = { ...settings.settings.annotation.defaultStyles };
+    if (next) defaultStyles[kind] = next;
+    else delete defaultStyles[kind];
+    settings.update('annotation', { defaultStyles });
+    useAnnotStore.getState().setStyle(kind, defaultStyleFor(kind));
+  };
+
+  return (
+    <li className="settings-styles__row">
+      <label htmlFor={colorId} className="settings-styles__name">
+        {label}
+      </label>
+      <input
+        id={colorId}
+        type="color"
+        className="settings-styles__color"
+        value={style.color}
+        onChange={(event) => setDefault({ ...style, color: event.currentTarget.value.toLowerCase() })}
+      />
+      <button
+        type="button"
+        className="settings-link-button"
+        aria-label={`${label}: 지금 모양을 기본으로`}
+        onClick={() => setDefault({ ...useAnnotStore.getState().styles[kind] })}
+      >
+        지금 모양으로
+      </button>
+      <button
+        type="button"
+        className="settings-link-button"
+        aria-label={`${label}: 앱 기본값으로`}
+        aria-disabled={!customized || undefined}
+        onClick={customized ? () => setDefault(undefined) : undefined}
+      >
+        앱 기본값
+      </button>
+    </li>
+  );
+}
+
+// ----- 저장 공간 -----
+
+/** 저장 공간 묶음입니다. 썸네일 캐시 크기와 비우기, 최근 파일 기록 지우기. */
+function StorageSection() {
+  const [cacheBytes, setCacheBytes] = useState<number | null>(null);
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  const recentCount = useDocsStore((state) => state.recentFiles.length);
+
+  useEffect(() => {
+    let alive = true;
+    getBackend()
+      .cacheInfo()
+      .then(
+        (info) => {
+          if (alive) setCacheBytes(info.thumbnailBytes);
+        },
+        (error: unknown) => {
+          if (alive) setStatus(failureText('캐시 크기를 읽지 못했습니다.', error));
+        },
+      );
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  /** 썸네일 캐시를 비웁니다. */
+  const clearCache = async () => {
+    setBusy(true);
+    try {
+      const freed = await getBackend().clearThumbnailCache();
+      setCacheBytes(0);
+      setStatus(`썸네일 캐시 ${formatBytes(freed)}를 비웠습니다.`);
+    } catch (error) {
+      setStatus(failureText('썸네일 캐시를 비우지 못했습니다.', error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** 확인을 받은 뒤 최근 파일 기록을 지웁니다. */
+  const clearRecent = async () => {
+    const confirmed = await askConfirm({
+      title: '최근 파일 기록을 지울까요?',
+      message: '최근 파일 목록과 문서마다 기억한 읽던 위치가 지워집니다. 책갈피와 파일은 그대로 남습니다.',
+      confirmLabel: '기록 지우기',
+    });
+    if (!confirmed) return;
+    setBusy(true);
+    try {
+      await getBackend().clearRecent();
+      await useDocsStore.getState().loadRecent();
+      setStatus('최근 파일 기록을 지웠습니다.');
+    } catch (error) {
+      setStatus(failureText('최근 파일 기록을 지우지 못했습니다.', error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="settings-group" aria-label="저장 공간">
+      <dl className="settings-storage">
+        <div className="settings-storage__row">
+          <dt>썸네일 캐시</dt>
+          <dd>{cacheBytes === null ? '확인하는 중…' : formatBytes(cacheBytes)}</dd>
+          <dd>
+            <button
+              type="button"
+              className="dialog-button"
+              aria-disabled={busy || cacheBytes === 0 || undefined}
+              onClick={busy || cacheBytes === 0 ? undefined : () => void clearCache()}
+            >
+              비우기
+            </button>
+          </dd>
+        </div>
+        <div className="settings-storage__row">
+          <dt>최근 파일 기록</dt>
+          <dd>{recentCount === 0 ? '없음' : `문서 ${recentCount}개`}</dd>
+          <dd>
+            <button
+              type="button"
+              className="dialog-button dialog-button--danger"
+              aria-disabled={busy || recentCount === 0 || undefined}
+              onClick={busy || recentCount === 0 ? undefined : () => void clearRecent()}
+            >
+              기록 지우기…
+            </button>
+          </dd>
+        </div>
+      </dl>
+      <p className="settings-field__hint">썸네일 캐시는 비워도 문서를 다시 볼 때 새로 만듭니다.</p>
+      <p role="status" className="settings-field__status">
+        {status}
+      </p>
+    </section>
+  );
+}
+
+// ----- 공용 항목 -----
+
+/** 설정 묶음 틀입니다. 아래에 '기본값으로 되돌리기' 단추가 붙습니다. */
+function SettingsGroup({ title, onReset, children }: { title: string; onReset: () => void; children: ReactNode }) {
+  return (
+    <section className="settings-group" aria-label={title}>
+      {children}
+      <div className="settings-group__footer">
+        <button type="button" className="dialog-button" onClick={onReset}>
+          {title} 설정을 기본값으로 되돌리기
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** 켜고 끄는 항목입니다. */
+function CheckField({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (value: boolean) => void }) {
+  const id = useId();
+  const hintId = useId();
+  return (
+    <div className="settings-field settings-field--check">
+      <input
+        id={id}
+        type="checkbox"
+        checked={checked}
+        aria-describedby={hint ? hintId : undefined}
+        onChange={(event) => onChange(event.currentTarget.checked)}
+      />
+      <label htmlFor={id} className="settings-field__label">
+        {label}
+      </label>
+      {hint ? (
+        <p id={hintId} className="settings-field__hint">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** 하나 고르기(라디오) 항목입니다. `hint` 를 주면 묶음 아래에 한 줄 설명을 붙이고 묶음 설명으로 읽힙니다. */
+function ChoiceField<T extends string>({
+  legend,
+  hint,
+  value,
+  choices,
+  onChange,
+}: {
+  legend: string;
+  hint?: string;
+  value: T;
+  choices: ReadonlyArray<{ value: T; label: string }>;
+  onChange: (value: T) => void;
+}) {
+  const name = useId();
+  const hintId = useId();
+  return (
+    <fieldset className="settings-field" aria-describedby={hint ? hintId : undefined}>
+      <legend className="settings-field__label">{legend}</legend>
+      {hint ? (
+        <p id={hintId} className="settings-field__hint">
+          {hint}
+        </p>
+      ) : null}
+      <div className="settings-field__choices">
+        {choices.map((choice) => (
+          <label key={choice.value} className="settings-choice">
+            <input
+              type="radio"
+              name={name}
+              value={choice.value}
+              checked={value === choice.value}
+              onChange={() => onChange(choice.value)}
+            />
+            {choice.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** 목록에서 고르기 항목입니다. */
+function SelectField<T extends string>({
+  label,
+  hint,
+  value,
+  choices,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  value: T;
+  choices: ReadonlyArray<{ value: T; label: string }>;
+  onChange: (value: T) => void;
+}) {
+  const id = useId();
+  const hintId = useId();
+  return (
+    <div className="settings-field settings-field--inline">
+      <label htmlFor={id} className="settings-field__label">
+        {label}
+      </label>
+      <select
+        id={id}
+        className="settings-select"
+        value={value}
+        aria-describedby={hint ? hintId : undefined}
+        onChange={(event) => {
+          const next = choices.find((choice) => choice.value === event.currentTarget.value);
+          if (next) onChange(next.value);
+        }}
+      >
+        {choices.map((choice) => (
+          <option key={choice.value} value={choice.value}>
+            {choice.label}
+          </option>
+        ))}
+      </select>
+      {hint ? (
+        <p id={hintId} className="settings-field__hint">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** 범위 값 항목입니다(값을 글자로 함께 보임). */
+function RangeField({
+  label,
+  value,
+  min,
+  max,
+  step,
+  disabled,
+  format,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  disabled?: boolean;
+  format: (value: number) => string;
+  onChange: (value: number) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="settings-field settings-field--inline">
+      <label htmlFor={id} className="settings-field__label">
+        {label}
+      </label>
+      <input
+        id={id}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        disabled={disabled}
+        aria-valuetext={format(value)}
+        onChange={(event) => onChange(Number(event.currentTarget.value))}
+      />
+      <output htmlFor={id} className="settings-field__value">
+        {format(value)}
+      </output>
+    </div>
+  );
+}

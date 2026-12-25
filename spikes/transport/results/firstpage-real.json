@@ -1,0 +1,898 @@
+{
+  "generated_at": "2026-12-24T08:46:32.563Z",
+  "question": "500MB 스캔 문서의 첫 페이지 표시 시간",
+  "conditions": {
+    "machine": {
+      "os": {
+        "ProductName": "\tmacOS",
+        "ProductVersion": "\t27.3",
+        "BuildVersion": "\t26C62"
+      },
+      "cpu": "Apple M1 Pro",
+      "cpu_count": 10,
+      "total_mem_gib": 32,
+      "node": "v24.14.1",
+      "crates": {
+        "tauri": "2.13.1",
+        "wry": "0.58.2",
+        "pdfium-render": "0.9.8",
+        "jpeg-encoder": "0.7.1",
+        "png": "0.18.1"
+      },
+      "pdfium": "MAJOR=160 MINOR=0 BUILD=8179 PATCH=0",
+      "build": "cargo release (opt-level=3, lto, codegen-units=1, strip, panic=abort), pnpm tauri build"
+    },
+    "doc": {
+      "name": "real-book.pdf",
+      "bytes": 526201151,
+      "mib": 501.825,
+      "page_count": 958
+    },
+    "view_method": "ipc-rgba-put",
+    "full_w_px": 1190,
+    "how": "앱 첫 페인트 직후 open_doc(load_pdf_from_file) → 0쪽 전체를 폭 1190px(A4 폭 2x 상당)로 렌더해 캔버스에 그리고 1px getImageData로 완료 확인. preview300은 폭 300px 미리보기를 먼저 그린 뒤 1190px로 교체.",
+    "cache_modes": "cold: 실행 전마다 문서를 OS 파일 캐시에서 비움(msync MS_INVALIDATE, 파일 내용 불변). warm: 직전 실행이 읽은 부분이 캐시에 있음",
+    "repeats_per_group": 5,
+    "metrics": "open_to_first_visible_ms = 열기 요청 → 첫 화면(미리보기 또는 전체) 표시, spawn_to_first_visible_ms = 프로세스 spawn → 첫 화면"
+  },
+  "groups": {
+    "cold-direct": {
+      "stats": {
+        "preview_w": {
+          "n": 5,
+          "median": 0,
+          "p95": 0,
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "cache_resident_before_mib": {
+          "n": 5,
+          "median": 0,
+          "p95": 0,
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "rust_open_ms": {
+          "n": 5,
+          "median": 21.763,
+          "p95": 22.826,
+          "mean": 21.626,
+          "min": 19.872,
+          "max": 22.86
+        },
+        "open_roundtrip_ms": {
+          "n": 5,
+          "median": 45,
+          "p95": 47.8,
+          "mean": 45,
+          "min": 42,
+          "max": 48
+        },
+        "full_total_ms": {
+          "n": 5,
+          "median": 183,
+          "p95": 189.2,
+          "mean": 184.4,
+          "min": 181,
+          "max": 190
+        },
+        "full_rust_render_ms": {
+          "n": 5,
+          "median": 173.825,
+          "p95": 179.999,
+          "mean": 175.581,
+          "min": 172.942,
+          "max": 180.706
+        },
+        "full_rust_load_ms": {
+          "n": 5,
+          "median": 0.092,
+          "p95": 0.204,
+          "mean": 0.114,
+          "min": 0.075,
+          "max": 0.232
+        },
+        "open_to_first_visible_ms": {
+          "n": 5,
+          "median": 230,
+          "p95": 232.6,
+          "mean": 230.4,
+          "min": 228,
+          "max": 233
+        },
+        "open_to_full_ms": {
+          "n": 5,
+          "median": 230,
+          "p95": 232.6,
+          "mean": 230.4,
+          "min": 228,
+          "max": 233
+        },
+        "spawn_to_first_visible_ms": {
+          "n": 5,
+          "median": 874.414,
+          "p95": 902.288,
+          "mean": 869.759,
+          "min": 825.807,
+          "max": 908.032
+        },
+        "spawn_to_full_ms": {
+          "n": 5,
+          "median": 874.414,
+          "p95": 902.288,
+          "mean": 869.759,
+          "min": 825.807,
+          "max": 908.032
+        },
+        "app_diskio_bytesread_mib": {
+          "n": 5,
+          "median": 3.023,
+          "p95": 3.236,
+          "mean": 3.076,
+          "min": 3.023,
+          "max": 3.289
+        },
+        "page_count": {
+          "n": 5,
+          "median": 958,
+          "p95": 958,
+          "mean": 958,
+          "min": 958,
+          "max": 958
+        }
+      },
+      "runs": [
+        {
+          "tag": "real-cold-direct-0",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 0,
+          "cache_resident_before_mib": 0,
+          "rust_open_ms": 22.692,
+          "open_roundtrip_ms": 47,
+          "preview_total_ms": null,
+          "full_total_ms": 182,
+          "full_rust_render_ms": 172.942,
+          "full_rust_load_ms": 0.075,
+          "open_to_first_visible_ms": 230,
+          "open_to_full_ms": 230,
+          "spawn_to_first_visible_ms": 908.032,
+          "spawn_to_full_ms": 908.032,
+          "app_diskio_bytesread_mib": 3.289,
+          "page_count": 958
+        },
+        {
+          "tag": "real-cold-direct-1",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 0,
+          "cache_resident_before_mib": 0,
+          "rust_open_ms": 20.944,
+          "open_roundtrip_ms": 43,
+          "preview_total_ms": null,
+          "full_total_ms": 186,
+          "full_rust_render_ms": 177.172,
+          "full_rust_load_ms": 0.079,
+          "open_to_first_visible_ms": 230,
+          "open_to_full_ms": 230,
+          "spawn_to_first_visible_ms": 874.414,
+          "spawn_to_full_ms": 874.414,
+          "app_diskio_bytesread_mib": 3.023,
+          "page_count": 958
+        },
+        {
+          "tag": "real-cold-direct-2",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 0,
+          "cache_resident_before_mib": 0,
+          "rust_open_ms": 21.763,
+          "open_roundtrip_ms": 48,
+          "preview_total_ms": null,
+          "full_total_ms": 183,
+          "full_rust_render_ms": 173.825,
+          "full_rust_load_ms": 0.232,
+          "open_to_first_visible_ms": 231,
+          "open_to_full_ms": 231,
+          "spawn_to_first_visible_ms": 861.23,
+          "spawn_to_full_ms": 861.23,
+          "app_diskio_bytesread_mib": 3.023,
+          "page_count": 958
+        },
+        {
+          "tag": "real-cold-direct-3",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 0,
+          "cache_resident_before_mib": 0,
+          "rust_open_ms": 22.86,
+          "open_roundtrip_ms": 45,
+          "preview_total_ms": null,
+          "full_total_ms": 181,
+          "full_rust_render_ms": 173.259,
+          "full_rust_load_ms": 0.092,
+          "open_to_first_visible_ms": 228,
+          "open_to_full_ms": 228,
+          "spawn_to_first_visible_ms": 879.311,
+          "spawn_to_full_ms": 879.311,
+          "app_diskio_bytesread_mib": 3.023,
+          "page_count": 958
+        },
+        {
+          "tag": "real-cold-direct-4",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 0,
+          "cache_resident_before_mib": 0,
+          "rust_open_ms": 19.872,
+          "open_roundtrip_ms": 42,
+          "preview_total_ms": null,
+          "full_total_ms": 190,
+          "full_rust_render_ms": 180.706,
+          "full_rust_load_ms": 0.092,
+          "open_to_first_visible_ms": 233,
+          "open_to_full_ms": 233,
+          "spawn_to_first_visible_ms": 825.807,
+          "spawn_to_full_ms": 825.807,
+          "app_diskio_bytesread_mib": 3.023,
+          "page_count": 958
+        }
+      ]
+    },
+    "cold-preview300": {
+      "stats": {
+        "preview_w": {
+          "n": 5,
+          "median": 300,
+          "p95": 300,
+          "mean": 300,
+          "min": 300,
+          "max": 300
+        },
+        "cache_resident_before_mib": {
+          "n": 5,
+          "median": 0,
+          "p95": 0,
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "rust_open_ms": {
+          "n": 5,
+          "median": 21.467,
+          "p95": 21.793,
+          "mean": 20.918,
+          "min": 19.53,
+          "max": 21.852
+        },
+        "open_roundtrip_ms": {
+          "n": 5,
+          "median": 44,
+          "p95": 46,
+          "mean": 44,
+          "min": 42,
+          "max": 46
+        },
+        "preview_total_ms": {
+          "n": 5,
+          "median": 57,
+          "p95": 65.2,
+          "mean": 58.8,
+          "min": 56,
+          "max": 67
+        },
+        "full_total_ms": {
+          "n": 5,
+          "median": 183,
+          "p95": 192.8,
+          "mean": 183.6,
+          "min": 176,
+          "max": 195
+        },
+        "full_rust_render_ms": {
+          "n": 5,
+          "median": 173.256,
+          "p95": 176.199,
+          "mean": 173.573,
+          "min": 169.678,
+          "max": 176.395
+        },
+        "full_rust_load_ms": {
+          "n": 5,
+          "median": 0.115,
+          "p95": 0.121,
+          "mean": 0.115,
+          "min": 0.109,
+          "max": 0.122
+        },
+        "open_to_first_visible_ms": {
+          "n": 5,
+          "median": 103,
+          "p95": 109,
+          "mean": 104.4,
+          "min": 101,
+          "max": 110
+        },
+        "open_to_full_ms": {
+          "n": 5,
+          "median": 288,
+          "p95": 297.2,
+          "mean": 288.4,
+          "min": 278,
+          "max": 298
+        },
+        "spawn_to_first_visible_ms": {
+          "n": 5,
+          "median": 657.942,
+          "p95": 762.787,
+          "mean": 691.836,
+          "min": 645.396,
+          "max": 771.96
+        },
+        "spawn_to_full_ms": {
+          "n": 5,
+          "median": 840.942,
+          "p95": 955.587,
+          "mean": 875.836,
+          "min": 822.396,
+          "max": 966.96
+        },
+        "app_diskio_bytesread_mib": {
+          "n": 5,
+          "median": 3.023,
+          "p95": 3.026,
+          "mean": 3.024,
+          "min": 3.023,
+          "max": 3.027
+        },
+        "page_count": {
+          "n": 5,
+          "median": 958,
+          "p95": 958,
+          "mean": 958,
+          "min": 958,
+          "max": 958
+        }
+      },
+      "runs": [
+        {
+          "tag": "real-cold-preview300-0",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 300,
+          "cache_resident_before_mib": 0,
+          "rust_open_ms": 21.852,
+          "open_roundtrip_ms": 46,
+          "preview_total_ms": 58,
+          "full_total_ms": 183,
+          "full_rust_render_ms": 175.415,
+          "full_rust_load_ms": 0.116,
+          "open_to_first_visible_ms": 105,
+          "open_to_full_ms": 288,
+          "spawn_to_first_visible_ms": 657.942,
+          "spawn_to_full_ms": 840.942,
+          "app_diskio_bytesread_mib": 3.023,
+          "page_count": 958
+        },
+        {
+          "tag": "real-cold-preview300-1",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 300,
+          "cache_resident_before_mib": 0,
+          "rust_open_ms": 21.558,
+          "open_roundtrip_ms": 44,
+          "preview_total_ms": 56,
+          "full_total_ms": 180,
+          "full_rust_render_ms": 173.256,
+          "full_rust_load_ms": 0.109,
+          "open_to_first_visible_ms": 103,
+          "open_to_full_ms": 284,
+          "spawn_to_first_visible_ms": 657.79,
+          "spawn_to_full_ms": 838.79,
+          "app_diskio_bytesread_mib": 3.023,
+          "page_count": 958
+        },
+        {
+          "tag": "real-cold-preview300-2",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 300,
+          "cache_resident_before_mib": 0,
+          "rust_open_ms": 20.184,
+          "open_roundtrip_ms": 42,
+          "preview_total_ms": 56,
+          "full_total_ms": 176,
+          "full_rust_render_ms": 169.678,
+          "full_rust_load_ms": 0.122,
+          "open_to_first_visible_ms": 101,
+          "open_to_full_ms": 278,
+          "spawn_to_first_visible_ms": 645.396,
+          "spawn_to_full_ms": 822.396,
+          "app_diskio_bytesread_mib": 3.023,
+          "page_count": 958
+        },
+        {
+          "tag": "real-cold-preview300-3",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 300,
+          "cache_resident_before_mib": 0,
+          "rust_open_ms": 21.467,
+          "open_roundtrip_ms": 46,
+          "preview_total_ms": 57,
+          "full_total_ms": 195,
+          "full_rust_render_ms": 173.119,
+          "full_rust_load_ms": 0.112,
+          "open_to_first_visible_ms": 103,
+          "open_to_full_ms": 298,
+          "spawn_to_first_visible_ms": 771.96,
+          "spawn_to_full_ms": 966.96,
+          "app_diskio_bytesread_mib": 3.023,
+          "page_count": 958
+        },
+        {
+          "tag": "real-cold-preview300-4",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 300,
+          "cache_resident_before_mib": 0,
+          "rust_open_ms": 19.53,
+          "open_roundtrip_ms": 42,
+          "preview_total_ms": 67,
+          "full_total_ms": 184,
+          "full_rust_render_ms": 176.395,
+          "full_rust_load_ms": 0.115,
+          "open_to_first_visible_ms": 110,
+          "open_to_full_ms": 294,
+          "spawn_to_first_visible_ms": 726.094,
+          "spawn_to_full_ms": 910.094,
+          "app_diskio_bytesread_mib": 3.027,
+          "page_count": 958
+        }
+      ]
+    },
+    "warm-direct": {
+      "stats": {
+        "preview_w": {
+          "n": 5,
+          "median": 0,
+          "p95": 0,
+          "mean": 0,
+          "min": 0,
+          "max": 0
+        },
+        "cache_resident_before_mib": {
+          "n": 5,
+          "median": 3.016,
+          "p95": 3.016,
+          "mean": 3.016,
+          "min": 3.016,
+          "max": 3.016
+        },
+        "rust_open_ms": {
+          "n": 5,
+          "median": 18.222,
+          "p95": 19.403,
+          "mean": 18.315,
+          "min": 17.382,
+          "max": 19.571
+        },
+        "open_roundtrip_ms": {
+          "n": 5,
+          "median": 40,
+          "p95": 52.2,
+          "mean": 43,
+          "min": 39,
+          "max": 55
+        },
+        "full_total_ms": {
+          "n": 5,
+          "median": 182,
+          "p95": 191.4,
+          "mean": 185,
+          "min": 180,
+          "max": 192
+        },
+        "full_rust_render_ms": {
+          "n": 5,
+          "median": 173.162,
+          "p95": 181.571,
+          "mean": 175.839,
+          "min": 171.112,
+          "max": 181.943
+        },
+        "full_rust_load_ms": {
+          "n": 5,
+          "median": 0.106,
+          "p95": 0.72,
+          "mean": 0.254,
+          "min": 0.081,
+          "max": 0.868
+        },
+        "open_to_first_visible_ms": {
+          "n": 5,
+          "median": 222,
+          "p95": 244.6,
+          "mean": 228.6,
+          "min": 220,
+          "max": 248
+        },
+        "open_to_full_ms": {
+          "n": 5,
+          "median": 222,
+          "p95": 244.6,
+          "mean": 228.6,
+          "min": 220,
+          "max": 248
+        },
+        "spawn_to_first_visible_ms": {
+          "n": 5,
+          "median": 852.507,
+          "p95": 868.656,
+          "mean": 845.065,
+          "min": 797.302,
+          "max": 868.889
+        },
+        "spawn_to_full_ms": {
+          "n": 5,
+          "median": 852.507,
+          "p95": 868.656,
+          "mean": 845.065,
+          "min": 797.302,
+          "max": 868.889
+        },
+        "app_diskio_bytesread_mib": {
+          "n": 5,
+          "median": 0.008,
+          "p95": 0.008,
+          "mean": 0.008,
+          "min": 0.008,
+          "max": 0.008
+        },
+        "page_count": {
+          "n": 5,
+          "median": 958,
+          "p95": 958,
+          "mean": 958,
+          "min": 958,
+          "max": 958
+        }
+      },
+      "runs": [
+        {
+          "tag": "real-warm-direct-0",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 0,
+          "cache_resident_before_mib": 3.016,
+          "rust_open_ms": 19.571,
+          "open_roundtrip_ms": 41,
+          "preview_total_ms": null,
+          "full_total_ms": 189,
+          "full_rust_render_ms": 180.083,
+          "full_rust_load_ms": 0.129,
+          "open_to_first_visible_ms": 231,
+          "open_to_full_ms": 231,
+          "spawn_to_first_visible_ms": 868.889,
+          "spawn_to_full_ms": 868.889,
+          "app_diskio_bytesread_mib": 0.008,
+          "page_count": 958
+        },
+        {
+          "tag": "real-warm-direct-1",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 0,
+          "cache_resident_before_mib": 3.016,
+          "rust_open_ms": 17.665,
+          "open_roundtrip_ms": 39,
+          "preview_total_ms": null,
+          "full_total_ms": 182,
+          "full_rust_render_ms": 173.162,
+          "full_rust_load_ms": 0.106,
+          "open_to_first_visible_ms": 222,
+          "open_to_full_ms": 222,
+          "spawn_to_first_visible_ms": 867.725,
+          "spawn_to_full_ms": 867.725,
+          "app_diskio_bytesread_mib": 0.008,
+          "page_count": 958
+        },
+        {
+          "tag": "real-warm-direct-2",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 0,
+          "cache_resident_before_mib": 3.016,
+          "rust_open_ms": 17.382,
+          "open_roundtrip_ms": 40,
+          "preview_total_ms": null,
+          "full_total_ms": 182,
+          "full_rust_render_ms": 172.897,
+          "full_rust_load_ms": 0.081,
+          "open_to_first_visible_ms": 222,
+          "open_to_full_ms": 222,
+          "spawn_to_first_visible_ms": 852.507,
+          "spawn_to_full_ms": 852.507,
+          "app_diskio_bytesread_mib": 0.008,
+          "page_count": 958
+        },
+        {
+          "tag": "real-warm-direct-3",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 0,
+          "cache_resident_before_mib": 3.016,
+          "rust_open_ms": 18.733,
+          "open_roundtrip_ms": 55,
+          "preview_total_ms": null,
+          "full_total_ms": 192,
+          "full_rust_render_ms": 181.943,
+          "full_rust_load_ms": 0.868,
+          "open_to_first_visible_ms": 248,
+          "open_to_full_ms": 248,
+          "spawn_to_first_visible_ms": 838.901,
+          "spawn_to_full_ms": 838.901,
+          "app_diskio_bytesread_mib": 0.008,
+          "page_count": 958
+        },
+        {
+          "tag": "real-warm-direct-4",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 0,
+          "cache_resident_before_mib": 3.016,
+          "rust_open_ms": 18.222,
+          "open_roundtrip_ms": 40,
+          "preview_total_ms": null,
+          "full_total_ms": 180,
+          "full_rust_render_ms": 171.112,
+          "full_rust_load_ms": 0.086,
+          "open_to_first_visible_ms": 220,
+          "open_to_full_ms": 220,
+          "spawn_to_first_visible_ms": 797.302,
+          "spawn_to_full_ms": 797.302,
+          "app_diskio_bytesread_mib": 0.008,
+          "page_count": 958
+        }
+      ]
+    },
+    "warm-preview300": {
+      "stats": {
+        "preview_w": {
+          "n": 5,
+          "median": 300,
+          "p95": 300,
+          "mean": 300,
+          "min": 300,
+          "max": 300
+        },
+        "cache_resident_before_mib": {
+          "n": 5,
+          "median": 3.016,
+          "p95": 3.016,
+          "mean": 3.016,
+          "min": 3.016,
+          "max": 3.016
+        },
+        "rust_open_ms": {
+          "n": 5,
+          "median": 18.028,
+          "p95": 19.351,
+          "mean": 18.356,
+          "min": 17.493,
+          "max": 19.425
+        },
+        "open_roundtrip_ms": {
+          "n": 5,
+          "median": 40,
+          "p95": 55.2,
+          "mean": 43.2,
+          "min": 38,
+          "max": 59
+        },
+        "preview_total_ms": {
+          "n": 5,
+          "median": 57,
+          "p95": 57,
+          "mean": 56.6,
+          "min": 56,
+          "max": 57
+        },
+        "full_total_ms": {
+          "n": 5,
+          "median": 179,
+          "p95": 181.8,
+          "mean": 179.6,
+          "min": 177,
+          "max": 182
+        },
+        "full_rust_render_ms": {
+          "n": 5,
+          "median": 171.409,
+          "p95": 173.168,
+          "mean": 171.514,
+          "min": 168.922,
+          "max": 173.315
+        },
+        "full_rust_load_ms": {
+          "n": 5,
+          "median": 0.095,
+          "p95": 0.111,
+          "mean": 0.099,
+          "min": 0.087,
+          "max": 0.112
+        },
+        "open_to_first_visible_ms": {
+          "n": 5,
+          "median": 97,
+          "p95": 112.2,
+          "mean": 100.2,
+          "min": 95,
+          "max": 116
+        },
+        "open_to_full_ms": {
+          "n": 5,
+          "median": 276,
+          "p95": 293.4,
+          "mean": 279.8,
+          "min": 272,
+          "max": 297
+        },
+        "spawn_to_first_visible_ms": {
+          "n": 5,
+          "median": 723.056,
+          "p95": 753.198,
+          "mean": 727.515,
+          "min": 711.167,
+          "max": 758.727
+        },
+        "spawn_to_full_ms": {
+          "n": 5,
+          "median": 900.056,
+          "p95": 934.998,
+          "mean": 907.115,
+          "min": 890.167,
+          "max": 940.727
+        },
+        "app_diskio_bytesread_mib": {
+          "n": 5,
+          "median": 0.008,
+          "p95": 0.008,
+          "mean": 0.008,
+          "min": 0.008,
+          "max": 0.008
+        },
+        "page_count": {
+          "n": 5,
+          "median": 958,
+          "p95": 958,
+          "mean": 958,
+          "min": 958,
+          "max": 958
+        }
+      },
+      "runs": [
+        {
+          "tag": "real-warm-preview300-0",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 300,
+          "cache_resident_before_mib": 3.016,
+          "rust_open_ms": 17.779,
+          "open_roundtrip_ms": 59,
+          "preview_total_ms": 57,
+          "full_total_ms": 181,
+          "full_rust_render_ms": 172.581,
+          "full_rust_load_ms": 0.093,
+          "open_to_first_visible_ms": 116,
+          "open_to_full_ms": 297,
+          "spawn_to_first_visible_ms": 731.083,
+          "spawn_to_full_ms": 912.083,
+          "app_diskio_bytesread_mib": 0.008,
+          "page_count": 958
+        },
+        {
+          "tag": "real-warm-preview300-1",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 300,
+          "cache_resident_before_mib": 3.016,
+          "rust_open_ms": 19.425,
+          "open_roundtrip_ms": 40,
+          "preview_total_ms": 56,
+          "full_total_ms": 179,
+          "full_rust_render_ms": 171.344,
+          "full_rust_load_ms": 0.108,
+          "open_to_first_visible_ms": 97,
+          "open_to_full_ms": 276,
+          "spawn_to_first_visible_ms": 711.167,
+          "spawn_to_full_ms": 890.167,
+          "app_diskio_bytesread_mib": 0.008,
+          "page_count": 958
+        },
+        {
+          "tag": "real-warm-preview300-2",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 300,
+          "cache_resident_before_mib": 3.016,
+          "rust_open_ms": 18.028,
+          "open_roundtrip_ms": 39,
+          "preview_total_ms": 56,
+          "full_total_ms": 179,
+          "full_rust_render_ms": 171.409,
+          "full_rust_load_ms": 0.112,
+          "open_to_first_visible_ms": 96,
+          "open_to_full_ms": 275,
+          "spawn_to_first_visible_ms": 713.541,
+          "spawn_to_full_ms": 892.541,
+          "app_diskio_bytesread_mib": 0.008,
+          "page_count": 958
+        },
+        {
+          "tag": "real-warm-preview300-3",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 300,
+          "cache_resident_before_mib": 3.016,
+          "rust_open_ms": 19.056,
+          "open_roundtrip_ms": 40,
+          "preview_total_ms": 57,
+          "full_total_ms": 182,
+          "full_rust_render_ms": 173.315,
+          "full_rust_load_ms": 0.095,
+          "open_to_first_visible_ms": 97,
+          "open_to_full_ms": 279,
+          "spawn_to_first_visible_ms": 758.727,
+          "spawn_to_full_ms": 940.727,
+          "app_diskio_bytesread_mib": 0.008,
+          "page_count": 958
+        },
+        {
+          "tag": "real-warm-preview300-4",
+          "ok": true,
+          "screen_locked": false,
+          "view": "ipc-rgba-put",
+          "preview_w": 300,
+          "cache_resident_before_mib": 3.016,
+          "rust_open_ms": 17.493,
+          "open_roundtrip_ms": 38,
+          "preview_total_ms": 57,
+          "full_total_ms": 177,
+          "full_rust_render_ms": 168.922,
+          "full_rust_load_ms": 0.087,
+          "open_to_first_visible_ms": 95,
+          "open_to_full_ms": 272,
+          "spawn_to_first_visible_ms": 723.056,
+          "spawn_to_full_ms": 900.056,
+          "app_diskio_bytesread_mib": 0.008,
+          "page_count": 958
+        }
+      ]
+    }
+  },
+  "failures": [],
+  "target_ms": 2000
+}

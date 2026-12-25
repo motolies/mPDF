@@ -1,0 +1,76 @@
+/*
+ * 디자인 토큰입니다. 색상은 light-dark() 로 정의해 계산된 color-scheme 을 따릅니다.
+ * 기본은 OS 설정을 따르고, <html data-theme="light|dark"> 로 앱 안에서 고정할 수 있습니다.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* 색상: 표면 */
+  --color-bg: light-dark(#f5f5f7, #1c1c1e);
+  --color-surface: light-dark(#ffffff, #2c2c2e);
+  --color-surface-muted: light-dark(#ececf0, #242426);
+  --color-surface-hover: light-dark(#e4e4e9, #3a3a3c);
+  --color-canvas: light-dark(#e3e3e8, #121214); /* 문서 영역(페이지 뒤) 배경 */
+  --color-border: light-dark(#d9d9de, #3a3a3c);
+
+  /* 색상: 텍스트 */
+  --color-text: light-dark(#1d1d1f, #f2f2f7);
+  --color-text-muted: light-dark(#6e6e73, #a1a1a6);
+
+  /* 색상: 의미 */
+  --color-accent: light-dark(#0a66d8, #4c9dff);
+  --color-accent-text: light-dark(#ffffff, #0b1a2e);
+  --color-accent-soft: light-dark(rgb(10 102 216 / 12%), rgb(76 157 255 / 20%)); /* 눌림·선택 배경 */
+  --color-success: light-dark(#1a7f37, #4ac26b);
+  --color-danger: light-dark(#cf222e, #ff7b72);
+  --color-focus-ring: var(--color-accent);
+  --color-selection: light-dark(rgb(10 102 216 / 20%), rgb(76 157 255 / 30%));
+
+  /* 색상: 크롬 */
+  --color-tabbar: var(--color-surface-muted);
+  --color-tab-active: var(--color-surface);
+  --color-sidebar: var(--color-surface-muted);
+  --color-thumb-paper: light-dark(#ffffff, #e9e9ee); /* 썸네일을 받기 전 종이 자리 */
+  --color-tooltip-bg: light-dark(#2c2c2e, #f2f2f7); /* 툴팁은 바탕과 반대 색으로 또렷하게 */
+  --color-tooltip-text: light-dark(#ffffff, #1d1d1f);
+  --color-search-mark: light-dark(rgb(255 200 0 / 45%), rgb(255 200 0 / 35%)); /* 검색 결과 발췌문의 일치 부분 */
+
+  /* 글꼴 */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-size-xs: 11px;
+  --font-size-sm: 12px;
+  --font-size-md: 13px;
+  --font-size-lg: 15px;
+
+  /* 간격·모서리 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  /* 레이아웃 */
+  --toolbar-height: 40px;
+  --tabbar-height: 32px;
+  --sidebar-width: 240px; /* 기본값입니다. 실제 너비는 사이드바가 인라인으로 덮어씁니다. */
+  --sidebar-header-height: 32px;
+  --control-size: 28px; /* 아이콘 버튼의 최소 크기(누를 수 있는 영역 24px 이상) */
+
+  /* 효과 */
+  --shadow-popover: 0 4px 16px light-dark(rgb(0 0 0 / 12%), rgb(0 0 0 / 50%));
+  --duration-fast: 120ms;
+
+  accent-color: var(--color-accent);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}

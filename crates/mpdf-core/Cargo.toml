@@ -1,0 +1,25 @@
+[package]
+name = "mpdf-core"
+description = "mPDF PDF 엔진 코어 (PDFium 래퍼)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+image.workspace = true
+miniz_oxide.workspace = true
+pdfium-render.workspace = true
+serde.workspace = true
+# 주석 연산 저널(한 줄에 연산 하나, JSON)
+serde_json.workspace = true
+# 텍스트 박스 한글 글꼴 서브셋과 지표(annot)
+subsetter.workspace = true
+ttf-parser.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+libc.workspace = true
+# 주석 테스트: 저장된 PDF 의 주석 사전 비교
+lopdf.workspace = true
+tempfile.workspace = true

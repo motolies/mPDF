@@ -1,0 +1,17 @@
+[package]
+name = "save-spike"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# 저장소 루트에 워크스페이스가 생겨도 이 스파이크는 독립 프로젝트로 빌드합니다.
+[workspace]
+
+[dependencies]
+pdfium-render = "0.9.8"
+libc = "0.2"
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+debug = false

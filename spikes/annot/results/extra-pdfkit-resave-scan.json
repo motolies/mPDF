@@ -1,0 +1,473 @@
+{
+  "pdfkitResave_ft_subset_edit": {
+    "file": "<scratch>/annot/out/ft_subset_edit_pdfkit_resave.pdf",
+    "pdfiumRead": [
+      {
+        "Contents": "수정: 가나다 똠방각하 XYZ (PDFKit 수정)",
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "textbox",
+        "NM": "ft-F5",
+        "apLen": 143,
+        "page": 0,
+        "subtype": "Stamp"
+      }
+    ],
+    "rawKeys": [
+      {
+        "Subtype": "/Stamp",
+        "keys": [
+          "Type",
+          "Subtype",
+          "Rect",
+          "NM",
+          "MPDFStyle",
+          "M",
+          "F",
+          "Contents",
+          "MPDFKind",
+          "AP"
+        ]
+      }
+    ],
+    "writeOk": "true"
+  },
+  "pdfkitResave_line_b2": {
+    "file": "<scratch>/annot/out/line_b2_pdfkit_resave.pdf",
+    "pdfiumRead": [
+      {
+        "Contents": " (PDFKit 수정)",
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": "120 380 420 300",
+        "MPDFKind": "arrow",
+        "NM": "mpdf-arrow-b",
+        "apLen": 124,
+        "page": 0,
+        "subtype": "Ink"
+      },
+      {
+        "Contents": null,
+        "M": "D:20261224100000+09'00'",
+        "MPDFGeom": "100 200 300 200",
+        "MPDFKind": "line",
+        "NM": "mpdf-line-b",
+        "apLen": 60,
+        "page": 0,
+        "subtype": "Ink"
+      }
+    ],
+    "rawKeys": [
+      {
+        "Subtype": "/Ink",
+        "keys": [
+          "Contents",
+          "Type",
+          "Subtype",
+          "Rect",
+          "NM",
+          "AP",
+          "PDFIUM_HasGeneratedAP",
+          "C",
+          "MPDFGeom",
+          "M",
+          "MPDFKind",
+          "InkList",
+          "F",
+          "Border",
+          "CA"
+        ]
+      },
+      {
+        "Subtype": "/Ink",
+        "keys": [
+          "Type",
+          "Subtype",
+          "Rect",
+          "NM",
+          "AP",
+          "PDFIUM_HasGeneratedAP",
+          "C",
+          "MPDFGeom",
+          "M",
+          "MPDFKind",
+          "InkList",
+          "F",
+          "Border",
+          "CA"
+        ]
+      }
+    ],
+    "writeOk": "true"
+  },
+  "pdfkitResave_rt2_rendered": {
+    "file": "<scratch>/annot/out/rt2_rendered_pdfkit_resave.pdf",
+    "pdfiumRead": [
+      {
+        "Contents": "수정됨 (PDFKit 수정)",
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "highlight",
+        "NM": "mpdf-hl-0001",
+        "apLen": 102,
+        "page": 0,
+        "subtype": "Highlight"
+      },
+      {
+        "Contents": "수정됨",
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "underline",
+        "NM": "mpdf-ul-0001",
+        "apLen": 63,
+        "page": 0,
+        "subtype": "Underline"
+      },
+      {
+        "Contents": "수정됨",
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "strikeout",
+        "NM": "mpdf-so-0001",
+        "apLen": 69,
+        "page": 0,
+        "subtype": "StrikeOut"
+      },
+      {
+        "Contents": "FreeText 수정 XYZ 789",
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "freeText",
+        "NM": "mpdf-ft-0001",
+        "apLen": 202,
+        "page": 0,
+        "subtype": "FreeText"
+      },
+      {
+        "Contents": "도형 메모",
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "square",
+        "NM": "mpdf-sq-0001",
+        "apLen": 72,
+        "page": 0,
+        "subtype": "Square"
+      },
+      {
+        "Contents": "도형 메모",
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "circle",
+        "NM": "mpdf-ci-0001",
+        "apLen": 219,
+        "page": 0,
+        "subtype": "Circle"
+      },
+      {
+        "Contents": null,
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "ink",
+        "NM": "mpdf-ink-0001",
+        "apLen": 68,
+        "page": 0,
+        "subtype": "Ink"
+      },
+      {
+        "Contents": "메모 수정: 두 번째 줄\n줄바꿈 포함",
+        "M": "D:20261224113000+09'00'",
+        "MPDFGeom": null,
+        "MPDFKind": "note",
+        "NM": "mpdf-note-0001",
+        "apLen": 228,
+        "page": 0,
+        "subtype": "Text"
+      }
+    ],
+    "rawKeys": [
+      {
+        "Subtype": "/Highlight",
+        "keys": [
+          "Type",
+          "T",
+          "Subtype",
+          "Rect",
+          "AP",
+          "PDFIUM_HasGeneratedAP",
+          "NM",
+          "MPDFKind",
+          "M",
+          "CA",
+          "F",
+          "Contents",
+          "C",
+          "QuadPoints"
+        ]
+      },
+      {
+        "Subtype": "/Underline",
+        "keys": [
+          "Type",
+          "T",
+          "Subtype",
+          "Rect",
+          "AP",
+          "PDFIUM_HasGeneratedAP",
+          "NM",
+          "MPDFKind",
+          "M",
+          "CA",
+          "F",
+          "Contents",
+          "C",
+          "QuadPoints"
+        ]
+      },
+      {
+        "Subtype": "/StrikeOut",
+        "keys": [
+          "Type",
+          "T",
+          "Subtype",
+          "Rect",
+          "AP",
+          "PDFIUM_HasGeneratedAP",
+          "NM",
+          "MPDFKind",
+          "M",
+          "CA",
+          "F",
+          "Contents",
+          "C",
+          "QuadPoints"
+        ]
+      },
+      {
+        "Subtype": "/FreeText",
+        "keys": [
+          "Type",
+          "T",
+          "Subtype",
+          "Rect",
+          "AP",
+          "PDFIUM_HasGeneratedAP",
+          "NM",
+          "MPDFKind",
+          "CA",
+          "Border",
+          "F",
+          "M",
+          "DA",
+          "Contents",
+          "C"
+        ]
+      },
+      {
+        "Subtype": "/Square",
+        "keys": [
+          "Type",
+          "T",
+          "Subtype",
+          "Rect",
+          "AP",
+          "IC",
+          "PDFIUM_HasGeneratedAP",
+          "NM",
+          "M",
+          "MPDFKind",
+          "CA",
+          "Border",
+          "F",
+          "Contents",
+          "C"
+        ]
+      },
+      {
+        "Subtype": "/Circle",
+        "keys": [
+          "Type",
+          "T",
+          "Subtype",
+          "Rect",
+          "AP",
+          "IC",
+          "PDFIUM_HasGeneratedAP",
+          "NM",
+          "M",
+          "MPDFKind",
+          "CA",
+          "Border",
+          "F",
+          "Contents",
+          "C"
+        ]
+      },
+      {
+        "Subtype": "/Ink",
+        "keys": [
+          "Type",
+          "T",
+          "Subtype",
+          "AP",
+          "PDFIUM_HasGeneratedAP",
+          "NM",
+          "M",
+          "MPDFKind",
+          "InkList",
+          "CA",
+          "Border",
+          "F",
+          "C",
+          "Rect"
+        ]
+      },
+      {
+        "Subtype": "/Text",
+        "keys": [
+          "Type",
+          "T",
+          "Subtype",
+          "Rect",
+          "AP",
+          "PDFIUM_HasGeneratedAP",
+          "NM",
+          "MPDFKind",
+          "M",
+          "CA",
+          "F",
+          "Contents",
+          "C"
+        ]
+      }
+    ],
+    "writeOk": "true"
+  },
+  "scanAreaHighlight": {
+    "fullRender1xMs": 66.838791,
+    "inspect": {
+      "annotations": [
+        {
+          "AP": {
+            "BBox": [
+              73.815,
+              360.745,
+              418.285,
+              393.54
+            ],
+            "Matrix": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "contentHead": "/GS gs 1 .8352941 0 rg\n73.815 393.54 m 418.285 393.54 l 418.285 360.745 l 73.815 360.745 l h f\n",
+            "contentLen": 95,
+            "fonts": [],
+            "present": true,
+            "resourceKeys": [
+              "ExtGState"
+            ]
+          },
+          "C": [
+            1,
+            0.835,
+            0
+          ],
+          "CA": 0.502,
+          "MPDFKind": "areaHighlight",
+          "NM": "mpdf-area-hl",
+          "QuadPointsLen": 8,
+          "Rect": [
+            73.815,
+            360.745,
+            418.285,
+            393.54
+          ],
+          "Subtype": "/Highlight",
+          "keys": [
+            "AP",
+            "C",
+            "CA",
+            "MPDFKind",
+            "NM",
+            "PDFIUM_HasGeneratedAP",
+            "QuadPoints",
+            "Rect",
+            "Subtype",
+            "Type"
+          ],
+          "obj": "107 0 R"
+        },
+        {
+          "AP": {
+            "BBox": [
+              49.21,
+              131.18,
+              246.05,
+              196.77
+            ],
+            "Matrix": [
+              1,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "contentHead": "/GS gs .9019608 0 0 RG\n3 w 50.71 132.68 193.84 62.59 re s\n",
+            "contentLen": 58,
+            "fonts": [],
+            "present": true,
+            "resourceKeys": [
+              "ExtGState"
+            ]
+          },
+          "Border": [
+            0,
+            0,
+            3
+          ],
+          "C": [
+            0.902,
+            0,
+            0
+          ],
+          "CA": 1,
+          "NM": "mpdf-scan-sq",
+          "Rect": [
+            49.21,
+            131.18,
+            246.05,
+            196.77
+          ],
+          "Subtype": "/Square",
+          "keys": [
+            "AP",
+            "Border",
+            "C",
+            "CA",
+            "NM",
+            "PDFIUM_HasGeneratedAP",
+            "Rect",
+            "Subtype",
+            "Type"
+          ],
+          "obj": "108 0 R"
+        }
+      ],
+      "page": 0
+    },
+    "pageSize": [
+      492.1000061035156,
+      655.8999633789062
+    ],
+    "png": {
+      "pdfium": "(공개 저장소에서는 그림을 뺐습니다)",
+      "pdfkit": "(공개 저장소에서는 그림을 뺐습니다)",
+      "quicklook": "(공개 저장소에서는 그림을 뺐습니다)"
+    },
+    "textChars": 72,
+    "tinyRenderMs": 0.446083
+  }
+}

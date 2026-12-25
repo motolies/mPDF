@@ -1,0 +1,530 @@
+/*
+ * 쪽 개요·쪽 작업 대화상자 스타일입니다. 색은 tokens.css 의 토큰만 써서 밝은·어두운 테마를 함께 따릅니다.
+ * 상태 표시는 ARIA·data 속성(aria-selected, aria-pressed, data-deleted 등)에서 읽어 화면과 보조기기 상태를 맞춥니다.
+ */
+
+/* ── 쪽 개요 ───────────────────────────────────────── */
+/* 크롬의 `.overview-host`(문서 칸을 덮는 격자 칸) 안을 꽉 채웁니다. 위치·쌓임 순서는 자리가 정합니다. */
+.page-overview {
+  display: grid;
+  grid-template-rows: var(--toolbar-height) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  background: var(--color-canvas);
+  color: var(--color-text);
+}
+
+/*
+ * 위쪽 막대는 늘 한 줄·같은 높이입니다(편집이 생겨도 아래 격자가 밀리지 않음).
+ * 요약 문구가 남는 폭을 쓰고 먼저 줄어듭니다. 그래도 모자라면 스크립트(use-bar-fold.ts)가 보조 단추를 더보기 메뉴로 접습니다.
+ * 끝까지 모자라면(아주 좁은 폭) 오른쪽 끝(적용·닫기)이 남도록 왼쪽부터 잘립니다(justify-content: flex-end).
+ */
+.page-overview__bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  block-size: var(--toolbar-height);
+  min-width: 0;
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.page-overview__bar > * {
+  flex: none;
+}
+
+.page-overview__bar[data-compact] {
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+}
+
+.page-overview__heading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.page-overview__title {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+}
+
+.page-overview__meta {
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.page-overview__group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.page-overview__separator {
+  block-size: 18px;
+  margin-inline: var(--space-1);
+  border-inline-start: 1px solid var(--color-border);
+}
+
+.page-overview__sizes {
+  display: flex;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.page-overview__size {
+  min-block-size: 22px;
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.page-overview__size[aria-pressed='true'] {
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-border);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+@media (hover: hover) {
+  .page-overview__size:not([aria-pressed='true']):hover {
+    color: var(--color-text);
+  }
+}
+
+/* 요약 자리입니다. 남는 폭을 모두 쓰되 최소 폭까지 줄어든 뒤에야 단추를 접습니다(접기 마지막 단계에서는 0 까지). */
+.page-overview__bar > .page-overview__summary {
+  flex: 1 1 0;
+  min-inline-size: 96px;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  text-align: end;
+  text-overflow: ellipsis;
+}
+
+.page-overview__bar[data-compact] > .page-overview__summary {
+  min-inline-size: 0;
+}
+
+.page-overview__summary[data-tone='progress'] {
+  color: var(--color-text);
+}
+
+/* 잠깐 보이는 안내(이동하지 않은 까닭, 적용 결과 등)는 보통 글자색·굵게 보여 눈에 띄게 합니다. */
+.page-overview__summary[data-tone='notice'] {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.page-overview__summary[data-tone='warning'] {
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+.page-overview__apply {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.page-overview__bar[data-compact] .page-overview__apply .dialog-button {
+  padding-inline: var(--space-2);
+}
+
+.page-overview .dialog-button:disabled,
+.page-overview .dialog-button[aria-disabled='true'],
+.pages-dialog .dialog-button:disabled,
+.pages-dialog .dialog-button[aria-disabled='true'] {
+  opacity: 0.45;
+}
+
+@media (hover: hover) {
+  .page-overview .dialog-button[aria-disabled='true']:not(.dialog-button--primary):hover {
+    background: var(--color-surface);
+  }
+}
+
+/* 격자 스크롤 영역입니다. 스크롤이 뒤 문서로 번지지 않게 하고, 칸 배치는 스크립트가 정합니다. */
+.page-overview__scroll {
+  position: relative;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  contain: strict;
+  user-select: none;
+}
+
+.page-overview__scroll:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.page-overview__scroll[data-dragging] {
+  cursor: grabbing;
+}
+
+.page-overview__canvas {
+  position: relative;
+}
+
+/* ── 격자 칸 ───────────────────────────────────────── */
+.page-cell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.page-cell__box {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+}
+
+.page-cell__paper {
+  display: block;
+  background: var(--color-thumb-paper);
+  box-shadow:
+    0 0 0 1px var(--color-border),
+    0 1px 3px light-dark(rgb(0 0 0 / 12%), rgb(0 0 0 / 40%));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-cell__paper {
+    transition: transform var(--duration-fast) ease-out;
+  }
+}
+
+.page-cell__image {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.page-cell__image[data-state='loading'],
+.page-cell__image[data-state='error'] {
+  background: var(--color-surface-hover);
+}
+
+@media (hover: hover) {
+  .page-cell:not([aria-selected='true']):hover .page-cell__box {
+    background: var(--color-surface-hover);
+  }
+}
+
+/* 고른 칸은 바탕과 안쪽 테두리로, 키보드 포커스는 바깥 고리로 따로 보여 줍니다. */
+.page-cell[aria-selected='true'] .page-cell__box {
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.page-overview__scroll:focus-visible .page-cell[data-focused] .page-cell__box {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.page-cell__label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  block-size: 22px;
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 22px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+/* 옮긴 쪽은 새 자리 번호를 강조색 바탕으로 덧붙입니다. */
+.page-cell__moved {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--color-accent);
+}
+
+/* 지금 보는 쪽은 번호를 강조색·굵은 글씨로, 번호 앞에 점을 찍어 색이 아니어도 알아보게 합니다. */
+.page-cell[data-current] .page-cell__label {
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.page-cell[data-current] .page-cell__label::before {
+  content: '●';
+  font-size: 7px;
+  vertical-align: 2px;
+}
+
+.page-cell[data-deleted] .page-cell__paper {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+.page-cell__deleted {
+  position: absolute;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-surface);
+  white-space: nowrap;
+}
+
+/* 새로 끼울 빈 쪽은 흰 종이에 점선 테두리와 '빈 쪽' 표시로 보여, 썸네일을 받는 중인 칸과 구별합니다. */
+.page-cell[data-blank] .page-cell__paper {
+  outline: 1px dashed var(--color-accent);
+  outline-offset: -1px;
+}
+
+.page-cell__blank {
+  position: absolute;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-accent);
+  white-space: nowrap;
+}
+
+.page-cell__rotation {
+  position: absolute;
+  inset-block-end: 4px;
+  inset-inline-end: 4px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent);
+}
+
+.page-cell__bookmark {
+  position: absolute;
+  inset-block-start: 1px;
+  inset-inline-end: 8px;
+  color: var(--color-accent);
+  filter: drop-shadow(0 0 1px var(--color-surface));
+}
+
+.page-cell[data-lifted] {
+  opacity: 0.45;
+}
+
+/* ── 끌기 ──────────────────────────────────────────── */
+.page-overview__drop-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  inline-size: 3px;
+  border-radius: 2px;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-surface);
+  pointer-events: none;
+}
+
+.page-overview__drag-badge {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-accent-text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .page-cell[aria-selected='true'] .page-cell__box {
+    outline: 2px solid Highlight;
+  }
+
+  .page-overview__drop-line {
+    background: Highlight;
+  }
+
+  .page-overview__size[aria-pressed='true'] {
+    border: 1px solid Highlight;
+  }
+}
+
+/* ── 쪽 작업 대화상자 ──────────────────────────────── */
+.pages-dialog {
+  inline-size: min(520px, calc(100% - var(--space-6)));
+}
+
+.pages-dialog__lead {
+  color: var(--color-text-muted);
+}
+
+.pages-dialog__note {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  font-size: var(--font-size-sm);
+}
+
+.pages-dialog__choices {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  border: none;
+}
+
+.pages-dialog__choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 500;
+}
+
+.pages-dialog__field {
+  margin-block-end: var(--space-2);
+  padding-inline-start: 24px;
+}
+
+.pages-dialog__field[data-disabled] {
+  opacity: 0.6;
+}
+
+.pages-dialog__input {
+  inline-size: 100%;
+  block-size: 28px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+.pages-dialog__input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+.pages-dialog__input--short {
+  inline-size: 72px;
+}
+
+.pages-dialog__inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.confirm-dialog__body .pages-dialog__hint {
+  min-block-size: 1.4em;
+  margin: 4px 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.confirm-dialog__body .pages-dialog__hint[data-error] {
+  color: var(--color-danger);
+}
+
+.pages-dialog__error {
+  font-size: var(--font-size-sm);
+  color: var(--color-danger);
+}
+
+.pages-dialog__paths {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  word-break: break-all;
+}
+
+.pages-dialog__empty {
+  color: var(--color-text-muted);
+}
+
+.pages-dialog__add {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-block: var(--space-2);
+}
+
+/* ── 합치기 목록 ───────────────────────────────────── */
+.merge-list {
+  max-block-size: 260px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  list-style: none;
+}
+
+.merge-list__row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px var(--space-1) 4px var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.merge-list__row:last-child {
+  border-bottom: none;
+}
+
+.merge-list__index {
+  flex: none;
+  inline-size: 20px;
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.merge-list__name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.merge-list__file,
+.merge-list__path {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.merge-list__file {
+  font-size: var(--font-size-sm);
+}
+
+.merge-list__path {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.merge-list .tool-button:disabled {
+  opacity: 0.38;
+}

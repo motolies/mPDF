@@ -1,0 +1,428 @@
+{
+  "generated_at": "2026-12-24T01:36:59.698Z",
+  "question": "콜드 스타트(프로세스 시작 → 첫 화면)",
+  "conditions": {
+    "machine": {
+      "os": {
+        "ProductName": "\tmacOS",
+        "ProductVersion": "\t27.3",
+        "BuildVersion": "\t26C62"
+      },
+      "cpu": "Apple M1 Pro",
+      "cpu_count": 10,
+      "total_mem_gib": 32,
+      "node": "v24.14.1",
+      "crates": {
+        "tauri": "2.13.1",
+        "wry": "0.58.2",
+        "pdfium-render": "0.9.8",
+        "jpeg-encoder": "0.7.1",
+        "png": "0.18.1"
+      },
+      "pdfium": "MAJOR=160 MINOR=0 BUILD=8179 PATCH=0",
+      "build": "cargo release (opt-level=3, lto, codegen-units=1, strip, panic=abort), pnpm tauri build"
+    },
+    "how": "하네스가 .app 안의 실행 파일을 직접 spawn(LaunchServices 미경유). 시작 시각 = spawn 직전 Node 시각, 첫 화면 = WebKit first-contentful-paint(performance.timeOrigin + startTime). 보조로 React 첫 렌더 후 rAF 2회 시점(spawn_to_raf2_ms).",
+    "repeats": 10,
+    "discarded_first_run": "빌드 직후 첫 실행은 코드 서명 검사·dyld 캐시 등으로 느릴 수 있어 first_run으로 따로 보고하고 통계에서 제외",
+    "file_cache": "warm: 앱 바이너리가 OS 캐시에 있는 상태 / binary_evicted: 실행 전마다 실행 파일과 libpdfium.dylib을 msync(MS_INVALIDATE)로 캐시에서 비움. WebKit 프레임워크는 dyld 공유 캐시에 있어 비우지 않음",
+    "timer_note": "WebKit performance.now() 해상도 1ms"
+  },
+  "first_run": {
+    "tag": "s0",
+    "exit_code": 0,
+    "spawn_to_fcp_ms": 885.718,
+    "spawn_to_raf2_ms": 901.718,
+    "spawn_to_kernel_start_ms": 0.389,
+    "kernel_start_to_main_ms": 341.007,
+    "main_to_setup_ms": 311.34,
+    "setup_to_page_started_ms": 130.803,
+    "page_started_to_fcp_ms": 102.179,
+    "time_origin_to_fcp_ms": 104,
+    "paint_via_raf": true,
+    "pdfium_bind_ms": 5.898,
+    "webview_timer_resolution_ms": 1,
+    "clock_offset_rust_minus_webview_ms": 0.985
+  },
+  "warm": {
+    "stats": {
+      "spawn_to_fcp_ms": {
+        "n": 10,
+        "median": 563.547,
+        "p95": 598.272,
+        "mean": 553.863,
+        "min": 504.55,
+        "max": 606.121
+      },
+      "spawn_to_raf2_ms": {
+        "n": 10,
+        "median": 579.547,
+        "p95": 613.822,
+        "mean": 570.063,
+        "min": 521.55,
+        "max": 622.121
+      },
+      "spawn_to_kernel_start_ms": {
+        "n": 10,
+        "median": 1.124,
+        "p95": 1.436,
+        "mean": 0.98,
+        "min": 0.299,
+        "max": 1.604
+      },
+      "kernel_start_to_main_ms": {
+        "n": 10,
+        "median": 19.514,
+        "p95": 23.459,
+        "mean": 17.6,
+        "min": 5.547,
+        "max": 24.074
+      },
+      "main_to_setup_ms": {
+        "n": 10,
+        "median": 310.376,
+        "p95": 327.936,
+        "mean": 306.276,
+        "min": 274.407,
+        "max": 330.809
+      },
+      "setup_to_page_started_ms": {
+        "n": 10,
+        "median": 130.911,
+        "p95": 146.882,
+        "mean": 130.804,
+        "min": 100.567,
+        "max": 154.041
+      },
+      "page_started_to_fcp_ms": {
+        "n": 10,
+        "median": 99.076,
+        "p95": 105.738,
+        "mean": 98.204,
+        "min": 82.711,
+        "max": 106.933
+      },
+      "pdfium_bind_ms": {
+        "n": 10,
+        "median": 3.815,
+        "p95": 4.136,
+        "mean": 3.318,
+        "min": 1.594,
+        "max": 4.158
+      }
+    },
+    "runs": [
+      {
+        "tag": "s1",
+        "exit_code": 0,
+        "spawn_to_fcp_ms": 504.55,
+        "spawn_to_raf2_ms": 521.55,
+        "spawn_to_kernel_start_ms": 0.299,
+        "kernel_start_to_main_ms": 6.018,
+        "main_to_setup_ms": 274.407,
+        "setup_to_page_started_ms": 125.536,
+        "page_started_to_fcp_ms": 98.29,
+        "time_origin_to_fcp_ms": 100,
+        "paint_via_raf": true,
+        "pdfium_bind_ms": 1.594,
+        "webview_timer_resolution_ms": 1,
+        "clock_offset_rust_minus_webview_ms": 0.732
+      },
+      {
+        "tag": "s2",
+        "exit_code": 0,
+        "spawn_to_fcp_ms": 568.983,
+        "spawn_to_raf2_ms": 586.983,
+        "spawn_to_kernel_start_ms": 1.23,
+        "kernel_start_to_main_ms": 19.575,
+        "main_to_setup_ms": 309.814,
+        "setup_to_page_started_ms": 131.431,
+        "page_started_to_fcp_ms": 106.933,
+        "time_origin_to_fcp_ms": 121,
+        "paint_via_raf": true,
+        "pdfium_bind_ms": 3.816,
+        "webview_timer_resolution_ms": 1,
+        "clock_offset_rust_minus_webview_ms": 1.514
+      },
+      {
+        "tag": "s3",
+        "exit_code": 0,
+        "spawn_to_fcp_ms": 513.415,
+        "spawn_to_raf2_ms": 529.415,
+        "spawn_to_kernel_start_ms": 0.796,
+        "kernel_start_to_main_ms": 18.095,
+        "main_to_setup_ms": 311.246,
+        "setup_to_page_started_ms": 100.567,
+        "page_started_to_fcp_ms": 82.711,
+        "time_origin_to_fcp_ms": 94,
+        "paint_via_raf": true,
+        "pdfium_bind_ms": 4.158,
+        "webview_timer_resolution_ms": 1,
+        "clock_offset_rust_minus_webview_ms": 1.607
+      },
+      {
+        "tag": "s4",
+        "exit_code": 0,
+        "spawn_to_fcp_ms": 521.378,
+        "spawn_to_raf2_ms": 537.378,
+        "spawn_to_kernel_start_ms": 1.604,
+        "kernel_start_to_main_ms": 16.875,
+        "main_to_setup_ms": 283.538,
+        "setup_to_page_started_ms": 125.447,
+        "page_started_to_fcp_ms": 93.914,
+        "time_origin_to_fcp_ms": 96,
+        "paint_via_raf": true,
+        "pdfium_bind_ms": 2.388,
+        "webview_timer_resolution_ms": 1,
+        "clock_offset_rust_minus_webview_ms": 0.844
+      },
+      {
+        "tag": "s5",
+        "exit_code": 0,
+        "spawn_to_fcp_ms": 569.332,
+        "spawn_to_raf2_ms": 586.332,
+        "spawn_to_kernel_start_ms": 1.163,
+        "kernel_start_to_main_ms": 24.074,
+        "main_to_setup_ms": 306.102,
+        "setup_to_page_started_ms": 138.132,
+        "page_started_to_fcp_ms": 99.861,
+        "time_origin_to_fcp_ms": 114,
+        "paint_via_raf": true,
+        "pdfium_bind_ms": 3.737,
+        "webview_timer_resolution_ms": 1,
+        "clock_offset_rust_minus_webview_ms": 0.808
+      },
+      {
+        "tag": "s6",
+        "exit_code": 0,
+        "spawn_to_fcp_ms": 563.6,
+        "spawn_to_raf2_ms": 579.6,
+        "spawn_to_kernel_start_ms": 1.18,
+        "kernel_start_to_main_ms": 22.708,
+        "main_to_setup_ms": 311.877,
+        "setup_to_page_started_ms": 130.392,
+        "page_started_to_fcp_ms": 97.443,
+        "time_origin_to_fcp_ms": 109,
+        "paint_via_raf": true,
+        "pdfium_bind_ms": 4.108,
+        "webview_timer_resolution_ms": 1,
+        "clock_offset_rust_minus_webview_ms": 1.81
+      },
+      {
+        "tag": "s7",
+        "exit_code": 0,
+        "spawn_to_fcp_ms": 588.678,
+        "spawn_to_raf2_ms": 603.678,
+        "spawn_to_kernel_start_ms": 1.148,
+        "kernel_start_to_main_ms": 19.452,
+        "main_to_setup_ms": 330.809,
+        "setup_to_page_started_ms": 136.865,
+        "page_started_to_fcp_ms": 100.404,
+        "time_origin_to_fcp_ms": 111,
+        "paint_via_raf": true,
+        "pdfium_bind_ms": 3.89,
+        "webview_timer_resolution_ms": 1,
+        "clock_offset_rust_minus_webview_ms": 0.817
+      },
+      {
+        "tag": "s8",
+        "exit_code": 0,
+        "spawn_to_fcp_ms": 606.121,
+        "spawn_to_raf2_ms": 622.121,
+        "spawn_to_kernel_start_ms": 0.95,
+        "kernel_start_to_main_ms": 22.429,
+        "main_to_setup_ms": 324.424,
+        "setup_to_page_started_ms": 154.041,
+        "page_started_to_fcp_ms": 104.277,
+        "time_origin_to_fcp_ms": 115,
+        "paint_via_raf": true,
+        "pdfium_bind_ms": 3.925,
+        "webview_timer_resolution_ms": 1,
+        "clock_offset_rust_minus_webview_ms": 0.771
+      },
+      {
+        "tag": "s9",
+        "exit_code": 0,
+        "spawn_to_fcp_ms": 539.083,
+        "spawn_to_raf2_ms": 554.083,
+        "spawn_to_kernel_start_ms": 0.326,
+        "kernel_start_to_main_ms": 5.547,
+        "main_to_setup_ms": 299.601,
+        "setup_to_page_started_ms": 135.623,
+        "page_started_to_fcp_ms": 97.986,
+        "time_origin_to_fcp_ms": 108,
+        "paint_via_raf": true,
+        "pdfium_bind_ms": 1.753,
+        "webview_timer_resolution_ms": 1,
+        "clock_offset_rust_minus_webview_ms": 0.662
+      },
+      {
+        "tag": "s10",
+        "exit_code": 0,
+        "spawn_to_fcp_ms": 563.493,
+        "spawn_to_raf2_ms": 579.493,
+        "spawn_to_kernel_start_ms": 1.1,
+        "kernel_start_to_main_ms": 21.223,
+        "main_to_setup_ms": 310.938,
+        "setup_to_page_started_ms": 130.008,
+        "page_started_to_fcp_ms": 100.224,
+        "time_origin_to_fcp_ms": 114,
+        "paint_via_raf": true,
+        "pdfium_bind_ms": 3.813,
+        "webview_timer_resolution_ms": 1,
+        "clock_offset_rust_minus_webview_ms": 1.569
+      }
+    ]
+  },
+  "binary_evicted": {
+    "stats": {
+      "spawn_to_fcp_ms": {
+        "n": 5,
+        "median": 525.059,
+        "p95": 539.69,
+        "mean": 529.423,
+        "min": 521.112,
+        "max": 539.892
+      },
+      "spawn_to_raf2_ms": {
+        "n": 5,
+        "median": 542.059,
+        "p95": 556.49,
+        "mean": 545.823,
+        "min": 537.112,
+        "max": 556.892
+      },
+      "spawn_to_kernel_start_ms": {
+        "n": 5,
+        "median": 0.367,
+        "p95": 0.587,
+        "mean": 0.403,
+        "min": 0.305,
+        "max": 0.64
+      },
+      "kernel_start_to_main_ms": {
+        "n": 5,
+        "median": 9.714,
+        "p95": 10.572,
+        "mean": 9.788,
+        "min": 8.779,
+        "max": 10.63
+      },
+      "main_to_setup_ms": {
+        "n": 5,
+        "median": 289.655,
+        "p95": 299.448,
+        "mean": 289.057,
+        "min": 275.832,
+        "max": 300.005
+      },
+      "setup_to_page_started_ms": {
+        "n": 5,
+        "median": 132.55,
+        "p95": 134.856,
+        "mean": 132.183,
+        "min": 129.334,
+        "max": 135.146
+      },
+      "page_started_to_fcp_ms": {
+        "n": 5,
+        "median": 97.079,
+        "p95": 100.85,
+        "mean": 97.993,
+        "min": 96.051,
+        "max": 101.348
+      },
+      "pdfium_bind_ms": {
+        "n": 5,
+        "median": 7.023,
+        "p95": 8.435,
+        "mean": 7.227,
+        "min": 6.281,
+        "max": 8.692
+      }
+    },
+    "runs": [
+      {
+        "tag": "e0",
+        "exit_code": 0,
+        "spawn_to_fcp_ms": 539.892,
+        "spawn_to_raf2_ms": 556.892,
+        "spawn_to_kernel_start_ms": 0.367,
+        "kernel_start_to_main_ms": 10.342,
+        "main_to_setup_ms": 300.005,
+        "setup_to_page_started_ms": 132.55,
+        "page_started_to_fcp_ms": 96.628,
+        "time_origin_to_fcp_ms": 107,
+        "paint_via_raf": true,
+        "pdfium_bind_ms": 6.281,
+        "webview_timer_resolution_ms": 1,
+        "clock_offset_rust_minus_webview_ms": 1.489
+      },
+      {
+        "tag": "e1",
+        "exit_code": 0,
+        "spawn_to_fcp_ms": 525.059,
+        "spawn_to_raf2_ms": 542.059,
+        "spawn_to_kernel_start_ms": 0.305,
+        "kernel_start_to_main_ms": 9.714,
+        "main_to_setup_ms": 289.655,
+        "setup_to_page_started_ms": 129.334,
+        "page_started_to_fcp_ms": 96.051,
+        "time_origin_to_fcp_ms": 106,
+        "paint_via_raf": true,
+        "pdfium_bind_ms": 6.734,
+        "webview_timer_resolution_ms": 1,
+        "clock_offset_rust_minus_webview_ms": 1.375
+      },
+      {
+        "tag": "e2",
+        "exit_code": 0,
+        "spawn_to_fcp_ms": 538.881,
+        "spawn_to_raf2_ms": 554.881,
+        "spawn_to_kernel_start_ms": 0.33,
+        "kernel_start_to_main_ms": 8.779,
+        "main_to_setup_ms": 297.22,
+        "setup_to_page_started_ms": 133.695,
+        "page_started_to_fcp_ms": 98.857,
+        "time_origin_to_fcp_ms": 111,
+        "paint_via_raf": true,
+        "pdfium_bind_ms": 7.023,
+        "webview_timer_resolution_ms": 1,
+        "clock_offset_rust_minus_webview_ms": 1.364
+      },
+      {
+        "tag": "e3",
+        "exit_code": 0,
+        "spawn_to_fcp_ms": 521.112,
+        "spawn_to_raf2_ms": 537.112,
+        "spawn_to_kernel_start_ms": 0.64,
+        "kernel_start_to_main_ms": 10.63,
+        "main_to_setup_ms": 282.575,
+        "setup_to_page_started_ms": 130.188,
+        "page_started_to_fcp_ms": 97.079,
+        "time_origin_to_fcp_ms": 108,
+        "paint_via_raf": true,
+        "pdfium_bind_ms": 8.692,
+        "webview_timer_resolution_ms": 1,
+        "clock_offset_rust_minus_webview_ms": 1.168
+      },
+      {
+        "tag": "e4",
+        "exit_code": 0,
+        "spawn_to_fcp_ms": 522.173,
+        "spawn_to_raf2_ms": 538.173,
+        "spawn_to_kernel_start_ms": 0.373,
+        "kernel_start_to_main_ms": 9.474,
+        "main_to_setup_ms": 275.832,
+        "setup_to_page_started_ms": 135.146,
+        "page_started_to_fcp_ms": 101.348,
+        "time_origin_to_fcp_ms": 114,
+        "paint_via_raf": true,
+        "pdfium_bind_ms": 7.406,
+        "webview_timer_resolution_ms": 1,
+        "clock_offset_rust_minus_webview_ms": 0.808
+      }
+    ]
+  },
+  "target_ms": 1000
+}

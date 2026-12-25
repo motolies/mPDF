@@ -1,0 +1,558 @@
+{
+  "input": "<scratch>/save/real-copy.pdf",
+  "original_bytes": 526201151,
+  "steps": [
+    {
+      "detail": {
+        "append_ms": 0.967,
+        "clone_ms": 0.264,
+        "delta_bytes": 519040,
+        "fsync_ms": 6.662,
+        "fullfsync_ms": 0.012,
+        "passed_bytes": 526720191,
+        "pdfium_save_ms": 143.471,
+        "rename_ms": 4.914,
+        "save_read_bytes": 526201151,
+        "save_read_calls": 128468,
+        "save_total_ms": 156.314,
+        "save_total_with_fullfsync_ms": 156.326,
+        "write_calls": 16075
+      },
+      "file_bytes": 526720191,
+      "inode_after": 136998865,
+      "inode_before": 136998864,
+      "ok": true,
+      "open_fd_nlink": 0,
+      "step": "1. 열린 상태에서 annot A 저장(clonefile→append→rename으로 원본 교체)"
+    },
+    {
+      "detail": [
+        {
+          "annots": 1,
+          "page": 0,
+          "w": 600
+        },
+        {
+          "annots": 3,
+          "page": 957,
+          "w": 600
+        },
+        {
+          "annots": 3,
+          "page": 479,
+          "w": 600
+        }
+      ],
+      "ok": true,
+      "read_bytes_after_replace": 1744875,
+      "read_failed": false,
+      "step": "2. 교체 뒤 같은 핸들로 렌더(첫·끝·가운데 쪽)와 주석 조회"
+    },
+    {
+      "delta2_bytes": 1914496,
+      "pdfium_ok": true,
+      "step": "3a. 같은 핸들 2차 저장의 증분 구간을 현재 파일(1차 반영본) 뒤에 그대로 덧붙임(잘못된 방식 확인용)",
+      "validate": {
+        "eof_markers": 4,
+        "file_bytes": 528634687,
+        "pdfium": {
+          "annots": [
+            {
+              "bounds": [
+                147.6300048828125,
+                262.3599853515625,
+                344.4700012207031,
+                393.5400085449219
+              ],
+              "contents": "A",
+              "type": "Square"
+            },
+            {
+              "bounds": [
+                147.6300048828125,
+                459.1299743652344,
+                344.4700012207031,
+                524.719970703125
+              ],
+              "contents": "B",
+              "type": "Square"
+            }
+          ],
+          "center_pixels": [
+            {
+              "with_annots_rgba": [
+                255,
+                40,
+                40,
+                255
+              ],
+              "without_annots_rgba": [
+                253,
+                252,
+                249,
+                255
+              ]
+            },
+            {
+              "with_annots_rgba": [
+                255,
+                40,
+                40,
+                255
+              ],
+              "without_annots_rgba": [
+                253,
+                253,
+                250,
+                255
+              ]
+            }
+          ],
+          "pages": 958,
+          "reopen_ms": 377.823,
+          "reopen_ok": true
+        },
+        "pdfkit": {
+          "annotations": [
+            {
+              "bounds": [
+                147.63,
+                262.36,
+                344.47,
+                393.54
+              ],
+              "center_rgb": [
+                255,
+                40,
+                40
+              ],
+              "contents": "A",
+              "type": "Square"
+            },
+            {
+              "bounds": [
+                147.63,
+                459.12997,
+                344.47,
+                524.72
+              ],
+              "center_rgb": [
+                255,
+                40,
+                40
+              ],
+              "contents": "B",
+              "type": "Square"
+            }
+          ],
+          "page": 0,
+          "page_count": 958,
+          "pdfkit_open": true,
+          "png": "<scratch>/save/pdfkit-replace-real-naive.png"
+        },
+        "quicklook": {
+          "ms": 1795.382,
+          "ok": true,
+          "png": "<scratch>/save/thumb-replace-real-naive.png",
+          "png_bytes": 701059,
+          "qlmanage_stdout": "Testing Quick Look thumbnails with files:\n\t<scratch>/save/replace-real-naive.pdf\n* <scratch>/save/replace-real-naive.pdf produced one thumbnail\nDone producing thumbnails"
+        },
+        "xref": {
+          "file_len": 528634687,
+          "ok": false,
+          "sections": [
+            {
+              "error": "xref 키워드 없음(xref 스트림이거나 오프셋 오류)",
+              "offset": 528085169,
+              "ok": false
+            }
+          ],
+          "startxref": 528085169
+        }
+      }
+    },
+    {
+      "detail": {
+        "append_ms": 1.954,
+        "clone_ms": 0.275,
+        "delta_bytes": 1914496,
+        "fsync_ms": 6.997,
+        "fullfsync_ms": 0.009,
+        "passed_bytes": 528115647,
+        "pdfium_save_ms": 95.98,
+        "rename_ms": 6.996,
+        "save_read_bytes": 526201151,
+        "save_read_calls": 128468,
+        "save_total_ms": 112.222,
+        "save_total_with_fullfsync_ms": 112.231,
+        "truncated_from": 526720191,
+        "write_calls": 16117
+      },
+      "ok": true,
+      "step": "3b. 같은 핸들 2차 저장: 원본 길이 S로 잘라 누적 증분(A+B)을 덧붙이고 rename",
+      "validate": {
+        "eof_markers": 3,
+        "file_bytes": 528115647,
+        "pdfium": {
+          "annots": [
+            {
+              "bounds": [
+                147.6300048828125,
+                262.3599853515625,
+                344.4700012207031,
+                393.5400085449219
+              ],
+              "contents": "A",
+              "type": "Square"
+            },
+            {
+              "bounds": [
+                147.6300048828125,
+                459.1299743652344,
+                344.4700012207031,
+                524.719970703125
+              ],
+              "contents": "B",
+              "type": "Square"
+            }
+          ],
+          "center_pixels": [
+            {
+              "with_annots_rgba": [
+                255,
+                40,
+                40,
+                255
+              ],
+              "without_annots_rgba": [
+                253,
+                252,
+                249,
+                255
+              ]
+            },
+            {
+              "with_annots_rgba": [
+                255,
+                40,
+                40,
+                255
+              ],
+              "without_annots_rgba": [
+                253,
+                253,
+                250,
+                255
+              ]
+            }
+          ],
+          "pages": 958,
+          "reopen_ms": 18.299,
+          "reopen_ok": true
+        },
+        "pdfkit": {
+          "annotations": [
+            {
+              "bounds": [
+                147.63,
+                262.36,
+                344.47,
+                393.54
+              ],
+              "center_rgb": [
+                255,
+                40,
+                40
+              ],
+              "contents": "A",
+              "type": "Square"
+            },
+            {
+              "bounds": [
+                147.63,
+                459.12997,
+                344.47,
+                524.72
+              ],
+              "center_rgb": [
+                255,
+                40,
+                40
+              ],
+              "contents": "B",
+              "type": "Square"
+            }
+          ],
+          "page": 0,
+          "page_count": 958,
+          "pdfkit_open": true,
+          "png": "<scratch>/save/pdfkit-replace-real-samehandle.png"
+        },
+        "quicklook": {
+          "ms": 559.526,
+          "ok": true,
+          "png": "<scratch>/save/thumb-replace-real-samehandle.png",
+          "png_bytes": 701059,
+          "qlmanage_stdout": "Testing Quick Look thumbnails with files:\n\t<scratch>/save/replace-real.pdf\n* <scratch>/save/replace-real.pdf produced one thumbnail\nDone producing thumbnails"
+        },
+        "xref": {
+          "file_len": 528115647,
+          "ok": true,
+          "sections": [
+            {
+              "bad_examples": [],
+              "bad_offsets": 0,
+              "free": 1,
+              "in_use": 1107,
+              "offset": 528085169,
+              "prev": 146,
+              "size": 127877,
+              "subsections": 992,
+              "trailer": "trailer\r <</Info 14496 0 R /Root 127822 0 R /Size 127877/Prev 146/ID[<93AC6F95DF50D115C945BF67465B3951><3349C7AC5908C1AAC5B84CD84BAECEBD>]>>"
+            },
+            {
+              "bad_examples": [],
+              "bad_offsets": 0,
+              "free": 0,
+              "in_use": 53,
+              "offset": 146,
+              "prev": 523644674,
+              "size": 127874,
+              "subsections": 1,
+              "trailer": "trailer <</Size 127874/Root 127822 0 R/Info 14496 0 R/ID[<93AC6F95DF50D115C945BF67465B3951><93AC6F95DF50D115C945BF67465B3951>]/Prev 523644674 >>"
+            },
+            {
+              "bad_examples": [],
+              "bad_offsets": 0,
+              "free": 1,
+              "in_use": 127820,
+              "offset": 523644674,
+              "prev": null,
+              "size": 127821,
+              "subsections": 1,
+              "trailer": "trailer<</Size 127821>>"
+            }
+          ],
+          "startxref": 528085169
+        }
+      }
+    },
+    {
+      "detail": {
+        "append_ms": 1.576,
+        "clone_ms": 0.361,
+        "delta_bytes": 519106,
+        "fsync_ms": 7.394,
+        "fullfsync_ms": 0.018,
+        "passed_bytes": 528634753,
+        "pdfium_save_ms": 98.29,
+        "rename_ms": 3.94,
+        "save_read_bytes": 528115647,
+        "save_read_calls": 128935,
+        "save_total_ms": 111.588,
+        "save_total_with_fullfsync_ms": 111.606,
+        "write_calls": 16133
+      },
+      "ok": true,
+      "reopened_len": 528115647,
+      "step": "4. 닫고 다시 연 뒤 annot C 추가 저장(새 원본 길이 기준 증분)",
+      "validate": {
+        "eof_markers": 4,
+        "file_bytes": 528634753,
+        "pdfium": {
+          "annots": [
+            {
+              "bounds": [
+                147.6300048828125,
+                262.3599853515625,
+                344.4700012207031,
+                393.5400085449219
+              ],
+              "contents": "A",
+              "type": "Square"
+            },
+            {
+              "bounds": [
+                147.6300048828125,
+                459.1299743652344,
+                344.4700012207031,
+                524.719970703125
+              ],
+              "contents": "B",
+              "type": "Square"
+            },
+            {
+              "bounds": [
+                147.6300048828125,
+                98.38500213623047,
+                344.4700012207031,
+                163.97499084472656
+              ],
+              "contents": "C",
+              "type": "Highlight"
+            }
+          ],
+          "center_pixels": [
+            {
+              "with_annots_rgba": [
+                255,
+                40,
+                40,
+                255
+              ],
+              "without_annots_rgba": [
+                253,
+                252,
+                249,
+                255
+              ]
+            },
+            {
+              "with_annots_rgba": [
+                255,
+                40,
+                40,
+                255
+              ],
+              "without_annots_rgba": [
+                253,
+                253,
+                250,
+                255
+              ]
+            },
+            {
+              "with_annots_rgba": [
+                253,
+                252,
+                250,
+                255
+              ],
+              "without_annots_rgba": [
+                253,
+                252,
+                250,
+                255
+              ]
+            }
+          ],
+          "pages": 958,
+          "reopen_ms": 18.699,
+          "reopen_ok": true
+        },
+        "pdfkit": {
+          "annotations": [
+            {
+              "bounds": [
+                147.63,
+                262.36,
+                344.47,
+                393.54
+              ],
+              "center_rgb": [
+                255,
+                40,
+                40
+              ],
+              "contents": "A",
+              "type": "Square"
+            },
+            {
+              "bounds": [
+                147.63,
+                459.12997,
+                344.47,
+                524.72
+              ],
+              "center_rgb": [
+                255,
+                40,
+                40
+              ],
+              "contents": "B",
+              "type": "Square"
+            },
+            {
+              "bounds": [
+                147.63,
+                98.385,
+                344.47,
+                163.97499
+              ],
+              "center_rgb": [
+                254,
+                235,
+                69
+              ],
+              "contents": "C",
+              "type": "Highlight"
+            }
+          ],
+          "page": 0,
+          "page_count": 958,
+          "pdfkit_open": true,
+          "png": "<scratch>/save/pdfkit-replace-real-reopen.png"
+        },
+        "quicklook": {
+          "ms": 567.039,
+          "ok": true,
+          "png": "<scratch>/save/thumb-replace-real-reopen.png",
+          "png_bytes": 701059,
+          "qlmanage_stdout": "Testing Quick Look thumbnails with files:\n\t<scratch>/save/replace-real.pdf\n* <scratch>/save/replace-real.pdf produced one thumbnail\nDone producing thumbnails"
+        },
+        "xref": {
+          "file_len": 528634753,
+          "ok": true,
+          "sections": [
+            {
+              "bad_examples": [],
+              "bad_offsets": 0,
+              "free": 0,
+              "in_use": 47,
+              "offset": 528633541,
+              "prev": 528085169,
+              "size": 127878,
+              "subsections": 9,
+              "trailer": "trailer\r <</Info 14496 0 R /Root 127822 0 R /Size 127878/Prev 528085169/ID[<93AC6F95DF50D115C945BF67465B3951><FAA568AAB9BD9AB0942B05BB7F936720>]>>"
+            },
+            {
+              "bad_examples": [],
+              "bad_offsets": 0,
+              "free": 1,
+              "in_use": 1107,
+              "offset": 528085169,
+              "prev": 146,
+              "size": 127877,
+              "subsections": 992,
+              "trailer": "trailer\r <</Info 14496 0 R /Root 127822 0 R /Size 127877/Prev 146/ID[<93AC6F95DF50D115C945BF67465B3951><3349C7AC5908C1AAC5B84CD84BAECEBD>]>>"
+            },
+            {
+              "bad_examples": [],
+              "bad_offsets": 0,
+              "free": 0,
+              "in_use": 53,
+              "offset": 146,
+              "prev": 523644674,
+              "size": 127874,
+              "subsections": 1,
+              "trailer": "trailer <</Size 127874/Root 127822 0 R/Info 14496 0 R/ID[<93AC6F95DF50D115C945BF67465B3951><93AC6F95DF50D115C945BF67465B3951>]/Prev 523644674 >>"
+            },
+            {
+              "bad_examples": [],
+              "bad_offsets": 0,
+              "free": 1,
+              "in_use": 127820,
+              "offset": 523644674,
+              "prev": null,
+              "size": 127821,
+              "subsections": 1,
+              "trailer": "trailer<</Size 127821>>"
+            }
+          ],
+          "startxref": 528633541
+        }
+      }
+    }
+  ],
+  "test": "replace"
+}

@@ -1,0 +1,425 @@
+{
+  "colorsFromApObjects_rt1_rendered": [
+    {
+      "apObjects": [
+        {
+          "fill": [
+            255,
+            213,
+            0,
+            128
+          ],
+          "stroke": [
+            0,
+            0,
+            0,
+            128
+          ],
+          "strokeWidth": 1.0,
+          "type": "Path"
+        }
+      ],
+      "nm": "mpdf-hl-0001",
+      "type": "Highlight"
+    },
+    {
+      "apObjects": [
+        {
+          "fill": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "stroke": [
+            220,
+            0,
+            0,
+            255
+          ],
+          "strokeWidth": 1.0,
+          "type": "Path"
+        }
+      ],
+      "nm": "mpdf-ul-0001",
+      "type": "Underline"
+    },
+    {
+      "apObjects": [
+        {
+          "fill": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "stroke": [
+            0,
+            0,
+            220,
+            255
+          ],
+          "strokeWidth": 1.0,
+          "type": "Path"
+        }
+      ],
+      "nm": "mpdf-so-0001",
+      "type": "Strikeout"
+    },
+    {
+      "apObjects": [
+        {
+          "fill": [
+            255,
+            255,
+            204,
+            255
+          ],
+          "stroke": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "strokeWidth": 1.0,
+          "type": "Path"
+        },
+        {
+          "fill": [
+            0,
+            0,
+            255,
+            255
+          ],
+          "stroke": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "strokeWidth": 1.0,
+          "type": "Path"
+        },
+        {
+          "fill": [
+            0,
+            0,
+            255,
+            255
+          ],
+          "stroke": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "strokeWidth": 1.0,
+          "type": "Text"
+        }
+      ],
+      "nm": "mpdf-ft-0001",
+      "type": "FreeText"
+    },
+    {
+      "apObjects": [
+        {
+          "fill": [
+            255,
+            255,
+            170,
+            204
+          ],
+          "stroke": [
+            230,
+            0,
+            0,
+            204
+          ],
+          "strokeWidth": 3.0,
+          "type": "Path"
+        }
+      ],
+      "nm": "mpdf-sq-0001",
+      "type": "Square"
+    },
+    {
+      "apObjects": [
+        {
+          "fill": [
+            200,
+            230,
+            255,
+            255
+          ],
+          "stroke": [
+            0,
+            150,
+            0,
+            255
+          ],
+          "strokeWidth": 2.0,
+          "type": "Path"
+        }
+      ],
+      "nm": "mpdf-ci-0001",
+      "type": "Circle"
+    },
+    {
+      "apObjects": [
+        {
+          "fill": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "stroke": [
+            255,
+            120,
+            0,
+            255
+          ],
+          "strokeWidth": 2.0,
+          "type": "Path"
+        },
+        {
+          "fill": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "stroke": [
+            255,
+            120,
+            0,
+            255
+          ],
+          "strokeWidth": 2.0,
+          "type": "Path"
+        }
+      ],
+      "nm": "mpdf-ink-0001",
+      "type": "Ink"
+    },
+    {
+      "apObjects": [
+        {
+          "fill": [
+            255,
+            255,
+            0,
+            255
+          ],
+          "stroke": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "strokeWidth": 1.0,
+          "type": "Path"
+        }
+      ],
+      "nm": "mpdf-note-0001",
+      "type": "Text"
+    }
+  ],
+  "forceApByTinyRender": {
+    "apLenAfter8x8Render": [
+      43,
+      52
+    ],
+    "apLenAfterPageLoadOnly": [
+      0,
+      0
+    ],
+    "inspectSaved": {
+      "bytes": 12148,
+      "file": "<scratch>/annot/out/ap_force_saved.pdf",
+      "pages": [
+        {
+          "annotations": [
+            {
+              "AP": {
+                "BBox": [
+                  100,
+                  300,
+                  200,
+                  350
+                ],
+                "Matrix": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "contentHead": "/GS gs 1 0 0 RG\n1 w 100.5 300.5 99 49 re s\n",
+                "contentLen": 43,
+                "fonts": [],
+                "present": true,
+                "resourceKeys": [
+                  "ExtGState"
+                ]
+              },
+              "C": [
+                1,
+                0,
+                0
+              ],
+              "CA": 1,
+              "Rect": [
+                100,
+                300,
+                200,
+                350
+              ],
+              "Subtype": "/Square",
+              "keys": [
+                "AP",
+                "C",
+                "CA",
+                "PDFIUM_HasGeneratedAP",
+                "Rect",
+                "Subtype",
+                "Type"
+              ],
+              "obj": "17 0 R"
+            },
+            {
+              "AP": {
+                "BBox": [
+                  99.5,
+                  199.5,
+                  200.5,
+                  250.5
+                ],
+                "Matrix": [
+                  1,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0
+                ],
+                "contentHead": "/GS gs 1 0 0 RG\n1 w 100 200 m 100 200 l 200 250 l S\n",
+                "contentLen": 52,
+                "fonts": [],
+                "present": true,
+                "resourceKeys": [
+                  "ExtGState"
+                ]
+              },
+              "C": [
+                1,
+                0,
+                0
+              ],
+              "CA": 1,
+              "InkListLen": 1,
+              "Rect": [
+                99.5,
+                199.5,
+                200.5,
+                250.5
+              ],
+              "Subtype": "/Ink",
+              "keys": [
+                "AP",
+                "C",
+                "CA",
+                "InkList",
+                "PDFIUM_HasGeneratedAP",
+                "Rect",
+                "Subtype",
+                "Type"
+              ],
+              "obj": "18 0 R"
+            }
+          ],
+          "page": 0
+        },
+        {
+          "annotations": [],
+          "page": 1
+        }
+      ]
+    },
+    "renderMs": 0.43962500000000004
+  },
+  "noteCustomAp": {
+    "png": "<scratch>/annot/png/ap_note_custom-p0-pdfium.png",
+    "result": {
+      "apRead": "0 .784 1 rg 0 0 0 RG 1 w 100.5 304.5 23 19 re B 104 316 m 120 316 l 104 311 m 116 311 l S",
+      "getColorAfterSetAP": null,
+      "inspect": {
+        "bytes": 11589,
+        "file": "<scratch>/annot/out/ap_note_custom_saved.pdf",
+        "pages": [
+          {
+            "annotations": [
+              {
+                "AP": {
+                  "BBox": [
+                    100,
+                    300,
+                    124,
+                    324
+                  ],
+                  "Matrix": null,
+                  "contentHead": "0 .784 1 rg 0 0 0 RG 1 w 100.5 304.5 23 19 re B 104 316 m 120 316 l 104 311 m 116 311 l S",
+                  "contentLen": 89,
+                  "fonts": [],
+                  "present": true,
+                  "resourceKeys": null
+                },
+                "C": [
+                  0,
+                  0.784,
+                  1
+                ],
+                "CA": 1,
+                "Contents": "하늘색 메모",
+                "NM": "mpdf-note-custom",
+                "Rect": [
+                  100,
+                  300,
+                  124,
+                  324
+                ],
+                "Subtype": "/Text",
+                "keys": [
+                  "AP",
+                  "C",
+                  "CA",
+                  "Contents",
+                  "NM",
+                  "Rect",
+                  "Subtype",
+                  "Type"
+                ],
+                "obj": "17 0 R"
+              }
+            ],
+            "page": 0
+          },
+          {
+            "annotations": [],
+            "page": 1
+          }
+        ]
+      },
+      "setAP": true
+    }
+  },
+  "staleApAfterSetRect": {
+    "png": "<scratch>/annot/png/ap_stale_rect-p0-pdfium.png",
+    "result": {
+      "apAfterSetRect(그대로인지)": "/GS gs 1 0 0 RG\n2 w 101 301 98 48 re s\n",
+      "apBefore": "/GS gs 1 0 0 RG\n2 w 101 301 98 48 re s\n",
+      "setRect": true
+    }
+  }
+}
