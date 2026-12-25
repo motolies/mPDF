@@ -470,6 +470,30 @@ export function GearIcon(props: IconProps) {
   );
 }
 
+/** 즐겨찾기(별) 아이콘입니다. `filled` 면 채운 모양입니다(켜짐 표시). */
+export function StarIcon({ filled, ...props }: IconProps & { filled?: boolean }) {
+  return (
+    <Icon {...props}>
+      <path
+        d="m8 1.9 1.85 3.85 4.2.55-3.08 2.92.77 4.18L8 11.35 4.26 13.4l.77-4.18L1.95 6.3l4.2-.55Z"
+        fill={filled ? 'currentColor' : 'none'}
+      />
+    </Icon>
+  );
+}
+
+/** 목록으로 보기(작은 그림이 든 줄) 아이콘입니다. */
+export function ListViewIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="1.75" y="2.25" width="3" height="3" rx="0.5" />
+      <rect x="1.75" y="6.5" width="3" height="3" rx="0.5" />
+      <rect x="1.75" y="10.75" width="3" height="3" rx="0.5" />
+      <path d="M7.5 3.75h6.75M7.5 8h6.75M7.5 12.25h6.75" />
+    </Icon>
+  );
+}
+
 /** 쪽 개요(격자) 아이콘입니다. */
 export function OverviewIcon(props: IconProps) {
   return (
@@ -542,11 +566,13 @@ export function EraserIcon(props: IconProps) {
   );
 }
 
-/** 결과 목록 아이콘입니다. */
-export function ListIcon(props: IconProps) {
+/** 검색 결과 목록(돋보기가 든 목록) 아이콘입니다. 목차 아이콘과 구별되도록 돋보기를 겹칩니다. */
+export function SearchResultsIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <path d="M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.01M2.5 8h.01M2.5 12h.01" />
+      <path d="M2 3.5h12M2 8h3.5M2 12.5h3.5" />
+      <circle cx="10.25" cy="9.25" r="2.75" />
+      <path d="m12.25 11.25 2 2" />
     </Icon>
   );
 }

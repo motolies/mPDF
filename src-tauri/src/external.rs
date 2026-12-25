@@ -1,12 +1,14 @@
-//! 문서 안 링크의 바깥 주소를 기본 프로그램(브라우저·메일)으로 엽니다.
+//! 문서 안 링크의 바깥 주소를 기본 프로그램(브라우저·메일)으로 열고, 최근 파일을 Finder 에서 보여 줍니다.
 //!
 //! - http, https, mailto 만 엽니다(대소문자 무시). 앞뒤 공백은 지우고, 제어 문자가 들어 있으면 거절합니다.
 //!   PDF 안의 주소는 누구나 넣을 수 있으므로 파일·앱 전용 주소(`file:`, `javascript:` 등)를 열지 않습니다.
 //! - `tauri-plugin-opener` 의 Rust 함수만 부릅니다. 플러그인을 등록하지 않고 화면에 여는 권한도 주지
 //!   않으므로, 화면은 이 명령을 거쳐서만 주소를 엽니다.
 //! - 화면이 사용자에게 주소를 보여 주고 확인을 받은 뒤에 부릅니다(계약).
+//! - 파일 위치는 최근 파일 기록에 있는 경로만 보여 줍니다. 화면이 임의의 경로를 넘겨도 열지 않습니다.
 
 use crate::error::CommandError;
+use crate::recent::RecentStore;
 
 /// 열어도 되는 주소 방식과, 방식 뒤에 와야 하는 앞머리입니다.
 const ALLOWED: [(&str, &str); 3] = [("http", "//"), ("https", "//"), ("mailto", "")];
@@ -43,9 +45,45 @@ pub fn open(url: &str) -> Result<(), CommandError> {
         .map_err(|error| CommandError::other(format!("주소를 열지 못했습니다: {error}")))
 }
 
+/// 최근 파일 기록에 있는 경로인지 확인합니다. 없으면 거절하는 이유입니다.
+fn checked_recent<'a>(store: &RecentStore, path: &'a str) -> Result<&'a str, String> {
+    if store.contains(path) {
+        Ok(path)
+    } else {
+        Err(format!("최근 파일 기록에 없는 경로입니다: {path}"))
+    }
+}
+
+/// 최근 파일 기록에 있는 파일을 Finder(다른 OS 는 기본 파일 관리자)에서 선택해 보여 줍니다.
+/// 기록에 없는 경로는 `other` 오류이고, 파일이 없으면 `not-found` 입니다. 블로킹 풀에서 부릅니다.
+pub fn reveal_recent(store: &RecentStore, path: &str) -> Result<(), CommandError> {
+    const CONTEXT: &str = "파일 위치를 열지 못했습니다";
+    let path = checked_recent(store, path).map_err(CommandError::other)?;
+    tauri_plugin_opener::reveal_item_in_dir(path).map_err(|error| match error {
+        tauri_plugin_opener::Error::Io(error) => CommandError::io(CONTEXT, &error),
+        error => CommandError::other(format!("{CONTEXT}: {error}")),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 기록에 있는 경로만 받고, 기록에 없는 경로는 디스크에 있어도 거절합니다.
+    #[test]
+    fn reveals_only_recorded_paths() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = RecentStore::new(dir.path().join("recent.json"));
+        let path = |name: &str| dir.path().join(name).to_string_lossy().into_owned();
+        let (known, unknown) = (path("known.pdf"), path("unknown.pdf"));
+        std::fs::write(&unknown, b"%PDF-1.7").unwrap();
+        store.touch(&known, None).unwrap();
+
+        assert_eq!(checked_recent(&store, &known), Ok(known.as_str()));
+        assert!(checked_recent(&store, &unknown).is_err());
+        assert!(checked_recent(&store, "").is_err());
+        assert!(reveal_recent(&store, &unknown).is_err());
+    }
 
     /// http·https·mailto 는 대소문자와 상관없이 받고 앞뒤 공백을 지웁니다.
     #[test]

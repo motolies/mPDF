@@ -14,10 +14,12 @@ import {
   readingFullscreenShortcut,
   registerAppActionCommands,
   registerAppActionShortcuts,
+  registerStartScreenKeys,
   setReadingFullscreen,
   syncReadingFullscreen,
   toggleFocusMode,
   toggleOverview,
+  toggleStart,
 } from './app-actions';
 import { registerCommand, resetCommands, runCommand } from './commands';
 import { createShortcutManager, parseCombo, type ShortcutEvent } from './shortcuts';
@@ -75,6 +77,60 @@ describe('쪽 개요', () => {
 
     toggleOverview();
     expect(useUiStore.getState().overviewOpen).toBe(false);
+  });
+});
+
+describe('시작 화면 켜고 끄기', () => {
+  it('문서가 보이면 검색 막대·쪽 개요를 닫고 시작 화면을 켜고, 다시 부르면 돌아옵니다', async () => {
+    const tabId = await useDocsStore.getState().openPath('/a.pdf');
+    useSearchStore.getState().openSearch();
+    useUiStore.getState().setOverviewOpen(true);
+
+    toggleStart();
+    expect(useDocsStore.getState()).toMatchObject({ activeTabId: null, resumeTabId: tabId });
+    expect(useSearchStore.getState().open).toBe(false);
+    expect(useUiStore.getState().overviewOpen).toBe(false);
+
+    toggleStart();
+    expect(useDocsStore.getState().activeTabId).toBe(tabId);
+  });
+
+  it('열린 문서가 없으면 열기 대화상자를 띄웁니다', async () => {
+    const pick = vi.spyOn(getBackend(), 'pickPdfFiles').mockResolvedValue([]);
+    toggleStart();
+    await vi.waitFor(() => expect(pick).toHaveBeenCalledTimes(1));
+  });
+
+  it('Esc 는 문서를 덮고 있을 때만 받고, 집중 모드 Esc 보다 먼저 듭니다', async () => {
+    const manager = createShortcutManager({ isMac: true });
+    offs.push(registerAppActionShortcuts(manager), registerStartScreenKeys(manager));
+    expect(manager.handleKeyDown(press('Escape'))).toBe(false);
+
+    const tabId = await useDocsStore.getState().openPath('/a.pdf');
+    toggleFocusMode();
+    toggleStart();
+    expect(manager.handleKeyDown(press('Escape'))).toBe(true);
+    expect(useDocsStore.getState().activeTabId).toBe(tabId);
+    expect(useUiStore.getState().focusMode).toBe(true);
+
+    manager.handleKeyDown(press('Escape'));
+    expect(useUiStore.getState().focusMode).toBe(false);
+  });
+
+  it('메뉴나 대화상자가 열려 있으면 Esc 를 받지 않습니다(포커스가 그 밖에 있어도)', async () => {
+    const manager = createShortcutManager({ isMac: true });
+    offs.push(registerStartScreenKeys(manager));
+    await useDocsStore.getState().openPath('/a.pdf');
+    toggleStart();
+    try {
+      for (const opened of [':popover-open', 'dialog:modal']) {
+        vi.stubGlobal('document', { querySelector: (selector: string) => (selector.includes(opened) ? {} : null) });
+        expect(manager.handleKeyDown(press('Escape'))).toBe(false);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(useDocsStore.getState().activeTabId).toBeNull();
   });
 });
 

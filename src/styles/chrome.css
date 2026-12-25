@@ -1,5 +1,5 @@
 /*
- * 앱 크롬(도구 막대, 탭 막대, 사이드바, 검색 막대, 빈 화면, 알림) 스타일입니다.
+ * 앱 크롬(도구 막대, 탭 막대, 사이드바, 검색 막대, 알림) 스타일입니다. 시작 화면은 start.css 에 있습니다.
  * 색은 모두 tokens.css 의 토큰을 씁니다. 상태 표시는 ARIA 속성(aria-pressed, aria-selected)에서 읽어
  * 화면 상태와 보조기기 상태가 어긋나지 않게 합니다.
  */
@@ -496,6 +496,7 @@
   margin: 0;
   padding: var(--space-4);
   font-size: var(--font-size-sm);
+  text-wrap: balance;
   color: var(--color-text-muted);
 }
 
@@ -658,12 +659,29 @@
   color: var(--color-text-muted);
 }
 
+/* ── 문서 위에 뜨는 막대(속성·검색)의 층 ──────────── */
+/*
+ * 문서 영역 폭에 따라 두 막대의 자리를 바꾸는 컨테이너입니다. 막대 밖의 포인터는 문서로 지나갑니다.
+ * .document-area 를 컨테이너로 만들지 않은 까닭: 레이아웃 격리가 걸리면 그 안의 position: fixed(쪽 개요의 끌기 배지)가
+ * 화면이 아니라 문서 영역을 기준으로 놓여 어긋납니다. 쪽 개요(6)보다 아래입니다.
+ */
+.document-bars {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  container: document-bars / inline-size;
+  pointer-events: none;
+}
+
+.document-bars > * {
+  pointer-events: auto;
+}
+
 /* ── 검색 막대(문서 영역 위에 뜸) ─────────────────── */
 .searchbar {
   position: absolute;
   inset-block-start: var(--space-2);
   inset-inline-end: var(--space-4);
-  z-index: 5;
   display: flex;
   align-items: center;
   gap: var(--space-1);
@@ -723,28 +741,7 @@
   min-block-size: 26px;
 }
 
-/* ── 빈 화면·최근 파일 ─────────────────────────────── */
-.empty-state {
-  display: grid;
-  grid-area: 1 / 1;
-  place-items: center;
-  overflow: auto;
-  padding: var(--space-6);
-}
-
-.empty-state__inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-4);
-  inline-size: min(480px, 100%);
-}
-
-.empty-state__lead {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
+/* ── 주 동작 단추(시작 화면의 'PDF 열기') ──────────── */
 .primary-button {
   display: inline-flex;
   align-items: center;
@@ -769,78 +766,6 @@
   font-size: var(--font-size-xs);
   font-weight: 400;
   opacity: 0.8;
-}
-
-.recent {
-  align-self: stretch;
-}
-
-.recent__heading {
-  margin: var(--space-2) 0 var(--space-1);
-  padding-inline: var(--space-2);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  color: var(--color-text-muted);
-}
-
-.recent__list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.recent-item {
-  display: grid;
-  grid-template-areas:
-    'icon name meta'
-    'icon path path';
-  grid-template-columns: 16px minmax(0, 1fr) auto;
-  column-gap: var(--space-2);
-  inline-size: 100%;
-  padding: 6px var(--space-2);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: transparent;
-  text-align: start;
-}
-
-@media (hover: hover) {
-  .recent-item:hover {
-    background: var(--color-surface-hover);
-  }
-}
-
-.recent-item__icon {
-  grid-area: icon;
-  align-self: center;
-  color: var(--color-text-muted);
-}
-
-.recent-item__name {
-  grid-area: name;
-  overflow: hidden;
-  font-weight: 500;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.recent-item__meta {
-  grid-area: meta;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
-.recent-item__path {
-  grid-area: path;
-  overflow: hidden;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 /* ── 알림 ──────────────────────────────────────────── */
@@ -902,6 +827,7 @@
   margin: 2px 0 0;
   font-size: var(--font-size-sm);
   line-height: 1.45;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
@@ -1028,12 +954,18 @@
   background: var(--color-surface-hover);
 }
 
+/* 켜진 도구는 메뉴를 펼쳐도 주 단추와 같은 강조색 계열로 두고 조금 더 진하게 합니다. */
+.split-tool[data-active] .split-tool__more[aria-expanded='true'] {
+  background: var(--color-accent-soft-strong);
+}
+
 .split-tool__more[aria-disabled='true'] {
   opacity: 0.38;
 }
 
 @media (hover: hover) {
-  .split-tool__more:not([aria-disabled='true']):hover {
+  /* 켜진 도구는 올려도 색을 바꾸지 않습니다(주 단추의 눌린 상태와 같음). */
+  .split-tool:not([data-active]) .split-tool__more:not([aria-disabled='true']):hover {
     background: var(--color-surface-hover);
     color: var(--color-text);
   }
@@ -1091,18 +1023,24 @@
   color: var(--color-accent);
 }
 
+/* 아이콘이 없는 항목도 같은 칸을 두어 글자의 시작 위치를 맞춥니다. */
 .tool-menu__icon {
   display: grid;
   flex: none;
   place-items: center;
+  inline-size: 16px;
 }
 
+/* 기준 폭을 0 으로 두면(flex: 1) WebKit 이 메뉴 폭을 잴 때 글자 폭을 빼 줄이 꺾입니다. */
 .tool-menu__label {
-  flex: 1;
+  flex: 1 1 auto;
   font-size: var(--font-size-sm);
+  white-space: nowrap;
 }
 
 .tool-menu__hint {
+  flex: none;
+  margin-inline-start: var(--space-3);
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
@@ -1112,7 +1050,6 @@
   position: absolute;
   inset-block-start: var(--space-2);
   inset-inline-start: var(--space-4);
-  z-index: 5;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1126,9 +1063,20 @@
   font-size: var(--font-size-sm);
 }
 
-/* 검색 막대가 함께 뜨면 오른쪽 절반은 검색 막대 자리로 남깁니다. */
-.document-area:has(.searchbar) .props-bar {
+/* 검색 막대가 함께 뜨면 오른쪽은 검색 막대 자리로 남깁니다. */
+.document-bars:has(> .searchbar) .props-bar {
   max-inline-size: calc(100% - 440px - var(--space-6) - var(--space-4));
+}
+
+/*
+ * 남길 자리가 모자란 폭이면 검색 막대(높이 34px) 아래 줄로 내리고 문서 영역 폭을 다 씁니다.
+ * 경계가 1000px 인 까닭: 이보다 좁으면 옆자리가 520px 아래라 형광펜 막대가 세 줄로 꺾여, 아래 한 줄로 둘 때보다 문서를 더 가립니다.
+ */
+@container document-bars (max-width: 1000px) {
+  .document-bars:has(> .searchbar) .props-bar {
+    inset-block-start: calc(var(--space-2) + 34px + var(--space-2));
+    max-inline-size: calc(100% - var(--space-4) * 2);
+  }
 }
 
 .props-bar__title {
@@ -1141,15 +1089,10 @@
   display: flex;
   align-items: center;
   gap: 3px;
-  margin: 0;
-  padding: 0;
-  border: none;
 }
 
 .swatches__legend {
-  float: inline-start;
   margin-inline-end: var(--space-1);
-  padding: 0;
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
@@ -1163,9 +1106,12 @@
   border-radius: 50%;
 }
 
+/* WebKit 은 inset 만으로 라디오를 늘리지 않아 크기를 따로 적습니다(누를 수 있는 영역 22px). */
 .swatch input {
   position: absolute;
   inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
   margin: 0;
   border-radius: 50%;
   opacity: 0;
@@ -1175,7 +1121,7 @@
 .swatch__chip {
   inline-size: 16px;
   block-size: 16px;
-  border: 1px solid color-mix(in srgb, var(--color-text) 25%, transparent);
+  border: 1px solid var(--color-swatch-border);
   border-radius: 50%;
 }
 
@@ -1693,6 +1639,10 @@
 .tool-menu__item[role='menuitemradio'],
 .tool-menu__item[role='menuitemcheckbox'] {
   position: relative;
+}
+
+/* 체크할 수 있는 항목이 있는 메뉴는 모든 줄이 같은 체크 자리를 둡니다. */
+.tool-menu[data-checkable] :is(.tool-menu__item, .tool-menu__group-label) {
   padding-inline-start: 18px;
 }
 
@@ -1887,13 +1837,9 @@
   display: grid;
   gap: var(--space-1);
   min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: none;
 }
 
 .settings-field__label {
-  padding: 0;
   font-size: var(--font-size-sm);
   font-weight: 600;
 }
@@ -1901,6 +1847,7 @@
 .settings-field__hint {
   margin: 0;
   font-size: var(--font-size-xs);
+  text-wrap: balance;
   color: var(--color-text-muted);
 }
 

@@ -5,7 +5,7 @@ import { useEffect, useRef, type KeyboardEvent } from 'react';
 
 import { useDocsStore, useSearchStore, useSettingsStore, useSidebarOpen, useUiStore, type SearchState } from '../store';
 import { focusDocument } from './focus-document';
-import { ChevronDownIcon, ChevronUpIcon, CloseIcon, ListIcon, MatchCaseIcon, SearchIcon, WholeWordIcon } from './icons';
+import { ChevronDownIcon, ChevronUpIcon, CloseIcon, MatchCaseIcon, SearchIcon, SearchResultsIcon, WholeWordIcon } from './icons';
 import { ToolButton } from './ToolButton';
 
 /** 입력이 멈춘 뒤 검색을 시작하기까지 기다리는 시간입니다. */
@@ -139,7 +139,7 @@ function SearchBox({ tabId }: { tabId: string }) {
           <ChevronDownIcon />
         </ToolButton>
         <ToolButton label="결과 목록" pressed={listShown} onClick={toggleResultList}>
-          <ListIcon />
+          <SearchResultsIcon />
         </ToolButton>
         <ToolButton
           label="검색 닫기"

@@ -6,7 +6,7 @@ import { createRecordingHandle, installViewerHandle, resetViewerDouble } from '.
 import { setBackend, type Backend, type SavedView } from '../ipc';
 import { createMockBackend } from '../ipc/mock';
 import { registerCloseGuard, resetCloseGuards, type CloseGuard } from './close-guard';
-import { VIEW_SAVE_DELAY_MS, defaultInitialView, onTabRefreshed, resetDocsStore, useDocsStore } from './docs';
+import { VIEW_SAVE_DELAY_MS, defaultInitialView, isStartCovering, onTabRefreshed, resetDocsStore, useDocsStore } from './docs';
 import { createMemoryStorage, setPrefStorage } from './prefs';
 import { useSettingsStore } from './settings';
 
@@ -203,7 +203,7 @@ describe('처음 자리 고르기(PDF에 기록된 자리와 앱 데이터)', ()
           ...(await mock.openDocument(path)),
           docState: { bookmarks: [], bookPageStart: null, view: { page: 20, pageOffset: 0.5, savedAt: 1000 } },
         }),
-        recentFiles: async () => (lastOpened ? [{ path: '/a.pdf', name: 'a.pdf', lastOpened, view: local }] : []),
+        recentFiles: async () => (lastOpened ? [{ path: '/a.pdf', name: 'a.pdf', lastOpened, view: local, pinned: false }] : []),
       }).backend,
     );
     const tabId = await useDocsStore.getState().openPath('/a.pdf', options);
@@ -374,7 +374,7 @@ describe('최근 파일과의 순서', () => {
   it('최근 목록을 아직 읽지 않았으면 탭을 만들기 전에 읽어 initialView 를 준비합니다', async () => {
     const remembered: SavedView = { page: 12, pageOffset: 0.5, zoomMode: 'fit-page', zoom: 1 };
     const { backend } = trackedBackend({
-      recentFiles: async () => [{ path: '/a.pdf', name: 'a.pdf', lastOpened: 1, view: remembered }],
+      recentFiles: async () => [{ path: '/a.pdf', name: 'a.pdf', lastOpened: 1, view: remembered, pinned: false }],
     });
     setBackend(backend);
     // 탭이 처음 생기는 순간(뷰어가 마운트되는 순간)의 initialView 를 기록합니다.
@@ -424,6 +424,71 @@ describe('최근 파일과의 순서', () => {
     await Promise.all([opening, closing]);
     expect(events).toEqual(['touchRecent:done', 'saveView']);
     expect((await mock.recentFiles())[0]?.view).toEqual(stamped(viewA));
+  });
+});
+
+describe('최근 파일', () => {
+  it('문서를 열 때와 경로·쪽 수가 바뀔 때 그 문서의 쪽 수를 함께 기록합니다', async () => {
+    const { backend, calls } = trackedBackend();
+    setBackend(backend);
+    const touches = () => calls.filter((call) => call.name === 'touchRecent').map((call) => call.args);
+    const tabId = (await useDocsStore.getState().openPath('/a.pdf')) ?? '';
+    const doc = useDocsStore.getState().tabs[0]!.doc;
+
+    await useDocsStore.getState().replaceTabDoc(tabId, { ...doc, path: '/b.pdf' });
+    await useDocsStore.getState().refreshTab(tabId, { ...doc, path: '/b.pdf', pageCount: 30 });
+    // 아무것도 바뀌지 않았으면 기록하지 않습니다.
+    await useDocsStore.getState().refreshTab(tabId, { ...doc, path: '/b.pdf', pageCount: 30 });
+
+    expect(touches()).toEqual([
+      ['/a.pdf', 40],
+      ['/b.pdf', 40],
+      ['/b.pdf', 30],
+    ]);
+    expect(useDocsStore.getState().recentFiles.find((file) => file.path === '/b.pdf')?.pageCount).toBe(30);
+  });
+
+  it('즐겨찾기를 바꾸거나 제거하면 목록을 다시 읽습니다', async () => {
+    const mock = createMockBackend();
+    setBackend(mock);
+    await mock.touchRecent('/a.pdf', 40);
+    await useDocsStore.getState().setRecentPinned('/a.pdf', true);
+    expect(useDocsStore.getState().recentFiles).toMatchObject([{ path: '/a.pdf', pinned: true, pageCount: 40 }]);
+    await useDocsStore.getState().removeRecent('/a.pdf');
+    expect(useDocsStore.getState().recentFiles).toEqual([]);
+  });
+
+  it('실패하면 알림을 남기고 목록을 그대로 둡니다', async () => {
+    const fail = async () => {
+      throw new Error('disk full');
+    };
+    const { backend, names } = trackedBackend({ setRecentPinned: fail, removeRecent: fail, revealRecent: fail });
+    setBackend(backend);
+    const { setRecentPinned, removeRecent, revealRecent } = useDocsStore.getState();
+    await setRecentPinned('/a.pdf', true);
+    await setRecentPinned('/a.pdf', false);
+    await removeRecent('/a.pdf');
+    expect(useDocsStore.getState().notices.map((notice) => notice.message)).toEqual([
+      '즐겨찾기에 추가하지 못했습니다.',
+      '즐겨찾기를 해제하지 못했습니다.',
+      '목록에서 제거하지 못했습니다: a.pdf',
+    ]);
+    await revealRecent('/책/b.pdf');
+    expect(useDocsStore.getState().notices.at(-1)?.message).toBe('파일 위치를 열지 못했습니다: b.pdf');
+    expect(names()).not.toContain('recentFiles');
+  });
+
+  it('목록 읽기는 실패해도 끝난 것으로 표시합니다', async () => {
+    setBackend(
+      trackedBackend({
+        recentFiles: async () => {
+          throw new Error('broken');
+        },
+      }).backend,
+    );
+    expect(useDocsStore.getState().recentReady).toBe(false);
+    await useDocsStore.getState().loadRecent();
+    expect(useDocsStore.getState().recentReady).toBe(true);
   });
 });
 
@@ -548,6 +613,100 @@ describe('탭 닫기와 보기 위치 저장', () => {
 
     expect(useDocsStore.getState().notices).toHaveLength(1);
     expect(useDocsStore.getState().notices[0]?.message).toBe('읽던 위치를 저장하지 못했습니다.');
+  });
+});
+
+describe('시작 화면 켜고 끄기(showStart·leaveStart)', () => {
+  /** 탭 셋(a·b·c)을 열고 b 를 활성으로 둡니다. */
+  async function openThree() {
+    const tracked = trackedBackend();
+    setBackend(tracked.backend);
+    const docs = useDocsStore.getState();
+    const a = (await docs.openPath('/a.pdf')) ?? '';
+    const b = (await docs.openPath('/b.pdf')) ?? '';
+    const c = (await docs.openPath('/c.pdf')) ?? '';
+    docs.activateTab(b);
+    return { ...tracked, docs, a, b, c };
+  }
+  const now = () => useDocsStore.getState();
+
+  it('탭은 둔 채 활성 탭만 비우고, 떠나는 탭의 보기 위치를 저장합니다', async () => {
+    const { calls, docs, b } = await openThree();
+    installViewerHandle(b, createRecordingHandle(viewA));
+
+    docs.showStart();
+
+    expect(now()).toMatchObject({ activeTabId: null, resumeTabId: b });
+    expect(now().tabs).toHaveLength(3);
+    expect(isStartCovering(now())).toBe(true);
+    await vi.waitFor(() =>
+      expect(calls.filter((call) => call.name === 'saveView').at(-1)?.args).toEqual(['/b.pdf', stamped(viewA)]),
+    );
+  });
+
+  it('leaveStart 는 읽던 탭으로 돌아가고, 덮고 있지 않으면 아무 일도 하지 않습니다', async () => {
+    const { docs, a, b } = await openThree();
+    docs.showStart();
+    docs.leaveStart();
+    expect(now()).toMatchObject({ activeTabId: b, resumeTabId: null });
+
+    docs.activateTab(a);
+    docs.leaveStart();
+    expect(now().activeTabId).toBe(a);
+  });
+
+  it('두 번 켜도 돌아갈 탭을 잃지 않습니다', async () => {
+    const { docs, b } = await openThree();
+    docs.showStart();
+    docs.showStart();
+    expect(now().resumeTabId).toBe(b);
+  });
+
+  it('다른 탭을 닫아도 시작 화면에 머물고, 읽던 탭이 닫혔으면 마지막 탭으로 돌아갑니다', async () => {
+    const { docs, a, b, c } = await openThree();
+    docs.showStart();
+
+    await docs.closeTab(a);
+    expect(now()).toMatchObject({ activeTabId: null, resumeTabId: b });
+    await docs.closeTab(b);
+    expect(now()).toMatchObject({ activeTabId: null, resumeTabId: null });
+
+    docs.leaveStart();
+    expect(now().activeTabId).toBe(c);
+  });
+
+  it('탭을 모두 닫으면 돌아갈 탭이 없습니다', async () => {
+    const { docs, a, b, c } = await openThree();
+    docs.showStart();
+    for (const id of [a, c, b]) await docs.closeTab(id);
+    docs.leaveStart();
+    expect(now()).toMatchObject({ tabs: [], activeTabId: null, resumeTabId: null });
+    expect(isStartCovering(now())).toBe(false);
+  });
+
+  it('이미 열린 문서를 열거나 새 문서를 열면 시작 화면을 떠납니다', async () => {
+    const { docs, a } = await openThree();
+    docs.showStart();
+    expect(await docs.openPath('/a.pdf')).toBe(a);
+    expect(now()).toMatchObject({ activeTabId: a, resumeTabId: null });
+
+    docs.showStart();
+    const d = await docs.openPath('/d.pdf');
+    expect(now()).toMatchObject({ activeTabId: d, resumeTabId: null });
+  });
+
+  it('activateRelativeTab 은 방향과 상관없이 읽던 탭으로 돌아갑니다(탭이 하나여도)', async () => {
+    const { docs, a, b, c } = await openThree();
+    for (const delta of [1, -1] as const) {
+      docs.showStart();
+      docs.activateRelativeTab(delta);
+      expect(now().activeTabId).toBe(b);
+    }
+    await docs.closeTab(a);
+    await docs.closeTab(c);
+    docs.showStart();
+    docs.activateRelativeTab(1);
+    expect(now().activeTabId).toBe(b);
   });
 });
 

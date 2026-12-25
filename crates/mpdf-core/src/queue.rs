@@ -204,6 +204,12 @@ pub(crate) enum Job {
         height: u32,
         reply: Reply<(Bitmap, FileStamp)>,
     },
+    /// 세션 없이 파일의 첫 쪽을 긴 변 `max_size` 로 그립니다.
+    Cover {
+        path: PathBuf,
+        max_size: u32,
+        reply: Reply<(Bitmap, FileStamp)>,
+    },
     Outline {
         doc: DocId,
         reply: Reply<Vec<OutlineNode>>,
@@ -290,6 +296,7 @@ impl Job {
             Job::PageInfo { reply, .. } => drop(reply.send(Err(error))),
             Job::Tile { reply, .. } => drop(reply.send(Err(error))),
             Job::Thumbnail { reply, .. } => drop(reply.send(Err(error))),
+            Job::Cover { reply, .. } => drop(reply.send(Err(error))),
             Job::Outline { reply, .. } => drop(reply.send(Err(error))),
             Job::Search(task) => drop(task.reply.send(Err(error))),
             Job::TextRects { reply, .. } => drop(reply.send(Err(error))),

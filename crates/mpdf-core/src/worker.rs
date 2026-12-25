@@ -45,6 +45,7 @@ use pdfium_render::prelude::{
 
 use crate::annot_backend::AnnotBackend;
 use crate::document::{Document, same_file};
+use crate::engine::thumbnail_size;
 use crate::page_cache::PageCache;
 use crate::queue::{
     Envelope, ExportProgress, ExportSource, ExportTask, FileStamp, Job, ListTask, Opened, PageSel,
@@ -434,6 +435,14 @@ impl<'a> Worker<'a> {
                 let _ = reply.send(self.thumbnail(doc, page, width, height));
                 self.after_scan_step(doc);
             }
+            Job::Cover {
+                path,
+                max_size,
+                reply,
+            } => {
+                log(&self.queue, || "cover".into());
+                let _ = reply.send(self.cover(&path, max_size));
+            }
             Job::Outline { doc, reply } => {
                 log(&self.queue, || "outline".into());
                 let _ = reply.send(self.outline(doc));
@@ -725,6 +734,27 @@ impl<'a> Worker<'a> {
             rgba,
         };
         Ok((bitmap, stamp))
+    }
+
+    /// 파일을 잠깐 열어 첫 쪽을 긴 변 `max_size` 로 그리고 닫습니다. 쪽이 없으면 `PageOutOfRange` 입니다.
+    ///
+    /// 워커 안에서만 쓰는 임시 세션이라 엔진의 문서 목록·저널은 건드리지 않습니다. 그리다 실패하거나
+    /// 패닉해도 세션을 닫은 뒤 그 결과를 넘깁니다(패닉은 `run` 이 다른 작업과 같이 처리합니다).
+    fn cover(&mut self, path: &Path, max_size: u32) -> Result<(Bitmap, FileStamp), CoreError> {
+        let opened = self.open(path)?;
+        let doc = opened.doc_id;
+        let drawn = panic::catch_unwind(AssertUnwindSafe(|| {
+            let size = *opened.page_sizes.first().ok_or(CoreError::PageOutOfRange {
+                page: 0,
+                page_count: 0,
+            })?;
+            let (width, height) = thumbnail_size(size, max_size);
+            self.thumbnail(doc, 0, width, height)
+        }));
+        let closed = self.close(doc);
+        let drawn = drawn.unwrap_or_else(|payload| panic::resume_unwind(payload))?;
+        closed?;
+        Ok(drawn)
     }
 
     /// 책갈피 트리를 읽습니다.

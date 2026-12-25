@@ -188,6 +188,22 @@ export function isInsideOpenDialog(target: EventTarget | null): boolean {
   return typeof (target as Element).closest === 'function' && (target as Element).closest('dialog[open]') !== null;
 }
 
+/**
+ * 이벤트 대상이 열린 popover 메뉴 안에 있는지 확인합니다. 메뉴가 열린 동안의 키(Esc 로 닫기, 글자 키)는 메뉴의 것이라
+ * 앱 단축키가 가로채지 않습니다. 가로채면 Esc 가 메뉴를 닫지 못한 채 주석 도구만 풉니다(기본 동작을 막기 때문).
+ * 앱 툴팁(`popover="manual"`)은 포커스를 받지 않으므로 해당하지 않습니다.
+ */
+export function isInsideOpenMenu(target: EventTarget | null): boolean {
+  if (!target || typeof target !== 'object' || !('closest' in target)) return false;
+  if (typeof (target as Element).closest !== 'function') return false;
+  try {
+    return (target as Element).closest('[popover]:popover-open') !== null;
+  } catch {
+    // `:popover-open` 을 모르는 엔진이면 메뉴가 없는 것으로 봅니다.
+    return false;
+  }
+}
+
 /** 모달 대화상자가 떠 있는지 확인합니다(메뉴 명령을 막는 데 씀). */
 export function isModalOpen(): boolean {
   return typeof document !== 'undefined' && document.querySelector('dialog:modal') !== null;
@@ -267,9 +283,9 @@ export function createShortcutManager(options: { isMac: boolean }): ShortcutMana
     },
 
     handleKeyDown(event) {
-      // 다른 처리기가 이미 쓴 키, IME 조합 중인 키, 대화상자 안의 키는 건드리지 않습니다.
+      // 다른 처리기가 이미 쓴 키, IME 조합 중인 키, 대화상자·열린 메뉴 안의 키는 건드리지 않습니다.
       if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return false;
-      if (isInsideOpenDialog(event.target)) return false;
+      if (isInsideOpenDialog(event.target) || isInsideOpenMenu(event.target)) return false;
       const editable = isEditableTarget(event.target);
       for (let index = entries.length - 1; index >= 0; index -= 1) {
         const entry = entries[index];

@@ -9,7 +9,7 @@
 // - 쪽 번호는 책 쪽 번호 맞춤을 따릅니다.
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 
-import { getBackend, type Bitmap } from '../ipc';
+import { getBackend } from '../ipc';
 import { jumpTo, useBookmarkStore, useDocView, type DocTab } from '../store';
 import { useViewerState } from '../viewer';
 import {
@@ -19,6 +19,7 @@ import {
   visibleThumbnailRange,
   type ThumbnailMetrics,
 } from './thumbnail-layout';
+import { drawBitmap } from './draw-bitmap';
 import { focusDocumentAfterPointer, listMayHandleKey } from './focus-document';
 import { BookmarkIcon } from './icons';
 import { pageLabel, pageLabelText } from './page-labels';
@@ -240,7 +241,7 @@ function ThumbnailImage({
     const key = thumbnailKey(docId, revision, page, size);
     const cached = loader.peek(key);
     if (cached) {
-      draw(canvasRef.current, cached);
+      drawBitmap(canvasRef.current, cached);
       setState('ready');
       return;
     }
@@ -250,7 +251,7 @@ function ThumbnailImage({
       .get(key, () => getBackend().renderThumbnail(docId, page, size), controller.signal)
       .then((bitmap) => {
         if (controller.signal.aborted) return;
-        draw(canvasRef.current, bitmap);
+        drawBitmap(canvasRef.current, bitmap);
         setState('ready');
       })
       .catch((error: unknown) => {
@@ -266,14 +267,4 @@ function ThumbnailImage({
       <canvas ref={canvasRef} className="thumb__image" aria-hidden="true" />
     </div>
   );
-}
-
-/** 비트맵을 캔버스에 그립니다. 캔버스 화소 크기는 비트맵에 맞추고, 화면 크기는 CSS 가 정합니다. */
-function draw(canvas: HTMLCanvasElement | null, bitmap: Bitmap): void {
-  if (!canvas || bitmap.width === 0 || bitmap.height === 0) return;
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  // IPC 로 받은 버퍼는 일반 ArrayBuffer 입니다(SharedArrayBuffer 아님).
-  const image = new ImageData(bitmap.rgba as Uint8ClampedArray<ArrayBuffer>, bitmap.width, bitmap.height);
-  canvas.getContext('2d')?.putImageData(image, 0, 0);
 }

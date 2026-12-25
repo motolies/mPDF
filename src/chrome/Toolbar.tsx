@@ -1,5 +1,5 @@
 // 상단의 얇은 도구 막대 1줄입니다(스펙 5.1).
-// [열기·사이드바] | [뒤로·앞으로] [이전·쪽 번호·다음·책갈피] | [배율·맞춤·여백 잘라 보기·보기 방식▾] | [주석 도구 슬롯] ··· [상태] [검색·쪽 개요·집중·더보기▾] [끝 슬롯]
+// [열기(문서가 있으면 시작 화면)·사이드바] | [뒤로·앞으로] [이전·쪽 번호·다음·책갈피] | [배율·맞춤·여백 잘라 보기·보기 방식▾] | [주석 도구 슬롯] ··· [상태] [검색·쪽 개요·집중·더보기▾] [끝 슬롯]
 // 여백 잘라 보기 단추는 켜져 있으면 눌린 모양이고, 표본 쪽을 재는 동안 작은 점이 깜박이며, 이름·툴팁에 상태를 덧붙입니다.
 // 자주 쓰지 않는 것(나누기·합치기·인쇄·테마·설정, 다른 이름으로 저장)은 더보기 메뉴에 모아 한 줄을 지킵니다.
 // '보기 방식▾' 메뉴에는 보기 방식과 그 책의 보기 옵션(표지·여백 잘라 보기·돋보기·회전·전체 화면·책 쪽 번호)이 있습니다.
@@ -34,6 +34,7 @@ import {
   printActive,
   splitActive,
   toggleFocusMode,
+  toggleStart,
 } from './app-actions';
 import { runCommand } from './commands';
 import { focusDocument } from './focus-document';
@@ -112,7 +113,7 @@ export function Toolbar({ toolSlot, endSlot }: ToolbarProps) {
 
   const activeTabId = useDocsStore((state) => state.activeTabId);
   const opening = useDocsStore((state) => state.opening.length > 0);
-  const pickAndOpen = useDocsStore((state) => state.pickAndOpen);
+  const hasTabs = useDocsStore((state) => state.tabs.length > 0);
   const viewerState = useViewerState(activeTabId ?? '');
   const sidebarOpen = useSidebarOpen();
   const view = useDocView(activeTabId);
@@ -161,9 +162,16 @@ export function Toolbar({ toolSlot, endSlot }: ToolbarProps) {
       <ToolbarFoldContext.Provider value={folded}>
         <div ref={rowRef} role="toolbar" aria-label="문서 도구" className="toolbar__row">
           <div role="group" aria-label="파일" className="toolbar__group">
-            <ToolButton label="열기" shortcut="Mod+O" onClick={() => void pickAndOpen()}>
-              <OpenIcon />
-            </ToolButton>
+            {/* 문서가 있으면 시작 화면을 켜고 끄는 단추입니다. 파일 고르기는 시작 화면의 'PDF 열기'와 Mod+O 가 맡습니다. */}
+            {hasTabs ? (
+              <ToolButton label="시작 화면" pressed={!hasDoc} onClick={toggleStart}>
+                <OpenIcon />
+              </ToolButton>
+            ) : (
+              <ToolButton label="열기" shortcut="Mod+O" onClick={toggleStart}>
+                <OpenIcon />
+              </ToolButton>
+            )}
             <Fold id="sidebar">
               <ToolButton
                 label="사이드바"

@@ -1,10 +1,11 @@
-// 도구 막대·메뉴·단축키가 함께 부르는 앱 동작입니다(M3): 설정 열기, 쪽 개요, 집중 모드, 전체 화면으로 읽기, 인쇄·나누기·합치기, 업데이트 확인.
+// 도구 막대·메뉴·단축키가 함께 부르는 앱 동작입니다(M3): 설정 열기, 시작 화면 켜고 끄기, 쪽 개요, 집중 모드, 전체 화면으로 읽기, 인쇄·나누기·합치기, 업데이트 확인.
 // 메뉴 명령(settings, print, overview, focus-mode, reading-fullscreen, check-update)과 화면 단축키·도구 막대 단추가 같은 명령 표를 거칩니다.
 // 쪽 개요가 떠 있는 동안에는 쪽 작업 화면이 'overview' 명령을 덮어 받아 적용하지 않은 편집을 확인합니다.
 import { getBackend, type Backend } from '../ipc';
 import { openMergeDialog, openSplitDialog, printDocument } from '../pages';
-import { useDocsStore, useSearchStore, useUiStore, useUpdateStore } from '../store';
+import { isStartCovering, useDocsStore, useSearchStore, useUiStore, useUpdateStore } from '../store';
 import { registerCommand, runCommand } from './commands';
+import { isMenuOpen } from './nav-keys';
 import { getShortcutManager, isMacPlatform, isModalOpen, type ShortcutManager } from './shortcuts';
 
 /** 설정 단축키입니다(macOS 관례). */
@@ -48,6 +49,23 @@ export function toggleOverview(): void {
   } else if (activeTabId()) {
     useSearchStore.getState().closeSearch();
     ui.setOverviewOpen(true);
+  }
+}
+
+/**
+ * 시작 화면을 켜거나 끕니다(도구 막대의 폴더 단추). 켤 때는 문서에 딸린 검색 막대와 쪽 개요를 닫습니다.
+ * 열린 문서가 하나도 없으면 시작 화면이 이미 떠 있으므로 열기 대화상자를 띄웁니다.
+ */
+export function toggleStart(): void {
+  const docs = useDocsStore.getState();
+  if (docs.activeTabId) {
+    useSearchStore.getState().closeSearch();
+    useUiStore.getState().setOverviewOpen(false);
+    docs.showStart();
+  } else if (isStartCovering(docs)) {
+    docs.leaveStart();
+  } else {
+    void docs.pickAndOpen();
   }
 }
 
@@ -212,4 +230,19 @@ export function registerAppActionShortcuts(manager: ShortcutManager = getShortcu
     }),
   ];
   return () => offs.forEach((off) => off());
+}
+
+/**
+ * 시작 화면이 문서를 덮고 있을 때 읽던 문서로 돌아가는 Esc 를 등록하고, 해제 함수를 돌려줍니다.
+ * 그동안 다른 Esc(도구·집중 모드·돋보기 등)의 대상은 보이지 않으므로 이 Esc 가 먼저 들도록 가장 나중에 등록합니다.
+ * 메뉴·대화상자가 열려 있으면 포커스가 그 밖에 있어도 받지 않아, Esc 가 그쪽을 닫습니다.
+ */
+export function registerStartScreenKeys(manager: ShortcutManager = getShortcutManager()): () => void {
+  return manager.register({
+    keys: 'Escape',
+    run: () => useDocsStore.getState().leaveStart(),
+    when: () => isStartCovering(useDocsStore.getState()) && !isMenuOpen() && !isModalOpen(),
+    allowInInput: true,
+    description: '읽던 문서로 돌아가기',
+  });
 }

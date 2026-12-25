@@ -143,6 +143,27 @@ describe('createShortcutManager', () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
+  it('열린 대화상자·메뉴 안의 키는 가로채지 않아 Esc 가 그 대화상자·메뉴를 닫습니다', () => {
+    const manager = createShortcutManager({ isMac: true });
+    const run = vi.fn();
+    manager.register({ keys: ['Escape', 'H'], run });
+    /** `selector` 에만 걸리는(그 안에 있는) 가짜 요소입니다. */
+    const inside = (selector: string) =>
+      ({ tagName: 'BUTTON', isContentEditable: false, closest: (query: string) => (query === selector ? {} : null) }) as unknown as EventTarget;
+
+    for (const target of [inside('dialog[open]'), inside('[popover]:popover-open')]) {
+      const escape = keyEvent('Escape', { target });
+      expect(manager.handleKeyDown(escape)).toBe(false);
+      expect(escape.preventDefault).not.toHaveBeenCalled();
+      expect(manager.handleKeyDown(keyEvent('KeyH', { target }))).toBe(false);
+    }
+    expect(run).not.toHaveBeenCalled();
+
+    // 메뉴 밖(문서)에서는 그대로 동작합니다.
+    expect(manager.handleKeyDown(keyEvent('Escape', { target: inside('.mpdf-viewer') }))).toBe(true);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
   it('반복 입력은 allowRepeat 일 때만 실행하고, 아니면 기본 동작만 막습니다', () => {
     const manager = createShortcutManager({ isMac: false });
     const close = vi.fn();

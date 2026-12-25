@@ -20,6 +20,11 @@ export interface ToolButtonProps {
   /** 툴팁에 덧붙일 설명입니다. */
   hint?: string;
   /**
+   * 툴팁 글자를 이름과 다르게 할 때 줍니다. 목록의 항목마다 반복되는 단추는 이름에 항목 이름이 들어가 길어지므로
+   * (예: 시작 화면의 별), 툴팁에는 짧은 동작 문구만 보입니다. 없으면 `label` 입니다.
+   */
+  tooltip?: string;
+  /**
    * 누른 뒤 포커스를 스스로 옮기는 단추면 true 입니다(예: 책갈피를 달면 이름 입력란으로 감).
    * 도구 막대가 포인터 클릭 뒤 포커스를 문서로 돌려주지 않게 `data-keep-focus` 를 붙입니다.
    */
@@ -35,13 +40,13 @@ export interface ToolButtonProps {
 }
 
 /** 도구 막대·검색 막대에서 쓰는 아이콘 버튼입니다. 툴팁은 앱 툴팁(`data-tooltip`)으로 뜹니다. */
-export function ToolButton({ label, shortcut, pressed, disabled, hint, keepFocus, busy, onClick, children, className }: ToolButtonProps) {
+export function ToolButton({ label, shortcut, pressed, disabled, hint, tooltip, keepFocus, busy, onClick, children, className }: ToolButtonProps) {
   return (
     <button
       type="button"
       className={className ? `tool-button ${className}` : 'tool-button'}
       aria-label={label}
-      data-tooltip={tooltipText(label, shortcut, hint)}
+      data-tooltip={tooltipText(tooltip ?? label, shortcut, hint)}
       aria-pressed={pressed}
       aria-disabled={disabled || undefined}
       data-busy={busy || undefined}

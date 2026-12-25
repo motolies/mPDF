@@ -1,0 +1,394 @@
+/*
+ * 시작 화면(열린 문서가 없거나 문서를 둔 채 켰을 때) 스타일입니다: 이어 읽기, 즐겨찾기, 최근 파일의 표지 격자와 목록.
+ * 파일 이름·경로는 띄어쓰기 없이 길 수 있어 자리마다 말줄임이나 overflow-wrap 을 직접 정합니다(body 는 keep-all).
+ */
+.start {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+  overflow: hidden auto;
+  background: var(--color-bg); /* 흐린 작은 글자의 대비를 지키려고 문서 영역 배경보다 밝게 둡니다 */
+}
+
+/* 뜰 때 스크립트로 포커스를 받는 영역이라 테두리를 그리지 않습니다(.doc-pane 과 같음). */
+.start:focus {
+  outline: none;
+}
+
+.start--empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-6);
+}
+
+.start__inner {
+  display: grid;
+  gap: var(--space-6);
+  max-inline-size: 960px;
+  margin-inline: auto;
+  padding: var(--space-6);
+}
+
+.start__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.start__head :is(.primary-button, .start__return) {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* 'PDF 열기' 옆의 보조 단추라 같은 높이에 테두리만 둡니다. */
+.start__return {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+@media (hover: hover) {
+  .start__return:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+.start__lead {
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.start__views {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-inline-start: auto;
+}
+
+.start__heading {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-md);
+  font-weight: 600;
+}
+
+/* ── 묶음의 배치 ───────────────────────────────────── */
+.start-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 카드 안쪽 여백만큼 밖으로 내어 표지의 왼쪽 끝을 제목에 맞추고, 제목과의 간격을 다른 묶음과 같게 합니다. */
+.start-list--grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: var(--space-2);
+  margin: calc(var(--space-2) * -1);
+  margin-block-start: 0;
+}
+
+.start__heading:has(+ .start-list--grid) {
+  margin-block-end: 0;
+}
+
+.start-list--list {
+  margin-inline: calc(var(--space-2) * -1);
+}
+
+/* ── 항목 공통 ─────────────────────────────────────── */
+.start-entry {
+  position: relative;
+  min-inline-size: 0;
+}
+
+.start-entry__open {
+  inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  text-align: start;
+}
+
+.start-entry__name {
+  font-weight: 500;
+}
+
+.start-entry__meta,
+.start-entry__progress,
+.start-entry__time,
+.start-entry__folder {
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+/* 한 줄에서 넘치면 말줄임하는 글입니다. */
+.start-entry__meta,
+.start-entry__folder,
+.start-entry--list .start-entry__name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 두 줄까지 보이고 말줄임하는 이름입니다. 띄어쓰기 없는 긴 이름은 아무 데서나 꺾습니다. */
+.start-entry--grid .start-entry__name,
+.start-entry--resume .start-entry__name {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.start-entry__actions {
+  display: flex;
+}
+
+.start-entry__star[aria-pressed='true'] {
+  border-color: transparent;
+  background: transparent;
+}
+
+/*
+ * 별(즐겨찾기가 아닐 때)과 더 보기는 항목에 마우스를 올리거나 포커스가 들어갔을 때만 보입니다. 자리는 늘 둡니다.
+ * 이어 읽기는 하나뿐이고 가릴 표지도 없어 늘 보입니다.
+ */
+@media (hover: hover) {
+  .start-entry:hover > .start-entry__open {
+    background: var(--color-surface);
+  }
+
+  .start-entry:not(.start-entry--resume, :hover, :focus-within)
+    :is(.start-entry__star:not([aria-pressed='true']), .menu-trigger--more:not([aria-expanded='true'])) {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .start-entry__open {
+    transition: background-color var(--duration-fast);
+  }
+
+  .start-entry__actions .tool-button {
+    transition: opacity var(--duration-fast);
+  }
+}
+
+/* ── 표지 ──────────────────────────────────────────── */
+/* A4 비율 칸입니다. 그림은 비율을 지켜 가운데에 놓고, 종이 테두리는 그림에 두릅니다. */
+.cover {
+  position: relative;
+  display: block;
+  flex: none;
+  aspect-ratio: 210 / 297;
+  border-radius: 3px;
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+.cover[data-state='loading'] {
+  background: var(--color-thumb-paper);
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+
+.cover[data-state='error'] {
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+
+.cover__image {
+  position: absolute;
+  inset: 0;
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  margin: auto;
+  border-radius: 3px;
+  background: var(--color-thumb-paper);
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+
+.cover:not([data-state='ready']) .cover__image {
+  display: none;
+}
+
+.cover__icon {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+/* ── 진행률 띠 ─────────────────────────────────────── */
+.start-progress {
+  display: block;
+  overflow: hidden;
+  block-size: 3px;
+  border-radius: 999px;
+}
+
+.start-progress[data-known] {
+  background: color-mix(in srgb, var(--color-text) 16%, transparent);
+}
+
+.start-progress__fill {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+}
+
+@media (forced-colors: active) {
+  .start-progress[data-known] {
+    outline: 1px solid CanvasText;
+  }
+
+  .start-progress__fill {
+    background: Highlight;
+  }
+}
+
+/* ── 격자 카드 ─────────────────────────────────────── */
+.start-entry--grid .start-entry__open {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  block-size: 100%;
+}
+
+.start-entry--grid .start-progress {
+  flex: none;
+  margin-block: 6px;
+}
+
+.start-entry--grid .start-entry__name {
+  flex: none;
+  margin-block-end: 2px;
+  font-size: var(--font-size-sm);
+}
+
+/* 표지 오른쪽 위에 세로로 겹칩니다. 흰 표지 위에서도 보이게 바탕과 테두리를 둡니다. */
+.start-entry--grid .start-entry__actions {
+  position: absolute;
+  inset-block-start: calc(var(--space-2) + var(--space-1) + 1px);
+  inset-inline-end: calc(var(--space-2) + var(--space-1) + 1px);
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.start-entry--grid .start-entry__actions .tool-button {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+}
+
+@media (hover: hover) {
+  .start-entry--grid .start-entry__actions .tool-button:hover {
+    background: var(--color-surface-hover);
+  }
+}
+
+/* ── 이어 읽기 카드 ────────────────────────────────── */
+.start-entry--resume {
+  display: flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.start-entry--resume .start-entry__open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3);
+}
+
+.start-entry--resume .cover {
+  inline-size: 96px;
+}
+
+.start-entry__body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.start-entry--resume .start-entry__name {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.start-entry--resume .start-entry__progress {
+  font-size: var(--font-size-sm);
+}
+
+.start-entry--resume .start-progress {
+  max-inline-size: 360px;
+}
+
+/* 띠가 빈 기록은 자리도 두지 않습니다(격자와 달리 옆 카드와 맞출 것이 없음). */
+.start-entry--resume .start-progress:not([data-known]) {
+  display: none;
+}
+
+.start-entry--resume .start-entry__actions {
+  flex: none;
+  align-self: flex-start;
+  padding: var(--space-2);
+}
+
+/* ── 목록 ──────────────────────────────────────────── */
+.start-entry--list {
+  display: flex;
+  align-items: center;
+}
+
+.start-entry--list + .start-entry--list {
+  border-block-start: 1px solid var(--color-border);
+}
+
+/* 이름·진행률·시각은 글자 크기가 달라 밑선으로 맞춥니다. 폴더는 이름 아래 줄입니다. */
+.start-entry--list .start-entry__open {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 30px minmax(0, 1fr) 72px 80px;
+  align-items: baseline;
+  column-gap: var(--space-3);
+  padding-block: 6px;
+}
+
+.start-entry--list .cover {
+  grid-row: 1 / 3;
+  align-self: center;
+}
+
+.start-entry--list .cover__icon {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.start-entry--list .start-entry__folder {
+  grid-column: 2 / -1;
+}
+
+.start-entry--list .start-entry__progress,
+.start-entry--list .start-entry__time {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.start-entry--list .start-entry__actions {
+  flex: none;
+  padding-inline: var(--space-1) var(--space-2);
+}

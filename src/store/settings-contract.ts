@@ -61,6 +61,8 @@ export interface AppearanceSettings {
    * (문서를 누르거나 Esc 로 닫힘). 'auto' 는 창이 좁을 때만 겹쳐 띄웁니다.
    */
   sidebarMode: 'auto' | 'docked' | 'overlay';
+  /** 시작 화면(열린 문서가 없을 때)의 최근 파일 모양입니다. 'grid' 는 표지 격자, 'list' 는 조밀한 목록입니다. */
+  startView: 'grid' | 'list';
 }
 
 /** 주석 설정입니다. */
@@ -110,6 +112,7 @@ export const DEFAULT_SETTINGS: Settings = {
     showProgress: true,
     tabBar: 'auto',
     sidebarMode: 'auto',
+    startView: 'grid',
   },
   annotation: {
     keepTool: false,

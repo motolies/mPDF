@@ -67,14 +67,18 @@ impl ThumbCache {
 
     /// 캐시 파일을 읽어 RGBA 로 풉니다. 없거나 깨졌거나 크기가 기대와 다르면 `None` 입니다.
     pub(crate) fn load(&self, path: &Path, width: u32, height: u32) -> Option<Bitmap> {
+        self.load_any_size(path)
+            .filter(|bitmap| bitmap.width == width && bitmap.height == height)
+    }
+
+    /// 캐시 파일을 크기 대조 없이 읽어 RGBA 로 풉니다. 없거나 깨졌으면 `None` 입니다.
+    /// 문서를 열지 않아 쪽 크기를 모르는 표지 썸네일이 씁니다.
+    pub(crate) fn load_any_size(&self, path: &Path) -> Option<Bitmap> {
         let bytes = fs::read(path).ok()?;
         let image = image::load_from_memory_with_format(&bytes, ImageFormat::Jpeg).ok()?;
-        if image.width() != width || image.height() != height {
-            return None;
-        }
         Some(Bitmap {
-            width,
-            height,
+            width: image.width(),
+            height: image.height(),
             rgba: image.into_rgba8().into_raw(),
         })
     }
@@ -301,6 +305,10 @@ mod tests {
             cache.load(&path, 41, 64).is_none(),
             "크기가 다르면 무효여야 합니다"
         );
+        let any = cache
+            .load_any_size(&path)
+            .expect("크기를 몰라도 읽을 수 있어야 합니다");
+        assert_eq!((any.width, any.height), (40, 64));
 
         // 임시 파일이 남지 않아야 합니다.
         let leftovers: Vec<_> = fs::read_dir(path.parent().unwrap())
@@ -320,5 +328,6 @@ mod tests {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(&path, b"not a jpeg").unwrap();
         assert!(cache.load(&path, 10, 10).is_none());
+        assert!(cache.load_any_size(&path).is_none());
     }
 }

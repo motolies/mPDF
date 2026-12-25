@@ -13,6 +13,7 @@ import './styles/global.css';
 import './styles/app.css';
 import './styles/chrome.css';
 import './styles/panels.css';
+import './styles/start.css';
 
 /**
  * index.html 의 #root 에 앱을 마운트합니다.

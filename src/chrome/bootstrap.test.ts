@@ -104,6 +104,17 @@ describe('앱 메뉴 명령(close-tab)', () => {
     expect(useDocsStore.getState().activeTabId).toBe(b);
   });
 
+  it('시작 화면이 문서를 덮고 있으면 탭을 닫지 않고 읽던 문서로 돌아갑니다', async () => {
+    const { emit, closed } = await setup();
+    const a = await useDocsStore.getState().openPath('/a.pdf');
+    useDocsStore.getState().showStart();
+
+    emit('close-tab');
+
+    expect(useDocsStore.getState().activeTabId).toBe(a);
+    expect(closed).toEqual([]);
+  });
+
   it('열린 탭이 없으면 아무것도 하지 않습니다', async () => {
     const { emit, closed } = await setup();
 

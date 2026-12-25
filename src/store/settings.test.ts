@@ -86,6 +86,12 @@ describe('설정 읽기', () => {
     expect(defaultStyles.ink?.strokeWidth).toBe(12);
   });
 
+  it('시작 화면 모양은 격자·목록만 받고, 없거나 틀리면 격자입니다', () => {
+    expect(sanitizeSettings({}).appearance.startView).toBe('grid');
+    expect(sanitizeSettings({ appearance: { startView: 'list' } }).appearance.startView).toBe('list');
+    expect(sanitizeSettings({ appearance: { startView: 'table' } }).appearance.startView).toBe('grid');
+  });
+
   it('탭 줄은 자동·항상, 사이드바 여는 방식은 자동·붙이기·겹치기만 받고, 없거나 틀리면 자동입니다', () => {
     expect(DEFAULT_SETTINGS.appearance).toMatchObject({ tabBar: 'auto', sidebarMode: 'auto' });
     expect(sanitizeSettings({ appearance: { tabBar: 'always', sidebarMode: 'overlay' } }).appearance).toMatchObject({

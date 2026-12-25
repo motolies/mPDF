@@ -12,6 +12,7 @@
 //     그 목록이 쓰지 않는 키(목록의 ←/→ 등)는 받습니다.
 //   - 키보드로 들어간 값 조절 조작부(슬라이더·라디오 단추·너비 조절 구분선): 값 조절
 //   - 키보드로 들어간 단추 등의 Space: 그 단추 누르기
+//   - 시작 화면이 떠 있음(문서를 열어 둔 채 띄운 경우 포함): 숨은 문서의 쪽을 넘기지 않고 시작 화면 스크롤
 // 포인터로 눌러 포커스만 남은 조작부·목록·값 조절 조작부에서는 모두 받습니다.
 import type { NavKey } from '../viewer/contract';
 import { useDocsStore, useUiStore } from '../store';
@@ -199,8 +200,19 @@ function navKeyAllowed(event: KeyboardEvent, key: NavKey): boolean {
 }
 
 /**
+ * 포커스가 시작 화면 밖(도구 막대 단추, body 등)에 있으면 시작 화면으로 옮깁니다.
+ * 스크롤 자체는 브라우저의 기본 동작에 맡깁니다(기본 동작은 포커스가 있는 스크롤 영역에 적용됨).
+ */
+function aimKeyAtStartScreen(target: EventTarget | null): void {
+  if (typeof document === 'undefined') return;
+  const start = document.querySelector<HTMLElement>('.start');
+  if (start && !start.contains(target as Node | null)) start.focus({ preventScroll: true });
+}
+
+/**
  * 전역 탐색 키를 등록하고, 해제 함수를 돌려줍니다.
  * 받지 않는 상황이거나 뷰어가 처리하지 않았으면(false) 기본 동작을 막지 않습니다.
+ * 활성 탭이 없으면(시작 화면) 기본 동작이 시작 화면을 스크롤하게 하고 false 를 돌려줍니다.
  */
 export function registerNavigationKeys(manager: ShortcutManager = getShortcutManager()): () => void {
   return manager.register({
@@ -208,11 +220,14 @@ export function registerNavigationKeys(manager: ShortcutManager = getShortcutMan
     declinable: true,
     allowRepeat: true,
     description: '쪽 넘김',
-    when: () => useDocsStore.getState().activeTabId !== null,
     run: (event) => {
       const key = navKeyOf(event);
       const tabId = useDocsStore.getState().activeTabId;
-      if (!key || !tabId || !navKeyAllowed(event, key)) return false;
+      if (!key || !navKeyAllowed(event, key)) return false;
+      if (!tabId) {
+        aimKeyAtStartScreen(event.target);
+        return false;
+      }
       return getViewer(tabId)?.navigateByKey(key, event.shiftKey) ?? false;
     },
   });

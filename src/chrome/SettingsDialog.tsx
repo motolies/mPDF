@@ -377,6 +377,7 @@ function AnnotationSection() {
   const annotation = useSettingsStore((state) => state.settings.annotation);
   const update = useSettingsStore((state) => state.update);
   const [status, setStatus] = useState('');
+  const stylesLabelId = useId();
   return (
     <SettingsGroup title="주석" onReset={() => useSettingsStore.getState().reset('annotation')}>
       <ChoiceField<AnnotationSettings['defaultTool']>
@@ -398,8 +399,10 @@ function AnnotationSection() {
         checked={annotation.confirmOnClose}
         onChange={(confirmOnClose) => update('annotation', { confirmOnClose })}
       />
-      <fieldset className="settings-field settings-styles">
-        <legend className="settings-field__label">종류별 기본 색</legend>
+      <div className="settings-field settings-styles" role="group" aria-labelledby={stylesLabelId}>
+        <span id={stylesLabelId} className="settings-field__label">
+          종류별 기본 색
+        </span>
         <p className="settings-field__hint">
           바꾸면 다음에 만드는 주석부터 그 색을 씁니다. ‘지금 모양으로’는 마지막에 쓴 색·굵기·불투명도를 기본으로 삼습니다.
         </p>
@@ -423,7 +426,7 @@ function AnnotationSection() {
             {status}
           </span>
         </div>
-      </fieldset>
+      </div>
     </SettingsGroup>
   );
 }
@@ -484,7 +487,7 @@ function StorageSection() {
   const [cacheBytes, setCacheBytes] = useState<number | null>(null);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
-  const recentCount = useDocsStore((state) => state.recentFiles.length);
+  const recentCount = useDocsStore((state) => state.recentFiles.filter((file) => !file.pinned).length);
 
   useEffect(() => {
     let alive = true;
@@ -521,7 +524,7 @@ function StorageSection() {
   const clearRecent = async () => {
     const confirmed = await askConfirm({
       title: '최근 파일 기록을 지울까요?',
-      message: '최근 파일 목록과 이 컴퓨터에 기억한 읽던 위치가 지워집니다. 책갈피와 파일은 그대로 남습니다.',
+      message: '최근 파일 목록과 이 컴퓨터에 기억한 읽던 위치가 지워집니다. 즐겨찾기는 남습니다. 책갈피와 파일도 그대로입니다.',
       confirmLabel: '기록 지우기',
     });
     if (!confirmed) return;
@@ -696,7 +699,10 @@ function CheckField({
   );
 }
 
-/** 하나 고르기(라디오) 항목입니다. `hint` 를 주면 묶음 아래에 한 줄 설명을 붙이고 묶음 설명으로 읽힙니다. */
+/**
+ * 하나 고르기(라디오) 항목입니다. `hint` 를 주면 묶음 아래에 한 줄 설명을 붙이고 묶음 설명으로 읽힙니다.
+ * legend 는 격자 항목이 아니라 `gap` 이 듣지 않으므로, fieldset 대신 역할과 이름을 붙인 묶음을 씁니다(다른 항목과 간격을 맞춤).
+ */
 function ChoiceField<T extends string>({
   legend,
   hint,
@@ -711,10 +717,13 @@ function ChoiceField<T extends string>({
   onChange: (value: T) => void;
 }) {
   const name = useId();
+  const legendId = useId();
   const hintId = useId();
   return (
-    <fieldset className="settings-field" aria-describedby={hint ? hintId : undefined}>
-      <legend className="settings-field__label">{legend}</legend>
+    <div className="settings-field" role="radiogroup" aria-labelledby={legendId} aria-describedby={hint ? hintId : undefined}>
+      <span id={legendId} className="settings-field__label">
+        {legend}
+      </span>
       {hint ? (
         <p id={hintId} className="settings-field__hint">
           {hint}
@@ -734,7 +743,7 @@ function ChoiceField<T extends string>({
           </label>
         ))}
       </div>
-    </fieldset>
+    </div>
   );
 }
 

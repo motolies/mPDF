@@ -24,4 +24,10 @@ describe('ToolButton', () => {
     expect(html).toMatch(/data-tooltip="여백 잘라 보기 · 재는 중 \((⌘K|Ctrl\+K)\)"/);
     expect(html).toContain('aria-pressed="true"');
   });
+
+  it('툴팁 글자를 따로 주면 툴팁만 바뀌고 접근 가능한 이름은 그대로입니다', () => {
+    const html = render({ label: '보고서.pdf 즐겨찾기', tooltip: '즐겨찾기 해제', pressed: true });
+    expect(html).toContain('aria-label="보고서.pdf 즐겨찾기"');
+    expect(html).toContain('data-tooltip="즐겨찾기 해제"');
+  });
 });

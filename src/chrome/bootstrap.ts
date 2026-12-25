@@ -17,7 +17,7 @@ import { getBackend, type Backend } from '../ipc';
 import { NARROW_WINDOW_QUERY, selectActiveTab, useDocsStore, useSearchStore, useUiStore, useUpdateStore } from '../store';
 import { getViewer } from '../viewer';
 import { registerAnnotCommands, registerAnnotShortcuts } from './annot-commands';
-import { bindReadingFullscreenSync, registerAppActionCommands, registerAppActionShortcuts } from './app-actions';
+import { bindReadingFullscreenSync, registerAppActionCommands, registerAppActionShortcuts, registerStartScreenKeys } from './app-actions';
 import { registerAnnotCloseHandling } from './close-flow';
 import { registerCommand, runCommand } from './commands';
 import { bindDialogFocusReturn, returnFocusToDocument, trackFocusOrigin } from './focus-document';
@@ -74,6 +74,8 @@ export function useAppBootstrap(): void {
   // 겹쳐 띄운 사이드바의 Esc 는 주석 Esc 보다 먼저, 검색 닫기 Esc 보다는 나중에 듭니다.
   useEffect(() => registerSidebarOverlayKeys(), []);
   useGlobalShortcuts();
+  // 시작 화면이 문서를 덮고 있을 때의 Esc 는 모든 Esc 보다 먼저 듭니다.
+  useEffect(() => registerStartScreenKeys(), []);
 }
 
 /**
@@ -190,12 +192,14 @@ export function connectUpdates(backend: Pick<Backend, 'onUpdateChanged'> = getBa
 
 /**
  * 앱 기본 명령을 명령 표에 등록합니다. 반환값은 해제 함수입니다.
- * - close-tab: 활성 탭을 닫습니다(닫기 전 확인 가드를 거침). 열린 탭이 없으면 아무것도 하지 않습니다.
+ * - close-tab: 활성 탭을 닫습니다(닫기 전 확인 가드를 거침). 시작 화면이 문서를 덮고 있으면 보이지 않는 탭을 닫지 않고
+ *   읽던 문서로 돌아갑니다. 열린 탭이 없으면 아무것도 하지 않습니다.
  */
 export function registerAppCommands(): () => void {
   return registerCommand('close-tab', () => {
-    const tabId = useDocsStore.getState().activeTabId;
-    if (tabId) void useDocsStore.getState().closeTab(tabId);
+    const docs = useDocsStore.getState();
+    if (docs.activeTabId) void docs.closeTab(docs.activeTabId);
+    else docs.leaveStart();
   });
 }
 
@@ -270,8 +274,9 @@ function useGlobalShortcuts(): void {
   // 두 경로가 한 입력에 함께 오면 명령 표가 한 번만 실행합니다.
   useShortcut('Mod+W', () => runCommand('close-tab', 'shortcut'), {
     // 열린 탭이 없으면 처리하지 않아 OS 기본 동작(창 닫기)에 맡깁니다.
+    // 시작 화면이 문서를 덮고 있을 때는 탭이 있으므로 받습니다(창이 닫히지 않게).
     allowInInput: true,
-    when: hasActiveTab,
+    when: () => useDocsStore.getState().tabs.length > 0,
     description: '탭 닫기',
   });
   useShortcut(['Mod+=', 'Mod+Shift+=', 'Mod+Plus'], () => activeViewer()?.zoomIn(), {

@@ -1,7 +1,7 @@
 // 기본 사이드바 패널(썸네일, 목차, 책갈피, 주석 목록, 검색 결과)의 정의입니다.
 import { AnnotationListPanel } from './AnnotationListPanel';
 import { BookmarksPanel } from './BookmarksPanel';
-import { AnnotationsIcon, BookmarkIcon, ListIcon, OutlineIcon, ThumbnailsIcon } from './icons';
+import { AnnotationsIcon, BookmarkIcon, OutlineIcon, SearchResultsIcon, ThumbnailsIcon } from './icons';
 import { OutlinePanel } from './OutlinePanel';
 import { SearchResultsPanel } from './SearchResultsPanel';
 import type { SidebarPanelDef } from './Sidebar';
@@ -38,7 +38,7 @@ export const ANNOTATIONS_PANEL: SidebarPanelDef = {
 export const SEARCH_PANEL: SidebarPanelDef = {
   id: 'search',
   label: '검색 결과',
-  icon: <ListIcon />,
+  icon: <SearchResultsIcon />,
   render: (tab) => <SearchResultsPanel tab={tab} />,
 };
 

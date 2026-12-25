@@ -137,6 +137,7 @@
 
 .book-page-dialog__hint {
   font-size: var(--font-size-xs);
+  text-wrap: balance;
   color: var(--color-text-muted);
 }
 

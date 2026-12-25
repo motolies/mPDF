@@ -1,6 +1,7 @@
 //! 최근 파일 목록과 문서별 마지막 보기 위치를 앱 데이터 디렉터리의 JSON 파일 하나에 보관합니다.
 //!
-//! - 목록은 최근에 연 순서(맨 앞이 가장 최근)이며 최대 [`MAX_RECENT`] 개를 남깁니다.
+//! - 목록은 최근에 연 순서(맨 앞이 가장 최근)이며 최대 [`MAX_RECENT`] 개를 남깁니다. 즐겨찾기(`pinned`)는
+//!   이 개수에 들지 않고, 기록을 비워도(`clear`) 남습니다.
 //! - 조회할 때 디스크에 없는 파일은 응답에서 뺍니다. 외장 디스크처럼 잠시 없는 파일의 기록을
 //!   잃지 않도록 저장소에서는 지우지 않고, 새 파일이 들어오며 자연스럽게 밀려나게 둡니다.
 //! - 저장은 같은 폴더의 임시 파일에 쓴 뒤 이름 바꾸기로 교체해, 쓰는 도중 멈춰도 기존 목록이 남습니다
@@ -18,7 +19,7 @@ use tauri::{AppHandle, Manager, Runtime};
 
 use crate::json_store;
 
-/// 최근 파일 목록에 남기는 최대 개수입니다.
+/// 최근 파일 목록에 남기는 최대 개수입니다(즐겨찾기 제외).
 pub const MAX_RECENT: usize = 20;
 
 /// 앱 데이터 디렉터리 안의 저장 파일 이름입니다.
@@ -36,6 +37,12 @@ pub struct RecentFile {
     /// 마지막으로 연 시각(유닉스 밀리초)입니다.
     pub last_opened: u64,
     pub view: Option<SavedView>,
+    /// 즐겨찾기 여부입니다. 이 값을 두기 전의 기록은 거짓으로 읽습니다.
+    #[serde(default)]
+    pub pinned: bool,
+    /// 마지막으로 열었을 때의 쪽 수입니다(읽기 진행률용). 아직 모르면 없습니다.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page_count: Option<u32>,
 }
 
 /// 문서별로 기억하는 보기 상태입니다. 프런트의 `SavedView` 와 짝을 이룹니다.
@@ -98,14 +105,21 @@ impl RecentStore {
             .collect()
     }
 
-    /// 문서를 지금 열었다고 기록합니다.
-    pub fn touch(&self, path: &str) -> io::Result<()> {
-        self.touch_at(path, now_millis())
+    /// 저장소에 그 경로의 기록이 있는지 확인합니다. 파일이 디스크에 있는지는 보지 않습니다.
+    pub fn contains(&self, path: &str) -> bool {
+        let _guard = self.lock();
+        self.load().iter().any(|entry| entry.path == path)
+    }
+
+    /// 문서를 지금 열었다고 기록합니다. `page_count` 가 없으면 기록해 둔 쪽 수를 유지합니다.
+    pub fn touch(&self, path: &str, page_count: Option<u32>) -> io::Result<()> {
+        self.touch_at(path, page_count, now_millis())
     }
 
     /// 문서를 `now` 시각에 열었다고 기록합니다.
-    /// 이미 있으면 맨 앞으로 옮기고 보기 상태는 유지하며, 목록을 [`MAX_RECENT`] 개로 자릅니다.
-    fn touch_at(&self, path: &str, now: u64) -> io::Result<()> {
+    /// 이미 있으면 맨 앞으로 옮기고 보기 상태·즐겨찾기는 유지하며, 즐겨찾기가 아닌 기록을
+    /// [`MAX_RECENT`] 개로 자릅니다.
+    fn touch_at(&self, path: &str, page_count: Option<u32>, now: u64) -> io::Result<()> {
         let _guard = self.lock();
         let mut files = self.load();
         let previous = files
@@ -119,10 +133,12 @@ impl RecentStore {
                 path: path.to_owned(),
                 name: display_name(path),
                 last_opened: now,
-                view: previous.and_then(|entry| entry.view),
+                view: previous.as_ref().and_then(|entry| entry.view),
+                pinned: previous.as_ref().is_some_and(|entry| entry.pinned),
+                page_count: page_count.or(previous.and_then(|entry| entry.page_count)),
             },
         );
-        files.truncate(MAX_RECENT);
+        trim_unpinned(&mut files);
         self.store(&files)
     }
 
@@ -141,13 +157,43 @@ impl RecentStore {
         self.store(&files)
     }
 
-    /// 최근 파일 기록(문서별 보기 위치 포함)을 모두 지웁니다. 책갈피는 다른 저장소라 그대로입니다.
-    pub fn clear(&self) -> io::Result<()> {
+    /// 문서를 즐겨찾기에 넣거나 뺍니다. 목록에 없는 문서는 무시합니다.
+    /// 빼면 다시 개수 제한을 받으므로, 넘친 만큼 오래된 기록(뺀 문서일 수도 있음)을 지웁니다.
+    pub fn set_pinned(&self, path: &str, pinned: bool) -> io::Result<()> {
         let _guard = self.lock();
-        if self.load().is_empty() {
+        let mut files = self.load();
+        let Some(entry) = files.iter_mut().find(|entry| entry.path == path) else {
+            return Ok(());
+        };
+        if entry.pinned == pinned {
             return Ok(());
         }
-        self.store(&[])
+        entry.pinned = pinned;
+        trim_unpinned(&mut files);
+        self.store(&files)
+    }
+
+    /// 문서의 기록을 즐겨찾기 여부와 상관없이 지웁니다. 없으면 아무 일도 하지 않습니다.
+    pub fn remove(&self, path: &str) -> io::Result<()> {
+        self.retain(|entry| entry.path != path)
+    }
+
+    /// 최근 파일 기록(문서별 보기 위치 포함)을 지웁니다. 즐겨찾기는 보기 위치까지 그대로 두고, 책갈피는
+    /// 다른 저장소라 그대로입니다.
+    pub fn clear(&self) -> io::Result<()> {
+        self.retain(|entry| entry.pinned)
+    }
+
+    /// 조건에 맞는 기록만 남깁니다. 지울 것이 없으면 쓰지 않습니다.
+    fn retain(&self, keep: impl FnMut(&RecentFile) -> bool) -> io::Result<()> {
+        let _guard = self.lock();
+        let mut files = self.load();
+        let before = files.len();
+        files.retain(keep);
+        if files.len() == before {
+            return Ok(());
+        }
+        self.store(&files)
     }
 
     /// 같은 프로세스 안의 동시 호출을 직렬화하는 잠금을 얻습니다.
@@ -202,6 +248,18 @@ impl RecentState {
     pub fn store(&self) -> Result<Arc<RecentStore>, String> {
         self.0.clone()
     }
+}
+
+/// 최근 순 목록에서 즐겨찾기가 아닌 기록을 앞에서부터 [`MAX_RECENT`] 개만 남깁니다.
+fn trim_unpinned(files: &mut Vec<RecentFile>) {
+    let mut unpinned = 0;
+    files.retain(|entry| {
+        if entry.pinned {
+            return true;
+        }
+        unpinned += 1;
+        unpinned <= MAX_RECENT
+    });
 }
 
 /// 목록에 보일 이름(파일 이름)을 만듭니다. 파일 이름이 없으면 경로 전체를 씁니다.
@@ -260,15 +318,15 @@ mod tests {
     #[test]
     fn touch_moves_document_to_front() {
         let (_dir, store, files) = fixture(3);
-        store.touch_at(&files[0], 100).unwrap();
-        store.touch_at(&files[1], 200).unwrap();
-        store.touch_at(&files[2], 300).unwrap();
+        store.touch_at(&files[0], None, 100).unwrap();
+        store.touch_at(&files[1], None, 200).unwrap();
+        store.touch_at(&files[2], None, 300).unwrap();
         assert_eq!(
             paths(&store),
             vec![files[2].clone(), files[1].clone(), files[0].clone()]
         );
 
-        store.touch_at(&files[0], 400).unwrap();
+        store.touch_at(&files[0], None, 400).unwrap();
         let list = store.list();
         assert_eq!(
             list.iter().map(|e| &e.path).collect::<Vec<_>>(),
@@ -283,7 +341,7 @@ mod tests {
     fn keeps_only_most_recent_twenty() {
         let (_dir, store, files) = fixture(MAX_RECENT + 3);
         for (index, path) in files.iter().enumerate() {
-            store.touch_at(path, index as u64).unwrap();
+            store.touch_at(path, None, index as u64).unwrap();
         }
         let list = paths(&store);
         assert_eq!(list.len(), MAX_RECENT);
@@ -298,10 +356,10 @@ mod tests {
     #[test]
     fn hides_missing_files_but_keeps_records() {
         let (dir, store, files) = fixture(2);
-        store.touch_at(&files[0], 1).unwrap();
-        store.touch_at(&files[1], 2).unwrap();
+        store.touch_at(&files[0], None, 1).unwrap();
+        store.touch_at(&files[1], None, 2).unwrap();
         let missing = dir.path().join("없는-문서.pdf");
-        store.touch_at(&missing.to_string_lossy(), 3).unwrap();
+        store.touch_at(&missing.to_string_lossy(), None, 3).unwrap();
 
         fs::remove_file(&files[1]).unwrap();
         assert_eq!(paths(&store), vec![files[0].clone()]);
@@ -315,8 +373,8 @@ mod tests {
     #[test]
     fn saved_view_survives_restart_and_retouch() {
         let (dir, store, files) = fixture(2);
-        store.touch_at(&files[0], 1).unwrap();
-        store.touch_at(&files[1], 2).unwrap();
+        store.touch_at(&files[0], None, 1).unwrap();
+        store.touch_at(&files[1], None, 2).unwrap();
         store.save_view(&files[0], sample_view()).unwrap();
 
         // 앱을 다시 띄운 것처럼 같은 파일로 새 저장소를 만듭니다.
@@ -327,7 +385,7 @@ mod tests {
         assert_eq!(list[0].view, None);
 
         // 다시 열어도 보기 상태는 유지됩니다.
-        reopened.touch_at(&files[0], 3).unwrap();
+        reopened.touch_at(&files[0], None, 3).unwrap();
         assert_eq!(reopened.list()[0].view, Some(sample_view()));
     }
 
@@ -335,17 +393,103 @@ mod tests {
     #[test]
     fn clear_removes_all_records() {
         let (_dir, store, files) = fixture(2);
-        store.touch_at(&files[0], 1).unwrap();
-        store.touch_at(&files[1], 2).unwrap();
+        store.touch_at(&files[0], None, 1).unwrap();
+        store.touch_at(&files[1], None, 2).unwrap();
         store.save_view(&files[0], sample_view()).unwrap();
 
         store.clear().unwrap();
         assert!(store.list().is_empty());
 
-        store.touch_at(&files[0], 3).unwrap();
+        store.touch_at(&files[0], None, 3).unwrap();
         let list = store.list();
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].view, None, "지운 보기 상태가 되살아나면 안 됩니다");
+    }
+
+    /// 즐겨찾기는 스무 개 제한에서 빠지고, 해제하면 다시 제한을 받아 오래된 기록부터 빠집니다.
+    #[test]
+    fn pinned_files_are_exempt_from_limit_until_unpinned() {
+        let (_dir, store, files) = fixture(MAX_RECENT + 3);
+        for (index, path) in files.iter().enumerate() {
+            store.touch_at(path, None, index as u64).unwrap();
+            if index < 2 {
+                store.set_pinned(path, true).unwrap();
+            }
+        }
+        // 즐겨찾기 0·1 과 그 밖의 최근 스무 개(3~22)가 남고 2 만 밀려났습니다.
+        let list = paths(&store);
+        assert_eq!(list.len(), MAX_RECENT + 2);
+        assert!(list.contains(&files[0]) && list.contains(&files[1]));
+        assert!(!list.contains(&files[2]));
+
+        // 가장 오래된 0 을 해제하면 0 이 제한에 걸립니다.
+        store.set_pinned(&files[0], false).unwrap();
+        let list = paths(&store);
+        assert_eq!(list.len(), MAX_RECENT + 1);
+        assert!(!list.contains(&files[0]) && list.contains(&files[1]));
+
+        // 다시 열어 맨 앞으로 온 1 을 해제하면 1 은 남고 가장 오래된 3 이 빠집니다.
+        store.touch_at(&files[1], None, 100).unwrap();
+        store.set_pinned(&files[1], false).unwrap();
+        let list = paths(&store);
+        assert_eq!(list.len(), MAX_RECENT);
+        assert_eq!(list[0], files[1]);
+        assert!(!list.contains(&files[3]) && list.contains(&files[4]));
+    }
+
+    /// 기록을 비워도 즐겨찾기는 보기 상태까지 남습니다.
+    #[test]
+    fn clear_keeps_pinned_files() {
+        let (_dir, store, files) = fixture(3);
+        for (index, path) in files.iter().enumerate() {
+            store.touch_at(path, Some(30), index as u64).unwrap();
+        }
+        store.save_view(&files[1], sample_view()).unwrap();
+        store.set_pinned(&files[1], true).unwrap();
+
+        store.clear().unwrap();
+        let list = store.list();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].path, files[1]);
+        assert_eq!(list[0].view, Some(sample_view()));
+        assert_eq!(list[0].page_count, Some(30));
+        assert!(list[0].pinned);
+    }
+
+    /// 한 건을 즐겨찾기여도 지우고, 기록에 없는 경로는 저장 파일을 만들지 않고 무시합니다.
+    #[test]
+    fn remove_and_pin_ignore_unknown_paths() {
+        let (_dir, store, files) = fixture(2);
+        store.remove(&files[0]).unwrap();
+        store.set_pinned(&files[0], true).unwrap();
+        store.clear().unwrap();
+        assert!(!store.file.exists());
+
+        store.touch_at(&files[0], None, 1).unwrap();
+        store.touch_at(&files[1], None, 2).unwrap();
+        store.set_pinned(&files[0], true).unwrap();
+        assert!(store.contains(&files[0]));
+        store.remove(&files[0]).unwrap();
+        assert!(!store.contains(&files[0]));
+        assert_eq!(paths(&store), vec![files[1].clone()]);
+    }
+
+    /// 다시 열어도 즐겨찾기와 쪽 수를 유지하고, 새 쪽 수를 받으면 바꿉니다.
+    #[test]
+    fn touch_keeps_pinned_and_page_count() {
+        let (_dir, store, files) = fixture(1);
+        store.touch_at(&files[0], Some(120), 1).unwrap();
+        store.set_pinned(&files[0], true).unwrap();
+
+        store.touch_at(&files[0], None, 2).unwrap();
+        let entry = store.list().remove(0);
+        assert!(entry.pinned);
+        assert_eq!(entry.page_count, Some(120));
+
+        store.touch_at(&files[0], Some(121), 3).unwrap();
+        let entry = store.list().remove(0);
+        assert!(entry.pinned);
+        assert_eq!(entry.page_count, Some(121));
     }
 
     /// 목록에 없는 문서의 보기 상태는 무시합니다.
@@ -365,11 +509,11 @@ mod tests {
         fs::write(&store.file, b"{ not json").unwrap();
         assert!(store.list().is_empty());
 
-        store.touch_at(&files[0], 1).unwrap();
+        store.touch_at(&files[0], None, 1).unwrap();
         assert_eq!(paths(&store), vec![files[0].clone()]);
     }
 
-    /// `savedAt` 이 생기기 전의 저장 파일을 그대로 읽고, 다시 쓸 때 없는 값을 지어내지 않습니다.
+    /// `savedAt`·`pinned`·`pageCount` 가 생기기 전의 저장 파일을 그대로 읽고, 다시 쓸 때 없는 값을 지어내지 않습니다.
     #[test]
     fn reads_views_saved_before_saved_at_existed() {
         let (_dir, store, files) = fixture(1);
@@ -388,12 +532,17 @@ mod tests {
             saved_at: None,
             ..sample_view()
         };
-        assert_eq!(store.list()[0].view, Some(expected));
+        let entry = store.list().remove(0);
+        assert_eq!(entry.view, Some(expected));
+        // 즐겨찾기·쪽 수가 생기기 전의 기록이기도 합니다.
+        assert!(!entry.pinned);
+        assert_eq!(entry.page_count, None);
 
-        store.touch_at(&files[0], 8).unwrap();
+        store.touch_at(&files[0], None, 8).unwrap();
         let json: serde_json::Value =
             serde_json::from_slice(&fs::read(&store.file).unwrap()).unwrap();
         assert!(json["files"][0]["view"].get("savedAt").is_none());
+        assert!(json["files"][0].get("pageCount").is_none());
         store.save_view(&files[0], sample_view()).unwrap();
         assert_eq!(store.list()[0].view, Some(sample_view()));
     }
@@ -402,7 +551,8 @@ mod tests {
     #[test]
     fn store_uses_camel_case_and_leaves_no_temp_file() {
         let (_dir, store, files) = fixture(1);
-        store.touch_at(&files[0], 42).unwrap();
+        store.touch_at(&files[0], Some(300), 42).unwrap();
+        store.set_pinned(&files[0], true).unwrap();
         store.save_view(&files[0], sample_view()).unwrap();
 
         let json: serde_json::Value =
@@ -410,6 +560,8 @@ mod tests {
         assert_eq!(json["version"], STORE_VERSION);
         let entry = &json["files"][0];
         assert_eq!(entry["lastOpened"], 42);
+        assert_eq!(entry["pinned"], true);
+        assert_eq!(entry["pageCount"], 300);
         assert_eq!(entry["view"]["pageOffset"], 0.25);
         assert_eq!(entry["view"]["zoomMode"], "fit-width");
         assert_eq!(entry["view"]["savedAt"], 1_766_600_000_000_u64);

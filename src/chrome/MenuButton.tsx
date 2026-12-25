@@ -9,7 +9,7 @@ import { useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefOb
 
 import { KEEP_FOCUS_ATTRIBUTE } from './focus-document';
 import { CaretDownIcon } from './icons';
-import { moveMenuFocus, openMenuAt } from './popover-menu';
+import { focusMenuItem, moveMenuFocus, placeMenu, placeMenuBeforeOpen } from './popover-menu';
 import { formatCombo } from './shortcuts';
 import { tooltipText } from './tooltip';
 
@@ -56,14 +56,25 @@ export interface MenuPopoverProps {
 
 /** 메뉴 popover 입니다. 단추의 `popoverTarget` 이 이 요소의 id 를 가리켜 엽니다. */
 export function MenuPopover({ id, menuRef, triggerRef, label, entries, onOpenChange, focusFirst }: MenuPopoverProps) {
-  /** 열리면 단추 아래에 놓고(화면 밖이면 위로) 항목에 포커스를 줍니다. */
+  // 체크할 수 있는 항목이 하나라도 있으면 모든 항목이 같은 체크 자리를 두어 아이콘·글자의 시작 위치를 맞춥니다.
+  const checkable = entries.some((entry) => entry.kind === 'item' && entry.checked !== undefined);
+
+  /**
+   * 열리기 직전에 자리를 잡습니다. toggle 은 열린 뒤 비동기로 와서, 거기서만 잡으면 Chromium 이 첫 프레임을 (0,0)에 그립니다.
+   */
+  const onBeforeToggle = (event: ToggleEvent<HTMLDivElement>) => {
+    if (event.newState === 'open' && menuRef.current && triggerRef.current) placeMenuBeforeOpen(menuRef.current, triggerRef.current);
+  };
+
+  /** 열리면 실제 크기로 자리를 한 번 더 맞추고(화면 밖이면 위로) 항목에 포커스를 줍니다. */
   const onToggle = (event: ToggleEvent<HTMLDivElement>) => {
     const isOpen = event.newState === 'open';
     onOpenChange(isOpen);
     const menu = menuRef.current;
     const trigger = triggerRef.current;
     if (!isOpen || !menu || !trigger) return;
-    openMenuAt(menu, trigger);
+    placeMenu(menu, trigger);
+    focusMenuItem(menu);
     if (focusFirst) menu.querySelector<HTMLElement>('[role^="menuitem"]:not([aria-disabled="true"])')?.focus();
   };
 
@@ -80,7 +91,15 @@ export function MenuPopover({ id, menuRef, triggerRef, label, entries, onOpenCha
   };
 
   return (
-    <div ref={menuRef} id={id} popover="auto" className="tool-menu" onToggle={onToggle}>
+    <div
+      ref={menuRef}
+      id={id}
+      popover="auto"
+      className="tool-menu"
+      data-checkable={checkable || undefined}
+      onBeforeToggle={onBeforeToggle}
+      onToggle={onToggle}
+    >
       <div role="menu" aria-label={label} onKeyDown={onMenuKeyDown}>
         {entries.map((entry) => {
           if (entry.kind === 'separator') return <hr key={entry.id} className="tool-menu__sep" />;
@@ -128,6 +147,8 @@ export interface MenuButtonProps {
   entries: readonly MenuEntry[];
   /** 툴팁에 덧붙일 설명입니다. */
   hint?: string;
+  /** 툴팁 글자를 이름과 다르게 할 때 줍니다(이름에 항목 이름이 들어가 길어지는 단추). 없으면 `label` 입니다. */
+  tooltip?: string;
   disabled?: boolean;
   /** 메뉴의 접근 가능한 이름입니다. 없으면 단추 이름입니다. */
   menuLabel?: string;
@@ -137,7 +158,7 @@ export interface MenuButtonProps {
 }
 
 /** 메뉴 단추입니다. */
-export function MenuButton({ label, icon, entries, hint, disabled, menuLabel, className, focusFirst }: MenuButtonProps) {
+export function MenuButton({ label, icon, entries, hint, tooltip, disabled, menuLabel, className, focusFirst }: MenuButtonProps) {
   const menuId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -150,7 +171,7 @@ export function MenuButton({ label, icon, entries, hint, disabled, menuLabel, cl
         type="button"
         className={`tool-button menu-trigger${className ? ` ${className}` : ''}`}
         aria-label={label}
-        data-tooltip={tooltipText(label, undefined, hint)}
+        data-tooltip={tooltipText(tooltip ?? label, undefined, hint)}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-disabled={disabled || undefined}

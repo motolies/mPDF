@@ -267,11 +267,7 @@ impl Engine {
     ) -> Result<Bitmap, CoreError> {
         let entry = self.entry(doc)?;
         check_page(&entry, page)?;
-        if max_size == 0 || max_size > MAX_THUMBNAIL_SIZE {
-            return Err(CoreError::InvalidArgument(format!(
-                "썸네일 크기는 1~{MAX_THUMBNAIL_SIZE} 이어야 합니다: {max_size}"
-            )));
-        }
+        check_thumbnail_size(max_size)?;
         let (width, height) = thumbnail_size(entry.page_sizes[page as usize], max_size);
         let path = self.thumbs.entry_path(&entry.thumb_key, page, max_size);
         if let Some(bitmap) = self.thumbs.load(&path, width, height) {
@@ -295,6 +291,33 @@ impl Engine {
             self.thumbs.entry_path(&key, page, max_size)
         };
         let _ = self.thumbs.store(&path, &bitmap);
+        Ok(bitmap)
+    }
+
+    /// 문서 세션을 만들지 않고 파일의 첫 쪽(표지)을 긴 변이 `max_size` 픽셀인 썸네일로 반환합니다.
+    ///
+    /// 디스크 캐시를 먼저 봅니다. 키는 [`Self::open_document`]·[`Self::render_thumbnail`] 과 같으므로(경로와
+    /// 지금 파일의 크기·수정 시각) 어느 쪽이 만든 캐시든 함께 쓰고, 적중하면 워커를 거치지 않습니다.
+    /// 열린 문서 목록과 저널은 건드리지 않으므로 그 파일의 미저장 변경은 그대로 남습니다. 열 수 없는
+    /// 파일(없음·암호·손상)은 `open_document` 와 같은 오류입니다.
+    pub fn cover_thumbnail(&self, path: &Path, max_size: u32) -> Result<Bitmap, CoreError> {
+        check_thumbnail_size(max_size)?;
+        let metadata = std::fs::metadata(path)?;
+        let key = ThumbCache::doc_key(path, metadata.len(), metadata.modified().ok());
+        let cached = self.thumbs.entry_path(&key, 0, max_size);
+        if let Some(bitmap) = self.thumbs.load_any_size(&cached) {
+            return Ok(bitmap);
+        }
+        let (bitmap, stamp) = self.call(Priority::Thumbnail, None, None, |reply| Job::Cover {
+            path: path.to_path_buf(),
+            max_size,
+            reply,
+        })?;
+        // 그사이 파일이 바뀌었을 수 있으므로 실제로 그린 파일의 키 아래에 둡니다. 저장 실패는 무시합니다.
+        let key = ThumbCache::doc_key(&stamp.path, stamp.size, stamp.modified);
+        let _ = self
+            .thumbs
+            .store(&self.thumbs.entry_path(&key, 0, max_size), &bitmap);
         Ok(bitmap)
     }
 
@@ -457,6 +480,16 @@ fn check_page(entry: &DocEntry, page: u32) -> Result<(), CoreError> {
     Ok(())
 }
 
+/// 썸네일 긴 변이 허용 범위 안인지 확인합니다.
+fn check_thumbnail_size(max_size: u32) -> Result<(), CoreError> {
+    if max_size == 0 || max_size > MAX_THUMBNAIL_SIZE {
+        return Err(CoreError::InvalidArgument(format!(
+            "썸네일 크기는 1~{MAX_THUMBNAIL_SIZE} 이어야 합니다: {max_size}"
+        )));
+    }
+    Ok(())
+}
+
 /// 타일 요청 값을 검사하고 쪽 전체 렌더 크기(픽셀, 보기 회전을 적용한 그림 기준)를 돌려줍니다.
 fn validate_tile(entry: &DocEntry, request: &TileRequest) -> Result<(i64, i64), CoreError> {
     check_page(entry, request.page)?;
@@ -494,7 +527,7 @@ fn validate_tile(entry: &DocEntry, request: &TileRequest) -> Result<(i64, i64), 
 }
 
 /// 긴 변이 `max_size` 가 되게 쪽 비율을 유지한 썸네일 크기를 계산합니다.
-fn thumbnail_size(size: PageSize, max_size: u32) -> (u32, u32) {
+pub(crate) fn thumbnail_size(size: PageSize, max_size: u32) -> (u32, u32) {
     let long = size.width.max(size.height);
     if long.is_nan() || long <= 0.0 {
         return (max_size, max_size);

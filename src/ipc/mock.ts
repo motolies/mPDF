@@ -49,6 +49,8 @@ export interface MockCalls {
   recognized: RegionRequest | null;
   openedUrl: string | null;
   documentTitle: { name: string | null; dirty: boolean } | null;
+  /** 마지막으로 Finder 에서 보여 달라고 한 경로입니다. */
+  revealedPath: string | null;
 }
 
 declare global {
@@ -158,6 +160,19 @@ function paintTile(
     }
   }
   return { width, height, rgba };
+}
+
+/** 경로 문자열로 정해지는 쪽 번호입니다. 가짜 표지가 문서마다 달라 보이게 합니다. */
+function coverPageOf(path: string): number {
+  let hash = 0;
+  for (const char of path) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) >>> 0;
+  return hash % MOCK_PAGE_COUNT;
+}
+
+/** 쪽 하나를 긴 변(높이)이 `maxSize` 픽셀이 되게 그립니다. */
+function paintThumbnail(page: number, maxSize: number): Bitmap {
+  const scale = maxSize / A4.height;
+  return paintTile(page, scale, 0, 0, Math.round(A4.width * scale), maxSize);
 }
 
 /** 쪽 영역 요청의 크기를 Rust 처럼 검사합니다. */
@@ -273,6 +288,7 @@ export function createMockBackend(): Backend {
     recognized: null,
     openedUrl: null,
     documentTitle: null,
+    revealedPath: null,
   };
 
   /** 실제 렌더 지연을 흉내 내고, 그사이 취소된 요청이면 거부합니다. */
@@ -345,9 +361,11 @@ export function createMockBackend(): Backend {
     cancelRenders: async (_docId, requestIds) => {
       requestIds.forEach((id) => cancelled.add(id));
     },
-    renderThumbnail: async (_docId, page, maxSize) => {
-      const scale = maxSize / A4.height;
-      return paintTile(page, scale, 0, 0, Math.round(A4.width * scale), maxSize);
+    renderThumbnail: async (_docId, page, maxSize) => paintThumbnail(page, maxSize),
+    coverThumbnail: async (path, maxSize) => {
+      const failure = mockOpenFailure(path);
+      if (failure) throw failure;
+      return paintThumbnail(coverPageOf(path), maxSize);
     },
 
     outline: async () => [
@@ -370,14 +388,27 @@ export function createMockBackend(): Backend {
 
     pickPdfFiles: async () => [`/mock/문서-${nextDocId}.pdf`],
     recentFiles: async () => [...recents.values()].sort((a, b) => b.lastOpened - a.lastOpened),
-    touchRecent: async (path) => {
+    touchRecent: async (path, pageCount = recents.get(path)?.pageCount) => {
       const previous = recents.get(path);
       recents.set(path, {
         path,
         name: path.split('/').pop() ?? path,
         lastOpened: Date.now(),
         view: previous?.view ?? null,
+        pinned: previous?.pinned ?? false,
+        ...(pageCount === undefined ? {} : { pageCount }),
       });
+    },
+    setRecentPinned: async (path, pinned) => {
+      const previous = recents.get(path);
+      if (previous) recents.set(path, { ...previous, pinned });
+    },
+    removeRecent: async (path) => {
+      recents.delete(path);
+    },
+    revealRecent: async (path) => {
+      if (!recents.has(path)) throw new IpcFailure('other', `최근 파일 기록에 없는 경로입니다: ${path}`);
+      calls.revealedPath = path;
     },
     saveView: async (path, view: SavedView) => {
       const previous = recents.get(path);
@@ -483,7 +514,7 @@ export function createMockBackend(): Backend {
     cacheInfo: async () => ({ thumbnailBytes: 0 }),
     clearThumbnailCache: async () => 0,
     clearRecent: async () => {
-      recents.clear();
+      for (const [path, file] of recents) if (!file.pinned) recents.delete(path);
     },
 
     // ----- 읽기 편의 -----

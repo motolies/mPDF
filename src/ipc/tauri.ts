@@ -335,7 +335,11 @@ export function createTauriBackend(): Backend {
       }
     },
     recentFiles: () => call('recent_files'),
-    touchRecent: (path) => call('touch_recent', { path }),
+    touchRecent: (path, pageCount) => call('touch_recent', { path, pageCount }),
+    setRecentPinned: (path, pinned) => call('set_recent_pinned', { path, pinned }),
+    removeRecent: (path) => call('remove_recent', { path }),
+    revealRecent: (path) => call('reveal_recent', { path }),
+    coverThumbnail: async (path, maxSize) => decodeBitmap(await call<unknown>('cover_thumbnail', { path, maxSize })),
     saveView: (path, view) => call('save_view', { path, view }),
     bookmarks: (path) => call('bookmarks', { path }),
     setBookmarks: (path, bookmarks) => call('set_bookmarks', { path, bookmarks }),

@@ -39,6 +39,7 @@ export {
   onTabOpening,
   onTabRefreshed,
   resetDocsStore,
+  isStartCovering,
   selectActiveTab,
   useDocsStore,
   type DirtySource,

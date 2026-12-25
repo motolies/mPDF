@@ -74,10 +74,21 @@ export interface Backend {
 
   /** 열기 대화상자를 띄워 고른 PDF 경로들을 받습니다. 취소하면 빈 배열입니다. */
   pickPdfFiles(): Promise<string[]>;
-  /** 최근 파일 목록을 최근 순으로 받습니다. */
+  /** 최근 파일 목록을 최근 순으로 받습니다. 즐겨찾기도 같은 목록에 섞여 옵니다(`pinned`). */
   recentFiles(): Promise<RecentFile[]>;
-  /** 문서를 열었음을 기록합니다(최근 파일 맨 앞으로). */
-  touchRecent(path: string): Promise<void>;
+  /** 문서를 열었음을 기록합니다(최근 파일 맨 앞으로). `pageCount` 는 시작 화면의 진행률에 씁니다. */
+  touchRecent(path: string, pageCount?: number): Promise<void>;
+  /**
+   * 즐겨찾기에 넣거나 뺍니다. 기록에 없는 경로는 무시합니다.
+   * 최근 개수 제한 밖의 문서를 빼면 기록에서 사라질 수 있으므로, 바꾼 뒤 목록을 다시 받습니다.
+   */
+  setRecentPinned(path: string, pinned: boolean): Promise<void>;
+  /** 최근 파일 기록에서 한 건을 지웁니다. 파일은 그대로 둡니다. */
+  removeRecent(path: string): Promise<void>;
+  /** 최근 파일을 Finder(파일 탐색기)에서 보여 줍니다. 기록에 없는 경로는 오류입니다. */
+  revealRecent(path: string): Promise<void>;
+  /** 문서를 열지 않고 첫 쪽을 긴 변 `maxSize`(1~2048) 픽셀로 그립니다. 암호·손상·없는 파일은 오류입니다. */
+  coverThumbnail(path: string, maxSize: number): Promise<Bitmap>;
   /** 문서의 마지막 보기 상태를 저장합니다. */
   saveView(path: string, view: SavedView): Promise<void>;
 
@@ -202,7 +213,7 @@ export interface Backend {
   cacheInfo(): Promise<CacheInfo>;
   /** 썸네일 캐시를 비웁니다. 지운 바이트 수를 돌려줍니다. */
   clearThumbnailCache(): Promise<number>;
-  /** 최근 파일 기록(문서별 보기 위치 포함)을 지웁니다. 책갈피는 지우지 않습니다. */
+  /** 최근 파일 기록(문서별 보기 위치 포함)을 지웁니다. 즐겨찾기와 책갈피는 남깁니다. */
   clearRecent(): Promise<void>;
 
   // ----- 읽기 편의 -----

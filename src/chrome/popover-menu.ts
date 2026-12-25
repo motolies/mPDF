@@ -5,16 +5,47 @@ import { nextIndexForKey } from './roving';
 /** 메뉴 항목 선택자입니다. */
 const ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]';
 
+/** 메뉴와 트리거 사이의 간격이자, 메뉴를 화면 가장자리에서 띄우는 여백입니다. */
+const MENU_GAP = 4;
+
+/** 메뉴의 왼쪽 위 자리를 계산합니다. 트리거 아래에 두고, 아래가 모자라면 위로, 좌우는 화면 안으로 자릅니다. */
+export function menuPosition(
+  trigger: { top: number; bottom: number; left: number },
+  menu: { width: number; height: number },
+  viewport: { width: number; height: number },
+): { top: number; left: number } {
+  const below = trigger.bottom + MENU_GAP;
+  const fits = below + menu.height <= viewport.height;
+  return {
+    top: fits ? below : Math.max(MENU_GAP, trigger.top - MENU_GAP - menu.height),
+    left: Math.max(MENU_GAP, Math.min(trigger.left - MENU_GAP, viewport.width - menu.width - MENU_GAP)),
+  };
+}
+
+/** 그려져 있는 메뉴의 크기를 재서 자리를 잡습니다. */
+export function placeMenu(menu: HTMLElement, trigger: HTMLElement): void {
+  const { top, left } = menuPosition(trigger.getBoundingClientRect(), menu.getBoundingClientRect(), {
+    width: window.innerWidth,
+    height: window.innerHeight,
+  });
+  menu.style.top = `${top}px`;
+  menu.style.left = `${left}px`;
+}
+
 /**
- * 메뉴를 트리거 아래에 놓습니다. 아래가 모자라면 위로, 좌우는 화면 안으로 자릅니다.
- * 이어서 고른 항목(없으면 첫 항목)에 포커스를 줍니다.
+ * 아직 열리지 않은 메뉴의 자리를 잡습니다(beforetoggle 에서 부름).
+ * 닫힌 popover 는 display:none 이라 크기가 없으므로, 보이지 않게 잠깐 배치해 잽니다. 같은 태스크 안에서 되돌려 화면에는 그려지지 않습니다.
  */
-export function openMenuAt(menu: HTMLElement, trigger: HTMLElement): void {
-  const t = trigger.getBoundingClientRect();
-  const m = menu.getBoundingClientRect();
-  const below = t.bottom + 4 + m.height <= window.innerHeight;
-  menu.style.top = `${below ? t.bottom + 4 : Math.max(4, t.top - 4 - m.height)}px`;
-  menu.style.left = `${Math.max(4, Math.min(t.left - 4, window.innerWidth - m.width - 4))}px`;
+export function placeMenuBeforeOpen(menu: HTMLElement, trigger: HTMLElement): void {
+  menu.style.visibility = 'hidden';
+  menu.style.display = 'block';
+  placeMenu(menu, trigger);
+  menu.style.display = '';
+  menu.style.visibility = '';
+}
+
+/** 고른 항목(없으면 쓸 수 있는 첫 항목)에 포커스를 줍니다. */
+export function focusMenuItem(menu: HTMLElement): void {
   const items = [...menu.querySelectorAll<HTMLElement>(ITEM_SELECTOR)];
   const checked = items.find((item) => item.getAttribute('aria-checked') === 'true' && item.getAttribute('aria-disabled') !== 'true');
   (checked ?? items.find((item) => item.getAttribute('aria-disabled') !== 'true') ?? items[0])?.focus();

@@ -96,6 +96,7 @@ function sanitizeAppearance(raw: unknown): AppearanceSettings {
     showProgress: bool(value.showProgress, d.showProgress),
     tabBar: oneOf(value.tabBar, ['auto', 'always'] as const, d.tabBar),
     sidebarMode: oneOf(value.sidebarMode, ['auto', 'docked', 'overlay'] as const, d.sidebarMode),
+    startView: oneOf(value.startView, ['grid', 'list'] as const, d.startView),
   };
 }
 

@@ -193,6 +193,10 @@ export interface RecentFile {
   /** 마지막으로 연 시각(유닉스 밀리초)입니다. */
   lastOpened: number;
   view: SavedView | null;
+  /** 즐겨찾기에 넣었으면 true 입니다. */
+  pinned: boolean;
+  /** 전체 쪽 수입니다. 아직 모르면(옛 기록) 키가 없습니다. */
+  pageCount?: number;
 }
 
 /**

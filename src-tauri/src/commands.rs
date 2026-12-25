@@ -188,6 +188,22 @@ pub async fn render_thumbnail(
     .map(Response::new)
 }
 
+/// 문서를 열지 않고 파일의 첫 쪽(표지)을 긴 변이 `max_size` 픽셀인 썸네일로 그려 원시 바이트로 반환합니다.
+#[tauri::command]
+pub async fn cover_thumbnail(
+    engine: State<'_, EngineState>,
+    path: String,
+    max_size: u32,
+) -> Result<Response, CommandError> {
+    run_engine(&engine, move |engine| {
+        engine
+            .cover_thumbnail(Path::new(&path), max_size)
+            .map(Bitmap::into_wire)
+    })
+    .await
+    .map(Response::new)
+}
+
 /// 목차를 반환합니다. 없으면 빈 목록입니다.
 #[tauri::command]
 pub async fn outline(
@@ -424,7 +440,8 @@ pub async fn clear_thumbnail_cache(engine: State<'_, EngineState>) -> Result<u64
     run_engine(&engine, |engine| engine.clear_thumbnail_cache()).await
 }
 
-/// 최근 파일 기록(문서별 보기 위치 포함)을 지웁니다. 책갈피와 책별 보기 설정은 지우지 않습니다.
+/// 최근 파일 기록(문서별 보기 위치 포함)을 지웁니다. 즐겨찾기는 남습니다. 책갈피와 책별 보기 설정은
+/// 지우지 않습니다.
 #[tauri::command]
 pub async fn clear_recent(recent: State<'_, RecentState>) -> Result<(), CommandError> {
     run_store(recent.store(), |store| {
@@ -448,16 +465,58 @@ pub async fn recent_files(recent: State<'_, RecentState>) -> Result<Vec<RecentFi
     run_store(recent.store(), |store| Ok(store.list())).await
 }
 
-/// 문서를 열었음을 기록합니다(최근 파일 맨 앞으로).
+/// 문서를 열었음을 기록합니다(최근 파일 맨 앞으로). 쪽 수를 넘기지 않으면 기록해 둔 값을 유지합니다.
 #[tauri::command]
 pub async fn touch_recent(
+    recent: State<'_, RecentState>,
+    path: String,
+    page_count: Option<u32>,
+) -> Result<(), CommandError> {
+    run_store(recent.store(), move |store| {
+        store
+            .touch(&path, page_count)
+            .map_err(|error| CommandError::io("최근 파일 목록을 저장하지 못했습니다", &error))
+    })
+    .await
+}
+
+/// 최근 파일을 즐겨찾기에 넣거나 뺍니다. 기록에 없는 경로는 무시합니다.
+#[tauri::command]
+pub async fn set_recent_pinned(
+    recent: State<'_, RecentState>,
+    path: String,
+    pinned: bool,
+) -> Result<(), CommandError> {
+    run_store(recent.store(), move |store| {
+        store
+            .set_pinned(&path, pinned)
+            .map_err(|error| CommandError::io("즐겨찾기를 저장하지 못했습니다", &error))
+    })
+    .await
+}
+
+/// 최근 파일 기록에서 한 건을 지웁니다(즐겨찾기여도 지움). 파일은 그대로 둡니다.
+#[tauri::command]
+pub async fn remove_recent(
     recent: State<'_, RecentState>,
     path: String,
 ) -> Result<(), CommandError> {
     run_store(recent.store(), move |store| {
         store
-            .touch(&path)
-            .map_err(|error| CommandError::io("최근 파일 목록을 저장하지 못했습니다", &error))
+            .remove(&path)
+            .map_err(|error| CommandError::io("최근 파일 기록을 지우지 못했습니다", &error))
+    })
+    .await
+}
+
+/// 최근 파일을 Finder 에서 보여 줍니다. 기록에 없는 경로는 거절합니다(`external`).
+#[tauri::command]
+pub async fn reveal_recent(
+    recent: State<'_, RecentState>,
+    path: String,
+) -> Result<(), CommandError> {
+    run_store(recent.store(), move |store| {
+        crate::external::reveal_recent(store, &path)
     })
     .await
 }

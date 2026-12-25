@@ -175,6 +175,16 @@ export function returnFocusToDocument(tabId: string | null = activeTabId(), opti
   });
 }
 
+/**
+ * 시작 화면이 뜰 때 포커스를 그 안으로 옮깁니다(화살표·PageDown 이 시작 화면을 스크롤하게).
+ * 숨은 문서에 남은 포커스는 글자 입력란이어도 옮기고, 그 밖에는 문서로 돌려줄 때와 같은 기준(`focusIsIdle`)으로 판정합니다.
+ */
+export function focusStartScreen(root: HTMLElement): void {
+  const active = document.activeElement;
+  const inHiddenPane = active !== null && safeClosest(active, '.doc-pane') !== null;
+  if (inHiddenPane || focusIsIdle(document, '')) root.focus({ preventScroll: true });
+}
+
 /** 클릭 이벤트의 필드입니다(포인터·키보드 구분에 씀). */
 type ClickLike = Pick<MouseEvent, 'detail'>;
 

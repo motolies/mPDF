@@ -220,7 +220,10 @@ function DeleteButton({ tabId, annotations, label }: { tabId: string; annotation
   );
 }
 
-/** 색 프리셋 고르기입니다. 기본 라디오 단추라 ←/→ 로 고를 수 있습니다. */
+/**
+ * 색 프리셋 고르기입니다. 기본 라디오 단추라 ←/→ 로 고를 수 있습니다.
+ * fieldset·legend 는 WebKit 이 라벨을 색 단추 윗줄에 그리므로(테두리 위 legend) 쓰지 않고, 역할과 이름을 직접 붙입니다.
+ */
 function ColorField({
   legend,
   value,
@@ -233,10 +236,13 @@ function ColorField({
   onChange: (value: string | null) => void;
 }) {
   const name = useId();
+  const legendId = useId();
   const custom = value !== null && !COLOR_PRESETS.some((preset) => preset.value === value);
   return (
-    <fieldset className="swatches">
-      <legend className="swatches__legend">{legend}</legend>
+    <div className="swatches" role="radiogroup" aria-labelledby={legendId}>
+      <span id={legendId} className="swatches__legend">
+        {legend}
+      </span>
       {allowNone ? (
         <label className="swatch swatch--none" data-tooltip="없음">
           <input type="radio" name={name} checked={value === null} aria-label={`${legend} 없음`} onChange={() => onChange(null)} />
@@ -261,7 +267,7 @@ function ColorField({
           <span className="visually-hidden">지금 색 {value}</span>
         </span>
       ) : null}
-    </fieldset>
+    </div>
   );
 }
 

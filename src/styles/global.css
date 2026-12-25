@@ -19,6 +19,10 @@ body {
   color: var(--color-text);
   background: var(--color-bg);
   -webkit-font-smoothing: antialiased;
+
+  /* 한글을 낱말 중간에서 끊지 않습니다. anywhere 는 flex 항목의 최소 폭 계산을 바꾸므로 쓰지 않습니다. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 button,

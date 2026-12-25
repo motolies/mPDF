@@ -232,6 +232,9 @@ fn open_errors_have_user_facing_kinds() {
     fs::write(&locked, encrypted_sample("user")).unwrap();
     let (kind, message) = kind_of(&locked);
     assert_eq!(kind, ErrorKind::PasswordRequired, "{message}");
+    // 세션 없이 그리는 표지도 같은 오류입니다.
+    let cover = f.engine.cover_thumbnail(&locked, 100).unwrap_err();
+    assert_eq!(cover.kind(), ErrorKind::PasswordRequired, "{cover}");
 
     // 소유자 암호만 있는(사용자 암호가 빈) 문서는 암호 없이 열립니다. 위 실패가 암호 때문임을 확인합니다.
     let owner_only = f.dir.join("kind-owner-only.pdf");

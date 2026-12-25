@@ -350,6 +350,10 @@ describe('createTauriBackend 명령 배선', () => {
     ['textRects', (b) => b.textRects(1, 2, point, point), 'text_rects', { docId: 1, page: 2, from: point, to: point }],
     ['recentFiles', (b) => b.recentFiles(), 'recent_files', undefined],
     ['touchRecent', (b) => b.touchRecent('/a.pdf'), 'touch_recent', { path: '/a.pdf' }],
+    ['touchRecent(쪽 수와 함께)', (b) => b.touchRecent('/a.pdf', 300), 'touch_recent', { path: '/a.pdf', pageCount: 300 }],
+    ['setRecentPinned', (b) => b.setRecentPinned('/a.pdf', true), 'set_recent_pinned', { path: '/a.pdf', pinned: true }],
+    ['removeRecent', (b) => b.removeRecent('/a.pdf'), 'remove_recent', { path: '/a.pdf' }],
+    ['revealRecent', (b) => b.revealRecent('/a.pdf'), 'reveal_recent', { path: '/a.pdf' }],
     ['saveView', (b) => b.saveView('/a.pdf', view), 'save_view', { path: '/a.pdf', view }],
     ['listAnnotations', (b) => b.listAnnotations(1, 2, 3), 'list_annotations', { docId: 1, fromPage: 2, pageCount: 3 }],
     ['applyAnnotationOps', (b) => b.applyAnnotationOps(1, []), 'apply_annotation_ops', { docId: 1, ops: [] }],
@@ -433,6 +437,13 @@ describe('createTauriBackend 명령 배선', () => {
     await run(createTauriBackend());
     expect(invoke).toHaveBeenCalledTimes(1);
     expect(invoke).toHaveBeenCalledWith(command, args);
+  });
+
+  it('coverThumbnail 은 cover_thumbnail 의 원시 바이트를 비트맵으로 풉니다', async () => {
+    vi.mocked(invoke).mockResolvedValueOnce(wire(2, 3, () => 9));
+    const bitmap = await createTauriBackend().coverThumbnail('/a.pdf', 512);
+    expect(invoke).toHaveBeenCalledWith('cover_thumbnail', { path: '/a.pdf', maxSize: 512 });
+    expect([bitmap.width, bitmap.height, bitmap.rgba[0]]).toEqual([2, 3, 9]);
   });
 
   it('onUpdateChanged 는 Rust 이벤트의 내용을 그대로 넘기고, 구독 해제 함수를 돌려줍니다', async () => {

@@ -105,12 +105,17 @@ export interface OpenOptions {
 
 export interface DocsState {
   tabs: DocTab[];
+  /** 보이는 탭입니다. 탭이 있는데 null 이면 시작 화면이 문서를 덮고 있는 것입니다(`isStartCovering`). */
   activeTabId: string | null;
+  /** 시작 화면이 문서를 덮고 있을 때 돌아갈 탭입니다. 그 탭이 닫혔거나 덮고 있지 않으면 null 입니다. */
+  resumeTabId: string | null;
   /** 탭별로 `Viewer` 에 넘길 처음 보기 상태입니다. 탭을 만들 때 정해지고 바뀌지 않습니다. */
   initialViews: Record<string, SavedView | null>;
   /** 여는 중인 경로입니다. 같은 경로를 겹쳐 열지 않는 데 씁니다. */
   opening: string[];
   recentFiles: RecentFile[];
+  /** 최근 파일 목록을 읽어 보았으면(실패 포함) true 입니다. 시작 화면이 읽기 전에 '기록 없음'을 잠깐 그리지 않게 합니다. */
+  recentReady: boolean;
   notices: Notice[];
   outlines: Record<string, OutlineState>;
 
@@ -127,7 +132,11 @@ export interface DocsState {
   closeTab(tabId: string): Promise<boolean>;
   /** 탭을 활성화합니다. 떠나는 탭의 보기 위치를 저장합니다. */
   activateTab(tabId: string): void;
-  /** 활성 탭 기준으로 앞(1)·뒤(-1) 탭으로 순환 이동합니다. */
+  /** 탭을 그대로 둔 채 시작 화면을 띄웁니다. 떠나는 탭의 보기 위치를 저장하고 돌아갈 탭으로 기억합니다. 활성 탭이 없으면 아무 일도 하지 않습니다. */
+  showStart(): void;
+  /** 시작 화면에서 읽던 탭으로 돌아갑니다. 그 탭이 닫혔으면 마지막 탭입니다. 문서를 덮고 있지 않으면 아무 일도 하지 않습니다. */
+  leaveStart(): void;
+  /** 활성 탭 기준으로 앞(1)·뒤(-1) 탭으로 순환 이동합니다. 시작 화면이 문서를 덮고 있으면 읽던 탭으로 돌아갑니다. */
   activateRelativeTab(delta: 1 | -1): void;
   /**
    * 탭의 저장 안 된 변경 표시를 출처별로 바꿉니다. `DocTab.dirty` 는 모든 출처를 합친 값입니다.
@@ -142,7 +151,7 @@ export interface DocsState {
   /**
    * 쪽 편집(순서 변경·삭제·회전) 뒤 탭을 새 문서 정보로 갱신합니다(쪽 작업 화면이 부름, docId 는 그대로).
    * 쪽 크기를 다시 읽어 탭의 `doc`·`pageSizes`·`title` 을 한 번에 바꾸고, 목차를 다시 읽고,
-   * `onTabRefreshed` 구독자(주석 스토어 다시 읽기, 검색 다시 하기)를 기다린 뒤 경로가 바뀌었으면 최근 파일에 기록합니다.
+   * `onTabRefreshed` 구독자(주석 스토어 다시 읽기, 검색 다시 하기)를 기다린 뒤 경로나 쪽 수가 바뀌었으면 최근 파일에 기록합니다.
    * 탭이 없거나 쪽 크기를 못 읽으면(알림을 남김) false 입니다.
    */
   refreshTab(tabId: string, info: DocumentInfo): Promise<boolean>;
@@ -161,6 +170,12 @@ export interface DocsState {
   prepareWindowClose(): Promise<boolean>;
 
   loadRecent(): Promise<void>;
+  /** 최근 파일을 즐겨찾기에 넣거나 빼고 목록을 다시 읽습니다. 실패하면 알림을 남깁니다. */
+  setRecentPinned(path: string, pinned: boolean): Promise<void>;
+  /** 최근 파일 기록에서 한 건을 지우고(파일은 그대로) 목록을 다시 읽습니다. 실패하면 알림을 남깁니다. */
+  removeRecent(path: string): Promise<void>;
+  /** 최근 파일을 Finder(파일 탐색기)에서 보여 줍니다. 실패하면 알림을 남깁니다. */
+  revealRecent(path: string): Promise<void>;
   loadOutline(tabId: string): Promise<void>;
   /**
    * 알림을 띄웁니다. `cause` 가 있으면 오류 종류 코드와 원문을 함께 담고, 취소('cancelled')면 띄우지 않습니다.
@@ -304,8 +319,8 @@ export const useDocsStore = create<DocsState>()((set, get) => {
    * 탭이 가리키는 파일이 바뀌었을 때(다른 이름으로 저장, 쪽 편집 뒤 새 파일) 최근 파일에 기록하고 목록을 다시 읽습니다.
    * 새 경로의 보기 위치 저장도 이 기록이 끝난 뒤에 나가도록 같은 순서 보장을 씁니다.
    */
-  async function recordRecent(path: string): Promise<void> {
-    const touched = getBackend().touchRecent(path);
+  async function recordRecent({ path, pageCount }: DocumentInfo): Promise<void> {
+    const touched = getBackend().touchRecent(path, pageCount);
     recentTouches.set(
       path,
       touched.then(
@@ -386,9 +401,11 @@ export const useDocsStore = create<DocsState>()((set, get) => {
   return {
     tabs: [],
     activeTabId: null,
+    resumeTabId: null,
     initialViews: {},
     opening: [],
     recentFiles: [],
+    recentReady: false,
     notices: [],
     outlines: {},
 
@@ -460,10 +477,11 @@ export const useDocsStore = create<DocsState>()((set, get) => {
         set((state) => ({
           tabs: [...state.tabs, tab],
           activeTabId: tab.id,
+          resumeTabId: null,
           initialViews: { ...state.initialViews, [tab.id]: initialView },
         }));
 
-        const touched = backend.touchRecent(info.path);
+        const touched = backend.touchRecent(info.path, info.pageCount);
         recentTouches.set(
           info.path,
           touched.then(
@@ -523,6 +541,7 @@ export const useDocsStore = create<DocsState>()((set, get) => {
       set((state) => ({
         tabs: remaining,
         activeTabId: nextActive,
+        resumeTabId: state.resumeTabId === tabId ? null : state.resumeTabId,
         initialViews: omitKey(state.initialViews, tabId),
         outlines: omitKey(state.outlines, tabId),
       }));
@@ -537,11 +556,27 @@ export const useDocsStore = create<DocsState>()((set, get) => {
       if (activeTabId === tabId || !tabs.some((tab) => tab.id === tabId)) return;
       // 떠나는 탭이 숨겨지기 전에 위치를 읽어 저장합니다.
       if (activeTabId) void get().saveTabView(activeTabId);
-      set({ activeTabId: tabId });
+      set({ activeTabId: tabId, resumeTabId: null });
+    },
+
+    showStart: () => {
+      const { activeTabId } = get();
+      if (!activeTabId) return;
+      // 뷰어가 숨겨지기 전에 위치를 읽어 저장합니다.
+      void get().saveTabView(activeTabId);
+      set({ activeTabId: null, resumeTabId: activeTabId });
+    },
+
+    leaveStart: () => {
+      const { tabs, resumeTabId } = get();
+      if (!isStartCovering(get())) return;
+      const target = tabs.find((tab) => tab.id === resumeTabId) ?? tabs[tabs.length - 1];
+      if (target) get().activateTab(target.id);
     },
 
     activateRelativeTab: (delta) => {
       const { tabs, activeTabId } = get();
+      if (isStartCovering(get())) return get().leaveStart();
       if (tabs.length < 2) return;
       const index = tabs.findIndex((tab) => tab.id === activeTabId);
       const next = tabs[(index + delta + tabs.length) % tabs.length];
@@ -574,7 +609,7 @@ export const useDocsStore = create<DocsState>()((set, get) => {
       if (!tab) return false;
       // 쪽 크기·문서 정보·제목을 한 번에 바꿔, 쪽 수와 쪽 크기 목록이 어긋난 중간 상태가 보이지 않게 합니다.
       // 쪽 순서가 바뀌었을 수 있으므로 목차도 버리고, 읽어 둔 적이 있으면 바로 다시 읽습니다.
-      const pathChanged = tab.doc.path !== info.path;
+      const recentChanged = tab.doc.path !== info.path || tab.doc.pageCount !== info.pageCount;
       const hadOutline = get().outlines[tabId] !== undefined;
       set((state) => ({
         tabs: state.tabs.map((item) =>
@@ -585,7 +620,8 @@ export const useDocsStore = create<DocsState>()((set, get) => {
       if (hadOutline) void get().loadOutline(tabId);
       // 주석·검색 등 쪽 번호에 기대는 상태를 다시 만들게 알립니다(낡은 주석이 보이지 않게 최근 파일 기록보다 먼저).
       await notifyTabRefreshed(tabId, (error) => get().pushNotice('쪽 편집 뒤 화면을 새로 고치지 못했습니다.', error));
-      if (pathChanged) await recordRecent(info.path);
+      // 쪽 수만 바뀌어도 기록합니다(시작 화면의 진행률이 옛 쪽 수로 계산되지 않게).
+      if (recentChanged) await recordRecent(info);
       return true;
     },
 
@@ -596,7 +632,7 @@ export const useDocsStore = create<DocsState>()((set, get) => {
       set((state) => ({
         tabs: state.tabs.map((item) => (item.id === tabId ? { ...item, doc, title: fileNameOf(doc.path) } : item)),
       }));
-      if (pathChanged) await recordRecent(doc.path);
+      if (pathChanged) await recordRecent(doc);
     },
 
     saveTabView: async (tabId) => {
@@ -642,9 +678,38 @@ export const useDocsStore = create<DocsState>()((set, get) => {
       try {
         const recentFiles = await getBackend().recentFiles();
         recentLoaded = true;
-        set({ recentFiles });
+        set({ recentFiles, recentReady: true });
       } catch (error) {
+        set({ recentReady: true });
         get().pushNotice('최근 파일 목록을 읽지 못했습니다.', error);
+      }
+    },
+
+    setRecentPinned: async (path, pinned) => {
+      try {
+        await getBackend().setRecentPinned(path, pinned);
+      } catch (error) {
+        get().pushNotice(pinned ? '즐겨찾기에 추가하지 못했습니다.' : '즐겨찾기를 해제하지 못했습니다.', error);
+        return;
+      }
+      await get().loadRecent();
+    },
+
+    removeRecent: async (path) => {
+      try {
+        await getBackend().removeRecent(path);
+      } catch (error) {
+        get().pushNotice(`목록에서 제거하지 못했습니다: ${fileNameOf(path)}`, error);
+        return;
+      }
+      await get().loadRecent();
+    },
+
+    revealRecent: async (path) => {
+      try {
+        await getBackend().revealRecent(path);
+      } catch (error) {
+        get().pushNotice(`파일 위치를 열지 못했습니다: ${fileNameOf(path)}`, error);
       }
     },
 
@@ -733,6 +798,11 @@ export function resetDocsStore(): void {
   recentLoaded = false;
   lastGuardError = null;
   useDocsStore.setState(useDocsStore.getInitialState(), true);
+}
+
+/** 시작 화면이 열린 문서를 덮고 있는지 확인합니다(탭은 있는데 활성 탭이 없음). */
+export function isStartCovering(state: Pick<DocsState, 'tabs' | 'activeTabId'>): boolean {
+  return state.activeTabId === null && state.tabs.length > 0;
 }
 
 /** 활성 탭을 돌려줍니다. 없으면 null 입니다. */

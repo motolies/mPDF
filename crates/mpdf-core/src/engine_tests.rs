@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use crate::types::{DocId, SearchOptions, TileRequest};
 use crate::worker::Tuning;
-use crate::{CoreError, Engine, dev_library_path, fake_annot, test_pdf};
+use crate::{CoreError, Engine, ErrorKind, dev_library_path, fake_annot, test_pdf};
 
 /// 이 테스트 바이너리의 쪽 캐시 크기입니다. 밀어내기를 확인하려고 작게 잡습니다.
 pub(crate) const TEST_CACHE_CAPACITY: usize = 3;
@@ -409,4 +409,85 @@ fn glyphless_ocr_text_gets_metric_based_rects() {
     );
     assert!(near(selection.rects[0].right, 120.0) && near(selection.rects[1].left, 400.0));
     engine.close_document(doc).unwrap();
+}
+
+/// 처리 순서 기록에서 표지 작업의 수입니다.
+fn cover_jobs(engine: &Engine) -> usize {
+    log(engine).iter().filter(|label| *label == "cover").count()
+}
+
+/// 표지 썸네일이 긴 변을 맞춰 그려지고, 두 번째 요청과 `render_thumbnail` 이 만들어 둔 캐시는 워커를
+/// 거치지 않으며, 임시 세션을 남기지 않는지 확인합니다.
+#[test]
+fn cover_thumbnail_draws_once_and_shares_cache() {
+    let _serial = serial();
+    let f = fixture();
+    let engine = &f.engine;
+    let path = f.dir.join("cover.pdf");
+    fs::copy(&f.sample, &path).unwrap();
+    let before = engine.open_document(&f.sample).unwrap().doc_id;
+    clear_log(engine);
+
+    // 첫 쪽은 612×792 입니다.
+    let first = engine.cover_thumbnail(&path, 200).unwrap();
+    assert_eq!((first.width, first.height), (155, 200));
+    assert_eq!(first.rgba.len(), 155 * 200 * 4);
+    assert!(
+        first.rgba.as_chunks::<4>().0.iter().any(|p| p[0] < 200),
+        "빈 그림이 아니어야 합니다"
+    );
+    assert_eq!(cover_jobs(engine), 1);
+    assert!(
+        matches!(engine.stats(before + 1), Err(CoreError::UnknownDocument(_))),
+        "워커에 임시 세션이 남으면 안 됩니다"
+    );
+
+    let second = engine.cover_thumbnail(&path, 200).unwrap();
+    assert_eq!((second.width, second.height), (155, 200));
+    assert_eq!(cover_jobs(engine), 1, "두 번째는 캐시에서 나와야 합니다");
+
+    // 표지 캐시와 열린 문서의 0쪽 썸네일 캐시는 서로 적중합니다.
+    let doc = engine.open_document(&path).unwrap().doc_id;
+    clear_log(engine);
+    engine.render_thumbnail(doc, 0, 200).unwrap();
+    assert!(!log(engine).iter().any(|label| label == "thumb:0"));
+    engine.render_thumbnail(doc, 0, 120).unwrap();
+    engine.cover_thumbnail(&path, 120).unwrap();
+    assert_eq!(cover_jobs(engine), 0);
+
+    engine.close_document(doc).unwrap();
+    engine.close_document(before).unwrap();
+}
+
+/// 크기 범위 밖·없는 파일·PDF 가 아닌 파일·쪽이 없는 파일은 오류이고, 실패해도 임시 세션이 남지 않는지 확인합니다.
+#[test]
+fn cover_thumbnail_reports_errors_and_closes() {
+    let _serial = serial();
+    let f = fixture();
+    let engine = &f.engine;
+    for size in [0, 2049] {
+        assert!(matches!(
+            engine.cover_thumbnail(&f.sample, size),
+            Err(CoreError::InvalidArgument(_))
+        ));
+    }
+    let kind = |path: &Path| engine.cover_thumbnail(path, 100).unwrap_err().kind();
+    assert_eq!(kind(&f.dir.join("cover-missing.pdf")), ErrorKind::NotFound);
+    let text = f.dir.join("cover-text.pdf");
+    fs::write(&text, "not a pdf").unwrap();
+    assert_eq!(kind(&text), ErrorKind::InvalidDocument);
+
+    let empty = f.dir.join("cover-no-pages.pdf");
+    fs::write(&empty, test_pdf::many_pages_pdf(0)).unwrap();
+    let before = engine.open_document(&f.sample).unwrap().doc_id;
+    let error = engine.cover_thumbnail(&empty, 100).unwrap_err();
+    assert!(
+        matches!(error, CoreError::PageOutOfRange { page_count: 0, .. }),
+        "{error:?}"
+    );
+    assert!(matches!(
+        engine.stats(before + 1),
+        Err(CoreError::UnknownDocument(_))
+    ));
+    engine.close_document(before).unwrap();
 }

@@ -1,4 +1,4 @@
-// 앱 크롬 UI(도구 막대, 탭 막대, 사이드바, 검색, 빈 화면, 알림)의 진입점입니다.
+// 앱 크롬 UI(도구 막대, 탭 막대, 사이드바, 검색, 시작 화면, 알림)의 진입점입니다.
 // M2 확장 지점:
 //   - 도구 막대 슬롯 : <Toolbar toolSlot={...} />  (버튼은 ToolButton 사용 권장)
 //   - 사이드바 패널  : <Sidebar panels={[...DEFAULT_SIDEBAR_PANELS, myPanel]} />  (SidebarPanelDef)
@@ -23,11 +23,11 @@ export {
   type CommandSource,
 } from './commands';
 export { DocumentArea, type DocumentAreaProps } from './DocumentArea';
-export { EmptyState } from './EmptyState';
 export { EngineBadge } from './EngineBadge';
 export * from './icons';
 export { Notices } from './Notices';
 export { ANNOTATIONS_PANEL, BOOKMARKS_PANEL, DEFAULT_SIDEBAR_PANELS, OUTLINE_PANEL, SEARCH_PANEL, THUMBNAILS_PANEL } from './panels';
+export { StartScreen } from './StartScreen';
 export { SearchResultsPanel } from './SearchResultsPanel';
 export { BookmarksPanel } from './BookmarksPanel';
 export {

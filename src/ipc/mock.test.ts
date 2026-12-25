@@ -127,7 +127,7 @@ describe('목 백엔드의 읽기 편의 기능', () => {
   it('글자층·글자 인식은 견본 글자를 돌려주고, 복사·주소 열기·창 제목은 기록만 합니다', async () => {
     const { backend, docId } = await opened();
     const calls = mockCallsOf(backend)!;
-    expect(calls).toEqual({ copiedText: null, copiedImage: null, recognized: null, openedUrl: null, documentTitle: null });
+    expect(calls).toEqual({ copiedText: null, copiedImage: null, recognized: null, openedUrl: null, documentTitle: null, revealedPath: null });
 
     const rect = { left: 0, bottom: 0, right: 10, top: 10 };
     expect(await backend.regionText(docId, 0, rect)).toBe(MOCK_REGION_TEXT);
@@ -143,6 +143,7 @@ describe('목 백엔드의 읽기 편의 기능', () => {
       recognized: { ...region, docId },
       openedUrl: 'https://example.com/',
       documentTitle: { name: '책.pdf', dirty: true },
+      revealedPath: null,
     });
     expect(mockCallsOf(createMockBackend())).not.toBe(calls);
   });
@@ -272,5 +273,52 @@ describe('목 백엔드의 문서 상태 묶음', () => {
     expect((await backend.applyPageEdits(docId, edit)).docState).toEqual(state);
     const moved = { ...state, bookmarks: [] };
     expect((await backend.applyPageEdits(docId, edit, undefined, moved)).docState).toEqual(moved);
+  });
+});
+
+describe('목 백엔드의 최근 파일', () => {
+  it('쪽 수와 즐겨찾기를 기억하고, 다시 열어도 남습니다', async () => {
+    const backend = createMockBackend();
+    await backend.touchRecent('/a.pdf', 40);
+    await backend.setRecentPinned('/a.pdf', true);
+    await backend.touchRecent('/a.pdf');
+    expect(await backend.recentFiles()).toMatchObject([{ path: '/a.pdf', pinned: true, pageCount: 40 }]);
+    // 기록에 없는 경로는 무시합니다.
+    await backend.setRecentPinned('/없음.pdf', true);
+    expect(await backend.recentFiles()).toHaveLength(1);
+  });
+
+  it('쪽 수를 모르면 키가 없습니다', async () => {
+    const backend = createMockBackend();
+    await backend.touchRecent('/a.pdf');
+    expect((await backend.recentFiles())[0]).not.toHaveProperty('pageCount');
+  });
+
+  it('기록 지우기는 즐겨찾기를 남기고, 한 건 제거는 즐겨찾기도 지웁니다', async () => {
+    const backend = createMockBackend();
+    await backend.touchRecent('/a.pdf');
+    await backend.touchRecent('/b.pdf');
+    await backend.setRecentPinned('/b.pdf', true);
+    await backend.clearRecent();
+    expect((await backend.recentFiles()).map((file) => file.path)).toEqual(['/b.pdf']);
+    await backend.removeRecent('/b.pdf');
+    expect(await backend.recentFiles()).toEqual([]);
+  });
+
+  it('Finder 에서 보기는 기록에 있는 경로만 받습니다', async () => {
+    const backend = createMockBackend();
+    await backend.touchRecent('/a.pdf');
+    await backend.revealRecent('/a.pdf');
+    expect(mockCallsOf(backend)?.revealedPath).toBe('/a.pdf');
+    expect(toIpcError(await rejection(backend.revealRecent('/b.pdf'))).code).toBe('other');
+  });
+
+  it('표지는 경로마다 다르고, 열 수 없는 파일은 오류입니다', async () => {
+    const backend = createMockBackend();
+    const a = await backend.coverThumbnail('/a.pdf', 128);
+    const b = await backend.coverThumbnail('/b.pdf', 128);
+    expect([a.width, a.height]).toEqual([90, 128]);
+    expect(a.rgba).not.toEqual(b.rgba);
+    expect(toIpcError(await rejection(backend.coverThumbnail('/mock-error-password-required.pdf', 128))).code).toBe('password-required');
   });
 });

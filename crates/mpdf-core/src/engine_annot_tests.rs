@@ -790,6 +790,41 @@ fn noop_save_font_and_close_during_save() {
     fake_annot::reset();
 }
 
+/// 미저장 연산이 있는 열린 문서와, 지난 실행의 저널만 남은(열지 않은) 파일의 표지를 그려도 저널이
+/// 그대로 남아 복구할 수 있는지 확인합니다.
+#[test]
+fn cover_thumbnail_keeps_journals() {
+    let _serial = serial();
+    fake_annot::reset();
+    let engine = &fixture().engine;
+
+    let path = copy_sample("cover-open.pdf");
+    let doc = engine.open_document(&path).unwrap().doc_id;
+    engine
+        .apply_annotation_ops(doc, vec![create(ours("cover-1"))])
+        .unwrap();
+    let journal = journal_path(engine, doc);
+    let written = fs::read(&journal).unwrap();
+    clear_log(engine);
+    engine.cover_thumbnail(&path, 90).unwrap();
+    assert!(log(engine).iter().any(|label| label == "cover"));
+    assert_eq!(fs::read(&journal).unwrap(), written);
+    assert_eq!(pending(engine, doc), 1);
+
+    // 앱이 갑자기 끝난 뒤처럼, 열지 않은 파일에 같은 내용의 저널만 남겨 둡니다.
+    let crashed = copy_sample("cover-crashed.pdf");
+    fs::write(engine.journal.path(&file_key(&crashed)), &written).unwrap();
+    engine.cover_thumbnail(&crashed, 90).unwrap();
+    let info = engine.open_document(&crashed).unwrap();
+    assert_eq!(info.recoverable_ops, 1);
+    assert_eq!(
+        engine.take_recovered_ops(info.doc_id).unwrap().ops,
+        vec![create(ours("cover-1"))]
+    );
+    engine.close_document(info.doc_id).unwrap();
+    engine.close_document(doc).unwrap();
+}
+
 /// 저널은 `data_dir/journal` 에 생기고 `cache_dir` 에는 생기지 않으며, 미저장 연산이 남은 채
 /// 닫으면(사용자가 버리기로 함) 저널 파일이 사라져 다시 열어도 복구할 연산이 없는지 확인합니다.
 #[test]

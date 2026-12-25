@@ -376,4 +376,24 @@ describe('registerNavigationKeys (전역 쪽 넘김 키)', () => {
     await useDocsStore.getState().closeTab(tabId);
     expect(manager.handleKeyDown(key('ArrowRight'))).toBe(false);
   });
+
+  it('시작 화면이 문서를 덮고 있으면 숨은 문서에 넘기지 않고, 포커스가 밖에 있을 때만 시작 화면으로 옮깁니다', () => {
+    const inside = {};
+    const start = { contains: (node: unknown) => node === inside, focus: vi.fn() };
+    vi.stubGlobal('document', { querySelector: (selector: string) => (selector === '.start' ? start : null) });
+    try {
+      useDocsStore.getState().showStart();
+      for (const code of ['ArrowDown', 'PageDown', 'End']) {
+        const event = key(code);
+        expect(manager.handleKeyDown(event)).toBe(false);
+        expect(event.defaultPrevented).toBe(false);
+      }
+      expect(start.focus).toHaveBeenCalledTimes(3);
+      manager.handleKeyDown(key('PageDown', { target: inside as EventTarget }));
+      expect(start.focus).toHaveBeenCalledTimes(3);
+      expect(navCalls()).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

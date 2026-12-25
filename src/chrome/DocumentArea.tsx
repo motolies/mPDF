@@ -21,13 +21,13 @@ import {
 import { Viewer, useViewerState } from '../viewer';
 import type { PageOverlayContext, ViewerOptions } from '../viewer/contract';
 import { CropGuard } from './CropGuard';
-import { EmptyState } from './EmptyState';
 import { returnFocusToDocument } from './focus-document';
 import { docPanelDomId, docTabDomId } from './ids';
 import { OverviewHost } from './OverviewHost';
 import { PropertiesBar } from './PropertiesBar';
 import { ReadingProgress } from './ReadingProgress';
 import { SearchBar } from './SearchBar';
+import { StartScreen } from './StartScreen';
 import { useTabBarShown } from './TabBar';
 import { activateLink } from './view-commands';
 
@@ -39,7 +39,7 @@ export interface DocumentAreaProps {
   renderPageOverlay?: (context: PageOverlayContext) => ReactNode;
 }
 
-/** 문서 영역입니다. 열린 문서가 없으면 빈 화면(최근 파일)을 보여 줍니다. */
+/** 문서 영역입니다. 활성 탭이 없으면(열린 문서가 없거나 시작 화면을 켬) 시작 화면(이어 읽기·즐겨찾기·최근 파일)을 보여 줍니다. */
 export function DocumentArea({ renderPageOverlay }: DocumentAreaProps) {
   const tabs = useDocsStore((state) => state.tabs);
   const activeTabId = useDocsStore((state) => state.activeTabId);
@@ -91,9 +91,12 @@ export function DocumentArea({ renderPageOverlay }: DocumentAreaProps) {
           renderPageOverlay={renderOverlay}
         />
       ))}
-      {tabs.length === 0 ? <EmptyState /> : null}
-      <PropertiesBar />
-      <SearchBar />
+      {activeTabId === null ? <StartScreen /> : null}
+      {/* 두 막대만 담는 층입니다. 문서 영역 폭에 따라 자리를 바꾸는 컨테이너 쿼리의 기준입니다(chrome.css 의 .document-bars). */}
+      <div className="document-bars">
+        <PropertiesBar />
+        <SearchBar />
+      </div>
       {activeTab ? <OverviewHost tab={activeTab} /> : null}
       {activeTabId ? <ReadingProgress tabId={activeTabId} /> : null}
     </main>
