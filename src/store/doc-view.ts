@@ -1,9 +1,12 @@
 // 탭별 보기 상태 스토어입니다(`DocViewStore` 구현). 책(파일)마다 보기 방식·표지·여백 잘라 보기·책 쪽 번호를 기억합니다.
 // - 책 설정은 PDF 가 아니라 앱 데이터에 파일 경로별로 보관합니다(`Backend.docSettings`/`setDocSettings`).
+// - 책 쪽 번호(`bookPageStart`)만은 PDF 안의 문서 상태 묶음(`DocState`)에 보관합니다. 여기서는 화면 값만 바꾸고, 코어에 보내고
+//   미저장 여부를 정하는 일은 이 스토어를 구독하는 `doc-state.ts` 가 합니다. 앱 데이터에는 파일에 묶음이 없을 때 읽은
+//   옛 값(`legacyStart`)만 그대로 남겨 쓰고, 묶음을 PDF에 쓴 뒤 지웁니다(`clearLegacyBookPageStart`).
 // - 새 탭은 뷰어가 붙기 전에(`onTabOpening`) 책 설정을 읽어 둡니다. 그 밖의 길로 생긴 탭은 붙은 뒤에 읽고,
 //   읽기 전에 바꾼 값은 늦게 온 읽기 결과 위에 겹칩니다.
 // - 값을 바꾸면 그 탭의 책 설정 전체를 씁니다(탭마다 순서대로, 아직 보내지 않은 쓰기는 마지막 값 하나로 합침).
-// - 다른 이름으로 저장해 탭의 경로가 바뀌면 지금 값을 새 경로에도 씁니다(원래 파일의 값은 그대로 둠, 책갈피와 같은 규칙).
+// - 다른 이름으로 저장해 탭의 경로가 바뀌면 지금 값을 새 경로에도 씁니다(원래 파일의 값은 그대로 둠).
 // - 설정 화면의 값은 기본값입니다. 책에 따로 정하지 않은 항목(null)은 설정의 기본값을 따라갑니다.
 //   여백 잘라 보기도 같아서, 기본값이 바뀌면 따로 정하지 않은 열린 탭의 계산을 시작하거나 멈춥니다.
 // - 보기 회전은 기억하지 않고 탭을 닫으면 사라집니다.
@@ -58,6 +61,17 @@ interface TabData {
   pageSizes: readonly PageSize[];
   /** 책 설정을 읽었는지 여부입니다. 읽기 전에는 쓰지 않습니다. */
   loaded: boolean;
+  /** 처음 읽기 약속입니다. */
+  loading: Promise<void>;
+  /** 파일의 묶음에 있는 책 쪽 번호입니다. 묶음이 없으면 undefined 입니다. */
+  fileStart: number | null | undefined;
+  /** 앱 데이터에 남아 있는 옛 책 쪽 번호입니다. 다른 항목을 쓸 때 그대로 실어 보냅니다. 없거나 옮겼으면 null 입니다. */
+  legacyStart: number | null;
+  /**
+   * 파일에 묶음이 없는데 책 설정을 읽지 못했으면 true 입니다. 옛 책 쪽 번호가 있는지 모르므로 앱 데이터에 쓰지 않습니다
+   * (쓰면 남아 있을 옛 값을 지움).
+   */
+  unread: boolean;
   /** 읽기 전에 바꾼 항목입니다. 읽은 값 위에 겹친 뒤 씁니다. */
   early: Partial<DocSettings>;
   /** 읽기 전에 경로가 바뀌었으면 true 입니다(읽은 값을 새 경로에 씀). */
@@ -80,8 +94,8 @@ interface TabData {
 }
 
 const tabData = new Map<string, TabData>();
-/** 탭을 목록에 넣기 전에 읽어 둔 책 설정입니다(탭 id → 값). 탭이 생기면 옮기고 지웁니다. */
-const prepared = new Map<string, DocSettings>();
+/** 탭을 목록에 넣기 전에 읽어 둔 책 설정입니다(탭 id → 값, 읽지 못했으면 null). 탭이 생기면 옮기고 지웁니다. */
+const prepared = new Map<string, DocSettings | null>();
 
 const EMPTY_TAB: DocViewTab = { settings: EMPTY_DOC_SETTINGS, viewRotation: 0, cropInsets: null };
 
@@ -182,11 +196,19 @@ function cropResultMessage(crop: CropBoxes): string {
   return cropsNothing(crop) ? CROP_NOTICE.nothing : CROP_NOTICE.on;
 }
 
+/** 앱 데이터에 쓸 책 설정입니다. */
+function appDataSettings(data: TabData, settings: DocSettings): DocSettings {
+  return { ...settings, bookPageStart: data.legacyStart };
+}
+
 /**
  * 책 설정을 탭의 경로에 씁니다. 같은 탭의 앞 쓰기가 끝난 뒤에 보내고, 아직 보내지 않은 쓰기가 같은 경로에 있으면
  * 그 값을 바꿔 한 번만 보냅니다(내용 상자 계산이 값을 자주 알려 와도 파일을 그만큼 쓰지 않게). 실패하면 알림만 남깁니다.
+ * 책 쪽 번호는 화면 값 대신 앱 데이터의 옛 값을 씁니다(저장하지 않은 값이 앱 데이터로 새지 않게).
  */
-function persist(data: TabData, settings: DocSettings, failure = '보기 설정을 저장하지 못했습니다.'): void {
+function persist(data: TabData, current: DocSettings, failure = '보기 설정을 저장하지 못했습니다.'): void {
+  if (data.unread) return;
+  const settings = appDataSettings(data, current);
   if (data.queued && data.queued.path === data.path) {
     data.queued.settings = settings;
     return;
@@ -214,6 +236,16 @@ function changeSettings(tabId: string, patch: Partial<DocSettings>): boolean {
   if (data.loaded) persist(data, next);
   else Object.assign(data.early, patch);
   return true;
+}
+
+/** 책 쪽 번호의 화면 값만 바꿉니다. 앱 데이터에는 쓰지 않고, 읽기 전이면 읽은 값 위에 겹치게 모아 둡니다. */
+function changeBookPageStart(tabId: string, start: number | null): void {
+  const data = tabData.get(tabId);
+  if (!data) return;
+  if (!data.loaded) data.early.bookPageStart = start;
+  patchTab(tabId, (tab) =>
+    tab.settings.bookPageStart === start ? tab : { ...tab, settings: { ...tab.settings, bookPageStart: start } },
+  );
 }
 
 /** 내용 상자 계산을 멈추고 뷰어에 넘기는 값을 지웁니다. 기다리던 결과 알림도 버립니다. */
@@ -285,19 +317,28 @@ function announceCropStart(tabId: string, data: TabData): void {
   pushCropNotice(tabId, CROP_NOTICE.measuring);
 }
 
+/** 처음 보일 책 쪽 번호입니다. 파일의 묶음, 없으면 옛 값이며 쪽 수를 넘는 옛 값은 버립니다(코어가 받지 않음). */
+function fileOrLegacyStart(data: TabData, legacy: number | null): number | null {
+  if (data.fileStart !== undefined) return data.fileStart;
+  return legacy !== null && legacy < data.pageSizes.length ? legacy : null;
+}
+
 /**
  * 읽은 책 설정을 탭에 넣습니다. 읽기 전에 바꾼 값을 위에 겹치고, 필요하면 쓰고, 여백 잘라 보기가 켜져 있으면
  * (책 값, 없으면 설정의 기본값) 계산을 시작합니다. 읽기 전에 사용자가 켜고 껐으면 그 결과를 여기서 알립니다.
  */
 function applyLoaded(tabId: string, data: TabData, read: DocSettings): void {
-  const settings: DocSettings = { ...read, ...data.early };
-  const changedBeforeLoad = Object.keys(data.early).length > 0;
+  // 파일에 묶음이 있으면 옛 책 쪽 번호는 무시합니다. 읽기 전에 새 파일로 옮겨 갔으면 옛 값은 원래 파일의 것입니다.
+  const legacy = data.fileStart === undefined ? read.bookPageStart : null;
+  data.legacyStart = data.movedBeforeLoad ? null : legacy;
+  const settings: DocSettings = { ...read, bookPageStart: fileOrLegacyStart(data, legacy), ...data.early };
+  const changedBeforeLoad = Object.keys(data.early).some((key) => key !== 'bookPageStart');
   const announce = data.announceOnLoad;
   data.loaded = true;
   data.early = {};
   data.announceOnLoad = false;
   patchTab(tabId, (tab) => ({ ...tab, settings }));
-  if (changedBeforeLoad || (data.movedBeforeLoad && !isEmptySettings(settings))) persist(data, settings);
+  if (changedBeforeLoad || (data.movedBeforeLoad && !isEmptySettings(appDataSettings(data, settings)))) persist(data, settings);
   data.movedBeforeLoad = false;
   if (cropOn(settings)) {
     startCrop(tabId, data);
@@ -307,6 +348,13 @@ function applyLoaded(tabId: string, data: TabData, read: DocSettings): void {
   }
 }
 
+/** 책 설정을 읽지 못했음을 알립니다. 파일에 묶음이 없으면 옛 책 쪽 번호도 모르므로 저장되지 않는 것까지 알립니다. */
+function pushReadFailure(tab: DocTab, error: unknown): void {
+  const message = '이 문서에 기억한 보기 설정을 읽지 못했습니다.';
+  const blocked = ' 이 문서에서는 보기 설정과 책갈피·책 쪽 번호 변경이 저장되지 않습니다. 문서를 닫았다가 다시 열어 주세요.';
+  useDocsStore.getState().pushNotice(tab.doc.docState ? message : message + blocked, error);
+}
+
 /** 새 탭의 상태를 만들고 책 설정을 넣습니다(미리 읽어 둔 값이 있으면 그것, 없으면 지금 읽음). */
 function loadTab(tab: DocTab): void {
   const data: TabData = {
@@ -314,6 +362,10 @@ function loadTab(tab: DocTab): void {
     docId: tab.doc.docId,
     pageSizes: tab.pageSizes,
     loaded: false,
+    loading: Promise.resolve(),
+    fileStart: tab.doc.docState ? tab.doc.docState.bookPageStart : undefined,
+    legacyStart: null,
+    unread: false,
     early: {},
     movedBeforeLoad: false,
     writes: Promise.resolve(),
@@ -333,12 +385,13 @@ function loadTab(tab: DocTab): void {
   });
 
   const ready = prepared.get(tab.id);
-  if (ready) {
+  if (ready !== undefined) {
     prepared.delete(tab.id);
-    applyLoaded(tab.id, data, ready);
+    data.unread = ready === null && data.fileStart === undefined;
+    applyLoaded(tab.id, data, ready ?? EMPTY_DOC_SETTINGS);
     return;
   }
-  void getBackend()
+  data.loading = getBackend()
     .docSettings(tab.doc.path)
     .then(
       (read) => {
@@ -346,8 +399,9 @@ function loadTab(tab: DocTab): void {
       },
       (error: unknown) => {
         if (tabData.get(tab.id) !== data) return;
+        data.unread = data.fileStart === undefined;
         applyLoaded(tab.id, data, EMPTY_DOC_SETTINGS);
-        useDocsStore.getState().pushNotice('이 문서에 기억한 보기 설정을 읽지 못했습니다.', error);
+        pushReadFailure(tab, error);
       },
     );
 }
@@ -357,8 +411,8 @@ async function prepareTab(tab: DocTab): Promise<void> {
   try {
     prepared.set(tab.id, completeSettings(await getBackend().docSettings(tab.doc.path)));
   } catch (error) {
-    prepared.set(tab.id, EMPTY_DOC_SETTINGS);
-    useDocsStore.getState().pushNotice('이 문서에 기억한 보기 설정을 읽지 못했습니다.', error);
+    prepared.set(tab.id, null);
+    pushReadFailure(tab, error);
   }
 }
 
@@ -372,8 +426,10 @@ function followTab(tab: DocTab, data: TabData): void {
     data.movedBeforeLoad = true;
     return;
   }
+  // 옛 책 쪽 번호는 원래 경로의 것이므로 새 경로에 옮기지 않습니다(새 파일에는 묶음으로 들어감).
+  data.legacyStart = null;
   const settings = settingsOf(tab.id);
-  if (settings && !isEmptySettings(settings)) persist(data, settings, '보기 설정을 새 파일로 옮기지 못했습니다.');
+  if (settings && !isEmptySettings(appDataSettings(data, settings))) persist(data, settings, '보기 설정을 새 파일로 옮기지 못했습니다.');
 }
 
 /** 열린 탭에 맞춰 상태를 만들고, 지우고(돌던 계산 취소, 보호할 쪽도 함께), 문서 정보 변경을 따라갑니다. */
@@ -467,7 +523,7 @@ export const useDocViewStore = create<DocViewState>()(() => ({
   },
   rotateView: (tabId, by) =>
     patchTab(tabId, (tab) => ({ ...tab, viewRotation: normalizeRotation(tab.viewRotation + by) })),
-  setBookPageStart: (tabId, start) => void changeSettings(tabId, { bookPageStart: start }),
+  setBookPageStart: (tabId, start) => changeBookPageStart(tabId, start),
 }));
 
 /** 설정의 기본값입니다(책에 따로 정하지 않은 항목이 따라감). */
@@ -553,6 +609,39 @@ export function useDocView(tabId: string | null | undefined): DocView {
 /** 책에 보기 방식을 따로 정했는지 봅니다(정하지 않았으면 설정의 기본값을 따라감). */
 export function followsDefaultLayout(tabId: string): boolean {
   return (useDocViewStore.getState().tabs.get(tabId)?.settings.layoutMode ?? null) === null;
+}
+
+/** 탭의 책 설정 읽기가 끝날 때까지 기다립니다. */
+export function whenDocViewLoaded(tabId: string): Promise<void> {
+  return tabData.get(tabId)?.loading ?? Promise.resolve();
+}
+
+/** 화면에 보일 수 있는 옛 책 쪽 번호입니다(쪽 수를 넘으면 null). 아직 읽지 못했거나 탭이 없으면 undefined 입니다. */
+export function legacyBookPageStartOf(tabId: string): number | null | undefined {
+  const data = tabData.get(tabId);
+  if (!data?.loaded) return undefined;
+  return data.legacyStart !== null && data.legacyStart < data.pageSizes.length ? data.legacyStart : null;
+}
+
+/** 파일에 묶음이 없는데 앱 데이터의 옛 책 쪽 번호를 읽지 못했는지 봅니다. */
+export function legacyBookPageStartUnread(tabId: string): boolean {
+  return tabData.get(tabId)?.unread ?? false;
+}
+
+/** 앱 데이터에 아직 PDF로 옮기지 않은 옛 책 쪽 번호가 있는지 봅니다. */
+export function hasLegacyBookPageStart(tabId: string): boolean {
+  return (tabData.get(tabId)?.legacyStart ?? null) !== null;
+}
+
+/** 묶음을 PDF에 쓴 뒤 앱 데이터의 옛 책 쪽 번호를 비웁니다. 없으면 아무 일도 하지 않고, 실패하면 알림만 남깁니다. */
+export async function clearLegacyBookPageStart(tabId: string): Promise<void> {
+  const data = tabData.get(tabId);
+  if (!data) return;
+  await data.loading;
+  const settings = settingsOf(tabId);
+  if (data.legacyStart === null || !settings) return;
+  data.legacyStart = null;
+  persist(data, settings, 'PDF로 옮긴 책 쪽 번호의 옛 기록을 지우지 못했습니다.');
 }
 
 /** 스토어와 내부 자료를 처음으로 되돌립니다(테스트용). 돌고 있던 계산은 취소합니다. */

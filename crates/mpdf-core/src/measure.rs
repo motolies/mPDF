@@ -1332,6 +1332,7 @@ fn pages_child() {
                         blanks: Vec::new(),
                     },
                     None,
+                    None,
                 )
                 .unwrap();
             outputs.push(source.clone());
@@ -1351,6 +1352,7 @@ fn pages_child() {
                         pages,
                         blanks: Vec::new(),
                     },
+                    None,
                     None,
                 )
                 .unwrap();

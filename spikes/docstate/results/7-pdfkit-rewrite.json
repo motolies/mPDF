@@ -1,0 +1,447 @@
+{
+  "previewApp": "미확인(화면 조작을 하지 않음)",
+  "rows": [
+    {
+      "annotations": [
+        "",
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "mpdf-state.json"
+      ],
+      "keptPdfkit": [
+        "mpdf-state.json"
+      ],
+      "kind": "classic-no-names",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    },
+    {
+      "annotations": [
+        "",
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "mpdf-state.json"
+      ],
+      "keptPdfkit": [
+        "mpdf-state.json"
+      ],
+      "kind": "xrefstm-only",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    },
+    {
+      "annotations": [
+        "",
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "mpdf-state.json"
+      ],
+      "keptPdfkit": [
+        "mpdf-state.json"
+      ],
+      "kind": "xrefstm-objstm",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    },
+    {
+      "annotations": [
+        "",
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "mpdf-state.json"
+      ],
+      "keptPdfkit": [
+        "mpdf-state.json"
+      ],
+      "kind": "xrefstm-flate-predictor",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    },
+    {
+      "annotations": [
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "mpdf-state.json"
+      ],
+      "keptPdfkit": [
+        "mpdf-state.json"
+      ],
+      "kind": "linearized",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    },
+    {
+      "annotations": [
+        "",
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "mpdf-state.json"
+      ],
+      "keptPdfkit": [
+        "mpdf-state.json"
+      ],
+      "kind": "multi-increment-classic",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    },
+    {
+      "annotations": [
+        "",
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "mpdf-state.json"
+      ],
+      "keptPdfkit": [
+        "mpdf-state.json"
+      ],
+      "kind": "encrypted-rc4-128",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    },
+    {
+      "annotations": [
+        "",
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "mpdf-state.json"
+      ],
+      "keptPdfkit": [
+        "mpdf-state.json"
+      ],
+      "kind": "encrypted-aes-128",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    },
+    {
+      "annotations": [
+        "",
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "mpdf-state.json"
+      ],
+      "keptPdfkit": [
+        "mpdf-state.json"
+      ],
+      "kind": "encrypted-aes-256",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    },
+    {
+      "annotations": [
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "mpdf-state.json"
+      ],
+      "keptPdfkit": [
+        "mpdf-state.json"
+      ],
+      "kind": "names-without-embeddedfiles",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    },
+    {
+      "annotations": [
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "a-report.bin",
+        "mpdf-state.json",
+        "z-memo.txt"
+      ],
+      "keptPdfkit": [
+        "a-report.bin",
+        "mpdf-state.json",
+        "z-memo.txt"
+      ],
+      "kind": "attached-flat",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    },
+    {
+      "annotations": [
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "a-report.bin",
+        "mpdf-state.json",
+        "z-memo.txt"
+      ],
+      "keptPdfkit": [
+        "a-report.bin",
+        "mpdf-state.json",
+        "z-memo.txt"
+      ],
+      "kind": "attached-kids",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    },
+    {
+      "annotations": [
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "a-report.bin",
+        "mpdf-state.json",
+        "z-memo.txt"
+      ],
+      "keptPdfkit": [
+        "a-report.bin",
+        "mpdf-state.json",
+        "z-memo.txt"
+      ],
+      "kind": "attached-inline-filespec",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    },
+    {
+      "annotations": [
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "a-report.bin",
+        "mpdf-state.json",
+        "z-memo.txt"
+      ],
+      "keptPdfkit": [
+        "a-report.bin",
+        "mpdf-state.json",
+        "z-memo.txt"
+      ],
+      "kind": "attached-xrefstm-objstm",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    },
+    {
+      "annotations": [
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "a-report.bin",
+        "mpdf-state.json",
+        "z-memo.txt"
+      ],
+      "keptPdfkit": [
+        "a-report.bin",
+        "mpdf-state.json",
+        "z-memo.txt"
+      ],
+      "kind": "attached-rc4-128",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    },
+    {
+      "annotations": [
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "a-report.bin",
+        "mpdf-state.json",
+        "z-memo.txt"
+      ],
+      "keptPdfkit": [
+        "a-report.bin",
+        "mpdf-state.json",
+        "z-memo.txt"
+      ],
+      "kind": "attached-aes-128",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    },
+    {
+      "annotations": [
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "a-report.bin",
+        "mpdf-state.json",
+        "z-memo.txt"
+      ],
+      "keptPdfkit": [
+        "a-report.bin",
+        "mpdf-state.json",
+        "z-memo.txt"
+      ],
+      "kind": "attached-aes-256",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    },
+    {
+      "annotations": [
+        "",
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "mpdf-state.json"
+      ],
+      "keptPdfkit": [
+        "mpdf-state.json"
+      ],
+      "kind": "hybrid-xrefstm",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    },
+    {
+      "annotations": [
+        "",
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "mpdf-state.json"
+      ],
+      "keptPdfkit": [
+        "mpdf-state.json"
+      ],
+      "kind": "broken-startxref",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    },
+    {
+      "annotations": [
+        "PDFKit 추가"
+      ],
+      "appendOnly": false,
+      "keptPdfium": [
+        "a-report.bin",
+        "mpdf-state.json",
+        "z-memo.txt"
+      ],
+      "keptPdfkit": [
+        "a-report.bin",
+        "mpdf-state.json",
+        "z-memo.txt"
+      ],
+      "kind": "attached-broken-startxref",
+      "ourStateKept": true,
+      "saveAgain": {
+        "fullReason": null,
+        "mode": "Incremental",
+        "problems": []
+      },
+      "written": true
+    }
+  ]
+}

@@ -21,16 +21,17 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mpdf_core::types::{
-    AnnotOp, AnnotationChunk, Bitmap, CacheInfo, DocId, DocumentInfo, OutlineNode, PageEdit,
-    PageInfo, PageLink, PageRange, PageSize, PdfPoint, PdfRect, SaveOutcome, SearchChunk,
-    SearchOptions, TextBoxFont, TextSelection, TileRequest,
+    AnnotOp, AnnotationChunk, Bitmap, Bookmark, CacheInfo, DocId, DocState, DocumentInfo,
+    OutlineNode, PageEdit, PageInfo, PageLink, PageRange, PageSize, PdfPoint, PdfRect,
+    RecoveredEdits, SaveOutcome, SearchChunk, SearchOptions, TextBoxFont, TextSelection,
+    TileRequest,
 };
 use mpdf_core::{CoreError, Engine};
 use serde::Serialize;
 use tauri::ipc::Response;
 use tauri::{AppHandle, State, WebviewWindow};
 
-use crate::bookmarks::{Bookmark, BookmarkState};
+use crate::bookmarks::BookmarkState;
 use crate::close_watch::CloseWatch;
 use crate::doc_settings::{DocSettings, DocSettingsState};
 use crate::engine::EngineState;
@@ -254,16 +255,27 @@ pub async fn apply_annotation_ops(
     .await
 }
 
-/// 지난 실행에서 남은 미저장 연산을 받습니다.
+/// 문서 상태 묶음(책갈피·책 쪽 번호 맞춤·마지막 읽던 자리)을 미저장 변경으로 기록합니다(저널에도 남습니다).
+/// 파일에는 다음 저장 때 들어갑니다.
+#[tauri::command]
+pub async fn set_doc_state(
+    engine: State<'_, EngineState>,
+    doc_id: DocId,
+    state: DocState,
+) -> Result<(), CommandError> {
+    run_engine(&engine, move |engine| engine.set_doc_state(doc_id, state)).await
+}
+
+/// 지난 실행에서 남은 미저장 변경(주석 연산과 마지막 문서 상태 묶음)을 받습니다.
 #[tauri::command]
 pub async fn take_recovered_ops(
     engine: State<'_, EngineState>,
     doc_id: DocId,
-) -> Result<Vec<AnnotOp>, CommandError> {
+) -> Result<RecoveredEdits, CommandError> {
     run_engine(&engine, move |engine| engine.take_recovered_ops(doc_id)).await
 }
 
-/// 지난 실행에서 남은 미저장 연산을 버립니다.
+/// 지난 실행에서 남은 미저장 변경을 버립니다.
 #[tauri::command]
 pub async fn discard_recovered_ops(
     engine: State<'_, EngineState>,
@@ -272,7 +284,7 @@ pub async fn discard_recovered_ops(
     run_engine(&engine, move |engine| engine.discard_recovered_ops(doc_id)).await
 }
 
-/// 미저장 연산을 파일에 기록합니다.
+/// 미저장 변경(주석 연산·문서 상태 묶음)을 파일에 기록합니다.
 #[tauri::command]
 pub async fn save(
     engine: State<'_, EngineState>,
@@ -281,7 +293,7 @@ pub async fn save(
     run_engine(&engine, move |engine| engine.save(doc_id)).await
 }
 
-/// 미저장 연산을 반영한 사본을 `path` 에 쓰고, 이 세션이 그 파일을 가리키게 바꿉니다.
+/// 미저장 변경을 반영한 사본을 `path` 에 쓰고, 이 세션이 그 파일을 가리키게 바꿉니다.
 /// 새 경로의 최근 파일 등록은 프런트가 `touch_recent` 로 합니다.
 #[tauri::command]
 pub async fn save_as(
@@ -305,7 +317,8 @@ pub async fn text_box_font(engine: State<'_, EngineState>) -> Result<TextBoxFont
 }
 
 /// 쪽 편집(순서 변경·삭제·회전)을 파일에 씁니다. `target_path` 가 있으면 그 경로에 새로 쓰고 세션이 그
-/// 파일을 가리키게 하므로, 돌려받은 경로를 세션 경로로 기록합니다.
+/// 파일을 가리키게 하므로, 돌려받은 경로를 세션 경로로 기록합니다. `doc_state` 는 편집 뒤 쪽 번호의 문서
+/// 상태 묶음이며 쪽 편집과 한 번에 기록합니다(없으면 파일의 묶음을 그대로 둡니다).
 #[tauri::command]
 pub async fn apply_page_edits(
     engine: State<'_, EngineState>,
@@ -313,9 +326,15 @@ pub async fn apply_page_edits(
     doc_id: DocId,
     edit: PageEdit,
     target_path: Option<String>,
+    doc_state: Option<DocState>,
 ) -> Result<DocumentInfo, CommandError> {
     let info = run_engine(&engine, move |engine| {
-        engine.apply_page_edits(doc_id, edit, target_path.as_deref().map(Path::new))
+        engine.apply_page_edits(
+            doc_id,
+            edit,
+            target_path.as_deref().map(Path::new),
+            doc_state,
+        )
     })
     .await?;
     sessions.record(&info);
@@ -458,7 +477,8 @@ pub async fn save_view(
     .await
 }
 
-/// 파일 경로에 딸린 책갈피를 쪽 순서로 받습니다. 없으면 빈 목록입니다.
+/// 앱 데이터에 남은 옛 책갈피(파일 경로별)를 쪽 순서로 받습니다. 없으면 빈 목록입니다.
+/// 지금 책갈피는 PDF 안의 문서 상태 묶음(`set_doc_state`)에 있습니다.
 #[tauri::command]
 pub async fn bookmarks(
     bookmarks: State<'_, BookmarkState>,
@@ -467,7 +487,7 @@ pub async fn bookmarks(
     run_store(bookmarks.store(), move |store| Ok(store.get(&path))).await
 }
 
-/// 파일 경로의 책갈피 전체를 바꿔 씁니다(빈 목록이면 지웁니다).
+/// 앱 데이터의 옛 책갈피를 바꿔 씁니다. 화면은 PDF 로 옮긴 뒤 빈 목록을 보내 지우는 데만 씁니다.
 #[tauri::command]
 pub async fn set_bookmarks(
     state: State<'_, BookmarkState>,

@@ -13,6 +13,8 @@
 //!   숨기기를 다시 부르므로 mPDF 주석은 타일에 그려지지 않습니다.
 //! - 보기용 핸들에는 주석을 쓰지 않습니다. 저장은 `save_document` 가 새로 연 저장 전용 핸들에
 //!   `apply_ops` 로 기록하고, 끝나면 보기용 핸들을 다시 열어 쪽 캐시·주석 캐시를 새로 시작합니다.
+//! - 문서 상태 묶음(책갈피 등)도 같습니다. 보기용 핸들에서는 열 때 읽기만 하고([`Worker::opened_info`]), 쓰기는 주석
+//!   연산·쪽 편집과 같은 저장 전용 핸들에서 한 번의 저장으로 함께 합니다.
 //! - 저장 중에는 워커가 그 작업만 하므로, 그사이 들어온 같은 문서의 요청은 큐에서 기다렸다가
 //!   저장이 끝난 뒤 새 보기용 핸들로 처리됩니다(취소하지 않습니다).
 //!
@@ -49,8 +51,8 @@ use crate::queue::{
     Queue, SaveFailure, Saved, SearchTask,
 };
 use crate::types::{
-    AnnotOp, Annotation, AnnotationChunk, Bitmap, DocId, OutlineNode, PageEdit, PageInfo, PageLink,
-    PdfPoint, PdfRect, SaveMode, SearchChunk, TextSelection, TileRequest,
+    AnnotOp, Annotation, AnnotationChunk, Bitmap, DocId, DocState, OutlineNode, PageEdit, PageInfo,
+    PageLink, PdfPoint, PdfRect, SaveMode, SearchChunk, TextSelection, TileRequest,
 };
 use crate::{CoreError, PdfiumLibrary, links, outline, pages, render, text};
 
@@ -477,11 +479,12 @@ impl<'a> Worker<'a> {
             Job::Save {
                 doc,
                 ops,
+                doc_state,
                 target,
                 reply,
             } => {
                 log(&self.queue, || "save".into());
-                let _ = reply.send(self.save(doc, ops, target));
+                let _ = reply.send(self.save(doc, ops, doc_state, target));
             }
             Job::TextBoxFont { reply } => {
                 let _ = reply.send((self.backend.text_box_font)());
@@ -490,10 +493,11 @@ impl<'a> Worker<'a> {
                 doc,
                 edit,
                 target,
+                doc_state,
                 reply,
             } => {
                 log(&self.queue, || "edit-pages".into());
-                let _ = reply.send(self.edit_pages(doc, &edit, target));
+                let _ = reply.send(self.edit_pages(doc, &edit, target, doc_state));
             }
             Job::Export(task) => return self.export_step(task),
             #[cfg(test)]
@@ -561,10 +565,23 @@ impl<'a> Worker<'a> {
         let document = Document::open(self.pdfium, path)?;
         let doc_id = self.next_doc_id;
         self.next_doc_id += 1;
-        let opened = opened_info(doc_id, &document);
+        let opened = self.opened_info(doc_id, &document);
         self.docs
             .insert(doc_id, Session::new(document, path.to_path_buf(), 0));
         Ok(opened)
+    }
+
+    /// 열린 문서의 크기 정보와 파일에 든 문서 상태 묶음을 호출 스레드에 넘길 값으로 만듭니다.
+    /// 묶음은 다른 프로그램이 쪽을 지운 파일에서도 쓸 수 있게 지금 쪽 수에 맞춰 정리합니다.
+    fn opened_info(&self, doc_id: DocId, document: &Document<'_>) -> Opened {
+        Opened {
+            doc_id,
+            page_sizes: document.page_sizes().to_vec(),
+            file_size: document.file_size(),
+            modified: document.modified(),
+            doc_state: (self.backend.read_state)(self.bindings, document.raw())
+                .map(|state| state.fitted(document.page_count())),
+        }
     }
 
     /// 문서의 쪽을 캐시에서 모두 닫은 뒤 문서를 닫습니다.
@@ -900,8 +917,9 @@ impl<'a> Worker<'a> {
         }
     }
 
-    /// 미저장 연산을 `target`(없으면 지금 경로)에 기록하고 보기용 핸들을 다시 엽니다.
+    /// 미저장 주석 연산과 문서 상태 묶음(있으면)을 `target`(없으면 지금 경로)에 기록하고 보기용 핸들을 다시 엽니다.
     ///
+    /// - 둘은 같은 저장 전용 핸들에 차례로 적용해 한 번에 기록하므로, 하나만 파일에 들어가는 일은 없습니다.
     /// - 다른 이름으로 저장의 대상이 지금 파일과 같은 파일이면 제자리 저장으로 처리하고, 다른 세션이
     ///   열어 둔 파일이면 `TargetOpenElsewhere` 로 거절합니다.
     /// - 보기용 핸들을 연 뒤 원본이 바뀌었으면 제자리 저장은 `FileChanged` 로 거절하고, 다른 이름으로
@@ -915,6 +933,7 @@ impl<'a> Worker<'a> {
         &mut self,
         doc: DocId,
         ops: Vec<AnnotOp>,
+        doc_state: Option<DocState>,
         target: Option<PathBuf>,
     ) -> Result<Saved, SaveFailure> {
         let WriteTarget {
@@ -935,6 +954,9 @@ impl<'a> Worker<'a> {
         let mut mutate = |b: &dyn PdfiumLibraryBindings, raw: FPDF_DOCUMENT| {
             let started = std::time::Instant::now();
             applied = (backend.apply_ops)(b, raw, &ops)?;
+            if let Some(state) = &doc_state {
+                (backend.write_state)(b, raw, state)?;
+            }
             apply_time = started.elapsed();
             Ok(())
         };
@@ -1043,7 +1065,7 @@ impl<'a> Worker<'a> {
             Ok(view) => {
                 // 옛 보기용 핸들은 아래 insert 로 해제되므로 그 쪽들을 먼저 닫습니다.
                 self.pages.remove_doc(doc);
-                let opened = opened_info(doc, &view);
+                let opened = self.opened_info(doc, &view);
                 self.docs
                     .insert(doc, Session::new(view, target.clone(), generation + 1));
                 Ok(Saved {
@@ -1069,12 +1091,14 @@ impl<'a> Worker<'a> {
     ///
     /// 대상·원본 확인은 저장과 같습니다([`Worker::write_target`]). 쓸 파일과 같은 폴더의 임시 파일에
     /// [`pages::write_edit`] 로 기록한 뒤 이름 바꾸기로 제자리에 옮기므로, 실패하면 원본·대상 파일과
-    /// 세션은 그대로입니다. 바꿀 것이 없으면(순서 그대로, 삭제·회전·빈 쪽 없음) 제자리에는 쓰지 않습니다.
+    /// 세션은 그대로입니다. 바꿀 것이 없으면(순서 그대로, 삭제·회전·빈 쪽 없음) 제자리에는 쓰지 않습니다
+    /// (`doc_state` 가 있어도 쓰지 않습니다). `doc_state` 는 새 쪽 번호의 묶음이며 쪽 편집과 한 번에 기록합니다.
     fn edit_pages(
         &mut self,
         doc: DocId,
         edit: &PageEdit,
         target: Option<PathBuf>,
+        doc_state: Option<DocState>,
     ) -> Result<Saved, SaveFailure> {
         let WriteTarget {
             source,
@@ -1090,7 +1114,7 @@ impl<'a> Worker<'a> {
                 applied: 0,
                 mode: SaveMode::Incremental,
                 path: source,
-                opened: opened_info(doc, &session.view),
+                opened: self.opened_info(doc, &session.view),
             });
         }
         let destination = pages::resolve_output(&target).map_err(plain)?;
@@ -1103,6 +1127,9 @@ impl<'a> Worker<'a> {
             &temp,
             &plan,
             self.tuning.pass_page_loads,
+            doc_state
+                .as_ref()
+                .map(|state| (self.backend.write_state, state)),
         );
         log(&self.queue, || {
             format!(
@@ -1246,16 +1273,6 @@ fn plain(error: CoreError) -> SaveFailure {
 fn log(queue: &Queue, label: impl FnOnce() -> String) {
     #[cfg(test)]
     queue.record(label());
-}
-
-/// 열린 문서의 크기 정보를 호출 스레드에 넘길 값으로 만듭니다.
-fn opened_info(doc_id: DocId, document: &Document<'_>) -> Opened {
-    Opened {
-        doc_id,
-        page_sizes: document.page_sizes().to_vec(),
-        file_size: document.file_size(),
-        modified: document.modified(),
-    }
 }
 
 /// 문서를 찾고 쪽 번호가 범위 안인지 확인합니다.

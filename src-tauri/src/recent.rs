@@ -48,6 +48,10 @@ pub struct SavedView {
     pub zoom_mode: ZoomMode,
     /// `zoom_mode` 가 `Custom` 일 때의 배율입니다(1 = 100%).
     pub zoom: f64,
+    /// 저장한 시각(유닉스 밀리초, 프런트가 넣어 보냄)입니다. PDF 안에 저장된 자리와 견줘 최근 것을 고르는 데
+    /// 씁니다. 이 값을 두기 전의 기록에는 없습니다.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub saved_at: Option<u64>,
 }
 
 /// 확대 방식입니다. JSON 값은 프런트와 같은 `custom`, `fit-width`, `fit-page` 입니다.
@@ -248,6 +252,7 @@ mod tests {
             page_offset: 0.25,
             zoom_mode: ZoomMode::FitWidth,
             zoom: 1.5,
+            saved_at: Some(1_766_600_000_000),
         }
     }
 
@@ -364,6 +369,35 @@ mod tests {
         assert_eq!(paths(&store), vec![files[0].clone()]);
     }
 
+    /// `savedAt` 이 생기기 전의 저장 파일을 그대로 읽고, 다시 쓸 때 없는 값을 지어내지 않습니다.
+    #[test]
+    fn reads_views_saved_before_saved_at_existed() {
+        let (_dir, store, files) = fixture(1);
+        fs::create_dir_all(store.file.parent().unwrap()).unwrap();
+        let old = serde_json::json!({
+            "version": 1,
+            "files": [{
+                "path": files[0],
+                "name": "문서-0.pdf",
+                "lastOpened": 7,
+                "view": { "page": 12, "pageOffset": 0.25, "zoomMode": "fit-width", "zoom": 1.5 }
+            }]
+        });
+        fs::write(&store.file, serde_json::to_vec(&old).unwrap()).unwrap();
+        let expected = SavedView {
+            saved_at: None,
+            ..sample_view()
+        };
+        assert_eq!(store.list()[0].view, Some(expected));
+
+        store.touch_at(&files[0], 8).unwrap();
+        let json: serde_json::Value =
+            serde_json::from_slice(&fs::read(&store.file).unwrap()).unwrap();
+        assert!(json["files"][0]["view"].get("savedAt").is_none());
+        store.save_view(&files[0], sample_view()).unwrap();
+        assert_eq!(store.list()[0].view, Some(sample_view()));
+    }
+
     /// 저장 파일은 프런트와 같은 필드 이름을 쓰고 임시 파일을 남기지 않습니다.
     #[test]
     fn store_uses_camel_case_and_leaves_no_temp_file() {
@@ -378,6 +412,7 @@ mod tests {
         assert_eq!(entry["lastOpened"], 42);
         assert_eq!(entry["view"]["pageOffset"], 0.25);
         assert_eq!(entry["view"]["zoomMode"], "fit-width");
+        assert_eq!(entry["view"]["savedAt"], 1_766_600_000_000_u64);
 
         let leftovers: Vec<_> = fs::read_dir(store.file.parent().unwrap())
             .unwrap()

@@ -24,11 +24,14 @@ function nativeEdit(command: 'undo' | 'redo'): void {
   document.execCommand(command);
 }
 
-/** 텍스트 편집을 끝낸 뒤(초안이 commit 될 시간을 두고) 저장합니다. */
+/**
+ * 텍스트 편집을 끝낸 뒤(초안이 commit 될 시간을 두고) 저장합니다.
+ * 사용자가 직접 누른 저장이므로 `explicit` 을 넘겨, 바뀐 것이 읽던 자리뿐이어도 파일에 기록하게 합니다.
+ */
 async function saveTab(tabId: string, mode: 'save' | 'save-as'): Promise<boolean> {
   if (endTextEditing([tabId])) await nextFrame();
   const store = useAnnotStore.getState();
-  return mode === 'save' ? store.save(tabId) : store.saveAs(tabId);
+  return mode === 'save' ? store.save(tabId, { explicit: true }) : store.saveAs(tabId);
 }
 
 /** 주석 명령을 명령 표에 등록하고, 해제 함수를 돌려줍니다. 모달 대화상자가 떠 있으면 명령을 무시합니다. */

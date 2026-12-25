@@ -3,18 +3,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../viewer', () => import('../chrome/testing/viewer-double'));
 
 import { createRecordingHandle, installViewerHandle, resetViewerDouble } from '../chrome/testing/viewer-double';
-import { IpcFailure, setBackend, type Annotation, type Backend, type PageEdit } from '../ipc';
+import { IpcFailure, setBackend, type Annotation, type Backend, type DocState, type PageEdit } from '../ipc';
 import { createMockBackend } from '../ipc/mock';
-import { docViewOf, resetDocViewStore, useDocViewStore } from '../store';
 import { DEFAULT_STYLES } from '../store/annot-styles';
 import { resetAnnotStore, useAnnotStore } from '../store/annots';
 import { resetBookmarkStore, useBookmarkStore } from '../store/bookmarks';
 import { resetCloseGuards } from '../store/close-guard';
+import { resetDocViewStore } from '../store/doc-view';
 import { resetDocsStore, useDocsStore } from '../store/docs';
 import { createMemoryStorage, setPrefStorage } from '../store/prefs';
 import {
   applyPageEditsFlow,
   confirmCloseOverview,
+  dirtyOpenTitles,
   extractToFile,
   installPagesCloseGuard,
   mergeToFile,
@@ -32,13 +33,16 @@ async function flush(times = 10): Promise<void> {
   for (let i = 0; i < times; i += 1) await Promise.resolve();
 }
 
-/** 시험용 백엔드입니다. 쪽 편집을 기록하고, 적용 뒤의 쪽 수(끼운 빈 쪽 포함)를 쪽 크기 목록에 반영합니다. */
-function setup(overrides: Partial<Backend> = {}) {
+/**
+ * 시험용 백엔드입니다. 쪽 편집을 기록하고, 적용 뒤의 쪽 수(끼운 빈 쪽 포함)를 쪽 크기 목록에 반영합니다.
+ * `file` 은 여는 문서의 파일에 저장돼 있는 문서 상태 묶음입니다.
+ */
+function setup(overrides: Partial<Backend> = {}, file: DocState | null = null) {
   const mock = createMockBackend();
   const pageCounts = new Map<number, number>();
   const calls = {
-    applied: [] as Array<{ docId: number; edit: PageEdit; targetPath: string | undefined }>,
-    bookmarksWritten: [] as Array<{ path: string; pages: number[] }>,
+    applied: [] as Array<{ docId: number; edit: PageEdit; targetPath: string | undefined; docState: DocState | undefined }>,
+    bookmarksWritten: [] as string[],
     printed: [] as number[],
     saved: [] as number[],
   };
@@ -47,18 +51,18 @@ function setup(overrides: Partial<Backend> = {}) {
     openDocument: async (path) => {
       const info = await mock.openDocument(path);
       pageCounts.set(info.docId, 10);
-      return { ...info, pageCount: 10 };
+      return { ...info, pageCount: 10, docState: file };
     },
     pageSizes: async (docId) => Array.from({ length: pageCounts.get(docId) ?? 10 }, () => ({ width: 595, height: 842 })),
-    applyPageEdits: async (docId, edit, targetPath) => {
-      calls.applied.push({ docId, edit, targetPath });
-      const info = await mock.applyPageEdits(docId, edit, targetPath);
+    applyPageEdits: async (docId, edit, targetPath, docState) => {
+      calls.applied.push({ docId, edit, targetPath, docState });
+      const info = await mock.applyPageEdits(docId, edit, targetPath, docState);
       const pageCount = edit.pages.length + (edit.blanks?.length ?? 0);
       pageCounts.set(docId, pageCount);
       return { ...info, pageCount };
     },
     setBookmarks: async (path, list) => {
-      calls.bookmarksWritten.push({ path, pages: list.map((bookmark) => bookmark.page) });
+      calls.bookmarksWritten.push(path);
       return mock.setBookmarks(path, list);
     },
     print: async (docId) => {
@@ -108,6 +112,16 @@ async function answer(value: string): Promise<PagesDialogRequest> {
   return request;
 }
 
+/** 시험용 문서 상태 묶음입니다. 책갈피는 쪽 번호로만 적습니다. */
+function docState(pages: number[], rest: Partial<Omit<DocState, 'bookmarks'>> = {}): DocState {
+  return { bookmarks: pages.map((page) => ({ page, label: `표시 ${page}`, createdAt: page })), bookPageStart: null, view: null, ...rest };
+}
+
+/** 탭의 책갈피 쪽 번호입니다. */
+const bookmarkPages = (tabId: string) => useBookmarkStore.getState().tabs.get(tabId)?.list.map((bookmark) => bookmark.page);
+/** 탭이 미저장인지 봅니다. */
+const isTabDirty = (tabId: string) => useDocsStore.getState().tabs.find((tab) => tab.id === tabId)?.dirty;
+
 /** 탭의 편집 상태입니다. */
 const editorOf = (tabId: string) => usePagesStore.getState().tabs.get(tabId);
 beforeEach(() => {
@@ -132,14 +146,12 @@ afterEach(() => {
 });
 
 describe('쪽 편집 적용', () => {
-  it('순서·회전을 적용하면 묻지 않고 파일에 쓰고, 책갈피·현재 쪽을 옮기고, 편집을 새로 시작합니다', async () => {
-    const { calls } = setup();
+  it('순서·회전을 적용하면 묻지 않고 파일에 쓰고, 옮긴 책갈피를 함께 기록하고, 현재 쪽을 옮기고, 편집을 새로 시작합니다', async () => {
+    const { calls } = setup({}, docState([3, 9], { view: { page: 3, pageOffset: 0.4, savedAt: 1 } }));
     const tabId = await openTab();
     const handle = createRecordingHandle({ page: 3, pageOffset: 0, zoomMode: 'fit-width', zoom: 1 });
     installViewerHandle(tabId, handle);
-    await useBookmarkStore.getState().toggle(tabId, 3);
-    await useBookmarkStore.getState().toggle(tabId, 9);
-    calls.bookmarksWritten.length = 0;
+    const before = Date.now();
     // 3쪽을 맨 앞으로, 9쪽을 오른쪽으로 돌립니다.
     usePagesStore.getState().edit(tabId, (state) => rotateItems(moveItems(state, new Set([3]), 0), new Set([9]), 90));
     const revision = editorOf(tabId)?.revision ?? 0;
@@ -154,8 +166,17 @@ describe('쪽 편집 적용', () => {
     // 빈 쪽이 없으면 지금과 같은 요청입니다(blanks 없음).
     expect(calls.applied[0]?.edit).not.toHaveProperty('blanks');
     // 3쪽 책갈피는 새 0쪽, 9쪽은 그대로 9쪽입니다.
-    expect(calls.bookmarksWritten).toEqual([{ path: '/책.pdf', pages: [0, 9] }]);
-    expect(useBookmarkStore.getState().tabs.get(tabId)?.list.map((bookmark) => bookmark.page)).toEqual([0, 9]);
+    const written = calls.applied[0]?.docState;
+    expect(written?.bookmarks).toEqual([
+      { page: 0, label: '표시 3', createdAt: 3 },
+      { page: 9, label: '표시 9', createdAt: 9 },
+    ]);
+    expect(written?.view).toMatchObject({ page: 0, pageOffset: 0 });
+    expect(written?.view?.savedAt).toBeGreaterThanOrEqual(before);
+    // 파일에 쓴 묶음을 화면 값으로 삼고, 앱 데이터에 책갈피를 따로 쓰지 않습니다.
+    expect(bookmarkPages(tabId)).toEqual([0, 9]);
+    expect(isTabDirty(tabId)).toBe(false);
+    expect(calls.bookmarksWritten).toEqual([]);
     const editor = editorOf(tabId);
     expect(editor?.past).toHaveLength(0);
     expect(editor?.present.items.every((item, index) => item.source === index && item.rotateBy === 0)).toBe(true);
@@ -183,11 +204,8 @@ describe('쪽 편집 적용', () => {
   });
 
   it('지우기를 확인하면 적용하고, 지운 쪽의 책갈피는 버리고, 탭의 쪽 수가 바뀝니다', async () => {
-    const { calls } = setup();
+    const { calls } = setup({}, docState([1, 5]));
     const tabId = await openTab();
-    await useBookmarkStore.getState().toggle(tabId, 1);
-    await useBookmarkStore.getState().toggle(tabId, 5);
-    calls.bookmarksWritten.length = 0;
     usePagesStore.getState().edit(tabId, (state) => toggleDeleteItems(state, new Set([1, 2])));
 
     const pending = applyPageEditsFlow(tabId, 'replace');
@@ -195,7 +213,7 @@ describe('쪽 편집 적용', () => {
     expect(await pending).toBe(true);
 
     expect(calls.applied[0]?.edit.pages.map((page) => page.source)).toEqual([0, 3, 4, 5, 6, 7, 8, 9]);
-    expect(calls.bookmarksWritten).toEqual([{ path: '/책.pdf', pages: [3] }]);
+    expect(calls.applied[0]?.docState?.bookmarks.map((bookmark) => bookmark.page)).toEqual([3]);
     const tab = useDocsStore.getState().tabs.find((item) => item.id === tabId);
     expect(tab?.doc.pageCount).toBe(8);
     expect(tab?.pageSizes).toHaveLength(8);
@@ -203,14 +221,10 @@ describe('쪽 편집 적용', () => {
   });
 
   it('빈 쪽을 끼우면 결과 쪽 번호와 이웃 쪽 크기로 요청하고, 책갈피·현재 쪽·책 쪽 번호 맞춤을 밀린 번호로 옮깁니다', async () => {
-    const { calls } = setup();
+    const { calls } = setup({}, docState([3, 9], { bookPageStart: 2 }));
     const tabId = await openTab();
     const handle = createRecordingHandle({ page: 3, pageOffset: 0, zoomMode: 'fit-width', zoom: 1 });
     installViewerHandle(tabId, handle);
-    await useBookmarkStore.getState().toggle(tabId, 3);
-    await useBookmarkStore.getState().toggle(tabId, 9);
-    calls.bookmarksWritten.length = 0;
-    useDocViewStore.getState().setBookPageStart(tabId, 2);
     const sizes = useDocsStore.getState().tabs.find((tab) => tab.id === tabId)?.pageSizes ?? [];
     // 0쪽 뒤와 맨 끝에 빈 쪽을 넣습니다: 0 B 1 2 … 9 B
     usePagesStore.getState().edit(tabId, (state) => insertBlank(state, 0, (source) => sizes[source]));
@@ -227,51 +241,25 @@ describe('쪽 편집 적용', () => {
       { index: 11, width: 595, height: 842 },
     ]);
     expect(useDocsStore.getState().tabs.find((tab) => tab.id === tabId)?.doc.pageCount).toBe(12);
-    expect(calls.bookmarksWritten).toEqual([{ path: '/책.pdf', pages: [4, 10] }]);
-    expect(docViewOf(tabId).bookPageStart).toBe(3);
+    expect(calls.applied[0]?.docState?.bookmarks.map((bookmark) => bookmark.page)).toEqual([4, 10]);
+    expect(calls.applied[0]?.docState).toMatchObject({ bookPageStart: 3, view: { page: 4, pageOffset: 0 } });
     expect(editorOf(tabId)?.present.items).toHaveLength(12);
     await vi.waitFor(() => expect(handle.calls.filter((call) => call.method === 'goToPage').at(-1)?.args).toEqual([4]));
   });
 
   it('책 쪽 번호 맞춤의 쪽을 지우면 뒤쪽의 가장 가까운 남은 쪽으로 옮기고, 뒤에 남은 쪽이 없으면 풉니다', async () => {
     let saved = 0;
-    setup({ pickSavePath: async () => `/새 책 ${++saved}.pdf` });
+    const { calls } = setup({ pickSavePath: async () => `/새 책 ${++saved}.pdf` }, docState([], { bookPageStart: 5 }));
     const tabId = await openTab();
-    useDocViewStore.getState().setBookPageStart(tabId, 5);
     usePagesStore.getState().edit(tabId, (state) => toggleDeleteItems(state, new Set([4, 5])));
     // 다른 이름으로 적용하면 지우기를 묻지 않습니다.
     expect(await applyPageEditsFlow(tabId, 'save-as')).toBe(true);
-    expect(docViewOf(tabId).bookPageStart).toBe(4);
+    expect(calls.applied[0]?.docState?.bookPageStart).toBe(4);
 
-    // 8쪽(0부터 7)이 남은 문서에서 맞춘 쪽 7과 그 앞 6을 지우면 뒤에 남은 쪽이 없어 맞춤을 풉니다.
-    useDocViewStore.getState().setBookPageStart(tabId, 7);
-    usePagesStore.getState().edit(tabId, (state) => toggleDeleteItems(state, new Set([6, 7])));
+    // 8쪽(0부터 7)이 남은 문서에서 맞춘 쪽 4부터 끝까지 지우면 뒤에 남은 쪽이 없어 맞춤을 풉니다.
+    usePagesStore.getState().edit(tabId, (state) => toggleDeleteItems(state, new Set([4, 5, 6, 7])));
     expect(await applyPageEditsFlow(tabId, 'save-as')).toBe(true);
-    expect(docViewOf(tabId).bookPageStart).toBeNull();
-  });
-
-  it('맞춘 적이 없으면 책 쪽 번호를 그대로 두고, 새 파일에 썼는데 탭 갱신이 실패하면 원래 파일의 맞춤을 바꾸지 않습니다', async () => {
-    let saved = 0;
-    const { backend } = setup({ pickSavePath: async () => `/새 책 ${++saved}.pdf` });
-    let failSizes = false;
-    setBackend({
-      ...backend,
-      pageSizes: async (docId) => {
-        if (failSizes) throw new Error('쪽 크기를 읽을 수 없음');
-        return backend.pageSizes(docId);
-      },
-    });
-    const tabId = await openTab();
-    usePagesStore.getState().edit(tabId, (state) => toggleDeleteItems(state, new Set([0])));
-    expect(await applyPageEditsFlow(tabId, 'save-as')).toBe(true);
-    expect(docViewOf(tabId).bookPageStart).toBeNull();
-
-    const other = await openTab('/둘째.pdf');
-    useDocViewStore.getState().setBookPageStart(other, 5);
-    usePagesStore.getState().edit(other, (state) => toggleDeleteItems(state, new Set([0])));
-    failSizes = true;
-    expect(await applyPageEditsFlow(other, 'save-as')).toBe(true);
-    expect(docViewOf(other).bookPageStart).toBe(5);
+    expect(calls.applied[1]?.docState?.bookPageStart).toBeNull();
   });
 
   it('원래 쪽을 모두 지우면 빈 쪽이 남아도 적용하지 않습니다', async () => {
@@ -295,7 +283,7 @@ describe('쪽 편집 적용', () => {
     expect(editorOf(tabId)?.status?.text).toContain('모든 쪽을 지울 수는 없습니다');
   });
 
-  it('미저장 주석이 있으면 저장할지 묻고, 취소하면 적용하지 않으며, 저장을 고르면 저장한 뒤 적용합니다', async () => {
+  it('미저장 변경이 있으면 저장할지 묻고, 취소하면 적용하지 않으며, 저장을 고르면 저장한 뒤 적용합니다', async () => {
     const { calls } = setup();
     const tabId = await openTab();
     const annots = useAnnotStore.getState();
@@ -305,7 +293,7 @@ describe('쪽 편집 적용', () => {
     usePagesStore.getState().edit(tabId, (state) => rotateItems(state, new Set([0]), 90));
 
     const cancelled = applyPageEditsFlow(tabId, 'replace');
-    expect(await answer('')).toMatchObject({ title: '저장하지 않은 주석이 있습니다' });
+    expect(await answer('')).toMatchObject({ title: '저장하지 않은 변경이 있습니다' });
     expect(await cancelled).toBe(false);
     expect(calls.saved).toHaveLength(0);
     expect(calls.applied).toHaveLength(0);
@@ -315,6 +303,42 @@ describe('쪽 편집 적용', () => {
     expect(await saved).toBe(true);
     expect(calls.saved).toHaveLength(1);
     expect(calls.applied).toHaveLength(1);
+  });
+
+  it('책갈피만 바뀌었어도 묻고, 저장한 뒤의 묶음을 바탕으로 적용합니다', async () => {
+    const { calls } = setup();
+    const tabId = await openTab();
+    await useBookmarkStore.getState().toggle(tabId, 2);
+    expect(isTabDirty(tabId)).toBe(true);
+    const original = useAnnotStore.getState().save;
+    const save = vi.fn(original);
+    useAnnotStore.setState({ save });
+    try {
+      usePagesStore.getState().edit(tabId, (state) => rotateItems(state, new Set([0]), 90));
+      const pending = applyPageEditsFlow(tabId, 'replace');
+      const request = await answer('save');
+      expect(request).toMatchObject({ paragraphs: expect.arrayContaining([expect.stringContaining('책갈피')]) });
+      expect(await pending).toBe(true);
+    } finally {
+      useAnnotStore.setState({ save: original });
+    }
+    // 앱이 부르는 저장이므로 `explicit` 을 넘기지 않습니다.
+    expect(save.mock.calls).toEqual([[tabId]]);
+    expect(calls.saved).toHaveLength(1);
+    expect(calls.applied[0]?.docState?.bookmarks.map((bookmark) => bookmark.page)).toEqual([2]);
+  });
+
+  it('응답에 묶음이 없으면 옮긴 책갈피를 옛 번호로 되돌리지 않고 미저장으로 남깁니다', async () => {
+    setup(
+      { applyPageEdits: async (docId, edit) => ({ docId, path: '/책.pdf', pageCount: edit.pages.length, fileSize: 0, recoverableOps: 0 }) },
+      docState([3]),
+    );
+    const tabId = await openTab();
+    usePagesStore.getState().edit(tabId, (state) => moveItems(state, new Set([3]), 0));
+
+    expect(await applyPageEditsFlow(tabId, 'replace')).toBe(true);
+    expect(bookmarkPages(tabId)).toEqual([0]);
+    expect(isTabDirty(tabId)).toBe(true);
   });
 
   it('주석을 바꿨다가 되돌린 뒤에는 묻지 않고 남은 연산을 기록해 비운 뒤 적용합니다', async () => {
@@ -338,30 +362,25 @@ describe('쪽 편집 적용', () => {
     expect(useDocsStore.getState().notices).toHaveLength(0);
   });
 
-  it('다른 이름으로 적용하면 새 경로에 쓰고, 지우기 확인 없이, 원래 파일의 책갈피는 그대로 두고 새 경로에 옮긴 책갈피를 씁니다', async () => {
-    const { calls } = setup({ pickSavePath: async () => '/새 책.pdf' });
+  it('다른 이름으로 적용하면 새 경로에 쓰고, 지우기 확인 없이, 옮긴 책갈피는 새 파일을 쓸 때 함께 기록합니다', async () => {
+    const { calls } = setup({ pickSavePath: async () => '/새 책.pdf' }, docState([4]));
     const tabId = await openTab();
-    await useBookmarkStore.getState().toggle(tabId, 4);
-    calls.bookmarksWritten.length = 0;
     usePagesStore.getState().edit(tabId, (state) => toggleDeleteItems(state, new Set([0])));
 
     expect(await applyPageEditsFlow(tabId, 'save-as')).toBe(true);
 
     expect(usePagesDialogStore.getState().queue).toHaveLength(0);
     expect(calls.applied[0]?.targetPath).toBe('/새 책.pdf');
-    // 경로를 따라간 책갈피 스토어가 옛 목록을 먼저 쓸 수 있으므로, 새 경로의 마지막 기록이 옮긴 목록인지 봅니다.
-    await vi.waitFor(() =>
-      expect(calls.bookmarksWritten.filter((write) => write.path === '/새 책.pdf').at(-1)).toEqual({ path: '/새 책.pdf', pages: [3] }),
-    );
-    expect(calls.bookmarksWritten.some((write) => write.path === '/책.pdf')).toBe(false);
-    expect(useBookmarkStore.getState().tabs.get(tabId)?.list.map((bookmark) => bookmark.page)).toEqual([3]);
+    expect(calls.applied[0]?.docState?.bookmarks.map((bookmark) => bookmark.page)).toEqual([3]);
+    expect(bookmarkPages(tabId)).toEqual([3]);
+    expect(isTabDirty(tabId)).toBe(false);
     const tab = useDocsStore.getState().tabs.find((item) => item.id === tabId);
     expect(tab?.doc.path).toBe('/새 책.pdf');
     expect(tab?.title).toBe('새 책.pdf');
   });
 
-  it('탭 갱신이 실패해도 적용은 성공으로 끝내고, 새 파일의 책갈피는 원본을 건드리지 않고 새 경로에만 씁니다', async () => {
-    const { backend, calls } = setup({ pickSavePath: async () => '/새 책.pdf' });
+  it('탭 갱신이 실패해도 적용은 성공으로 끝내고, 화면 값은 파일에 쓴 묶음으로 맞춥니다', async () => {
+    const { backend, calls } = setup({ pickSavePath: async () => '/새 책.pdf' }, docState([4]));
     let failSizes = false;
     setBackend({
       ...backend,
@@ -371,16 +390,15 @@ describe('쪽 편집 적용', () => {
       },
     });
     const tabId = await openTab();
-    await useBookmarkStore.getState().toggle(tabId, 4);
-    calls.bookmarksWritten.length = 0;
     usePagesStore.getState().edit(tabId, (state) => toggleDeleteItems(state, new Set([0])));
     failSizes = true;
 
     expect(await applyPageEditsFlow(tabId, 'save-as')).toBe(true);
 
     expect(useDocsStore.getState().notices.some((notice) => notice.message.includes('쪽 정보를 다시 읽지 못했습니다'))).toBe(true);
-    expect(calls.bookmarksWritten).toEqual([{ path: '/새 책.pdf', pages: [3] }]);
-    expect(useBookmarkStore.getState().tabs.get(tabId)?.list.map((bookmark) => bookmark.page)).toEqual([4]);
+    expect(calls.applied[0]?.docState?.bookmarks.map((bookmark) => bookmark.page)).toEqual([3]);
+    expect(bookmarkPages(tabId)).toEqual([3]);
+    expect(isTabDirty(tabId)).toBe(false);
   });
 
   it('다른 이름으로 적용에서 저장 대화상자를 취소하면 아무것도 하지 않습니다', async () => {
@@ -405,11 +423,14 @@ describe('쪽 편집 적용', () => {
   });
 
   it('백엔드가 거절하면 알림을 띄우고 편집 상태를 그대로 둡니다', async () => {
-    setup({
-      applyPageEdits: async () => {
-        throw new Error('디스크가 가득 찼습니다');
+    setup(
+      {
+        applyPageEdits: async () => {
+          throw new Error('디스크가 가득 찼습니다');
+        },
       },
-    });
+      docState([5]),
+    );
     const tabId = await openTab();
     usePagesStore.getState().edit(tabId, (state) => rotateItems(state, new Set([2]), 90));
 
@@ -421,6 +442,8 @@ describe('쪽 편집 적용', () => {
     expect(editorOf(tabId)?.present.items[2]?.rotateBy).toBe(90);
     expect(editorOf(tabId)?.busy).toBe(false);
     expect(editorOf(tabId)?.progress).toBeNull();
+    expect(bookmarkPages(tabId)).toEqual([5]);
+    expect(isTabDirty(tabId)).toBe(false);
   });
 
   it('묻는 동안에는 진행 문구를 띄우지 않고, 파일에 쓰는 동안에만 띄웁니다', async () => {
@@ -501,6 +524,16 @@ describe('인쇄', () => {
   it('미저장 주석이 없으면 바로 인쇄합니다', async () => {
     const { calls } = setup();
     const tabId = await openTab();
+    await printDocumentFlow(tabId);
+    expect(calls.printed).toEqual([1]);
+    expect(usePagesDialogStore.getState().queue).toHaveLength(0);
+  });
+
+  it('책갈피만 바뀌었으면 인쇄물에 나오지 않으므로 묻지 않고 인쇄합니다', async () => {
+    const { calls } = setup();
+    const tabId = await openTab();
+    await useBookmarkStore.getState().toggle(tabId, 2);
+    expect(isTabDirty(tabId)).toBe(true);
     await printDocumentFlow(tabId);
     expect(calls.printed).toEqual([1]);
     expect(usePagesDialogStore.getState().queue).toHaveLength(0);
@@ -590,6 +623,19 @@ describe('나누기·합치기', () => {
       status: 'error',
       message: '고른 위치에 쓸 권한이 없습니다. 다른 폴더를 골라 주세요.',
     });
+  });
+
+  it('합치기 안내에는 미저장 주석이 있는 문서만 넣고, 책갈피만 바뀐 문서는 넣지 않습니다', async () => {
+    setup();
+    const bookmarkOnly = await openTab('/책갈피.pdf');
+    await useBookmarkStore.getState().toggle(bookmarkOnly, 2);
+    expect(isTabDirty(bookmarkOnly)).toBe(true);
+    const annotated = await openTab('/주석.pdf');
+    const annots = useAnnotStore.getState();
+    annots.ensurePage(annotated, 0);
+    await flush();
+    annots.commit(annotated, [{ type: 'create', annotation: annot('a') }]);
+    expect(dirtyOpenTitles(['/책갈피.pdf', '/주석.pdf'])).toEqual(['주석.pdf']);
   });
 
   it('N쪽씩 나누면 고른 폴더에 원래 이름으로 만든 파일 경로를 돌려줍니다', async () => {

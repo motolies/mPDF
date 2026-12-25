@@ -146,10 +146,10 @@ function createHarnessBackend(log: HarnessLog): { backend: Backend; order: () =>
       await new Promise((resolve) => setTimeout(resolve, 15));
       return paintThumbnail(pagesOf(docId)[page] ?? { orig: page, rotation: 0 }, maxSize);
     },
-    applyPageEdits: async (docId, edit, targetPath) => {
+    applyPageEdits: async (docId, edit, targetPath, docState) => {
       log.applied.push({ edit, targetPath });
       await new Promise((resolve) => setTimeout(resolve, 300));
-      const info = await base.applyPageEdits(docId, edit, targetPath);
+      const info = await base.applyPageEdits(docId, edit, targetPath, docState);
       const pages = pagesOf(docId);
       const next: MockPage[] = edit.pages.map((entry) => {
         const page = pages[entry.source] ?? { orig: entry.source, rotation: 0 };
@@ -248,7 +248,7 @@ function Harness({ log }: { log: HarnessLog }) {
         </label>
         <button onClick={() => setWidth(0)}>창 전체 폭</button>
         <output data-testid="doc">
-          {tab.title} · {tab.doc.pageCount}쪽 · {tab.dirty ? '주석 미저장' : '저장됨'}
+          {tab.title} · {tab.doc.pageCount}쪽 · {tab.dirty ? '미저장' : '저장됨'}
         </output>
         {/* 적용하면 탭이 새로 고쳐져 다시 그려지므로 기록을 그때 읽습니다. */}
         <output data-testid="last-edit">{describeEdit(log.applied.at(-1))}</output>

@@ -17,8 +17,10 @@ pub struct DocumentInfo {
     pub path: String,
     pub page_count: u32,
     pub file_size: u64,
-    /// 지난 실행에서 저장하지 못하고 저널에 남은 주석 연산 수입니다.
+    /// 지난 실행에서 저장하지 못하고 저널에 남은 변경 수입니다(주석 연산과 문서 상태 묶음 항목의 합).
     pub recoverable_ops: u32,
+    /// 파일에 저장돼 있는 문서 상태 묶음입니다(미저장 변경은 반영하지 않습니다). 없으면 `None` 입니다.
+    pub doc_state: Option<DocState>,
 }
 
 /// 화면에 보이는 쪽 크기(pt)입니다. 회전과 CropBox 가 이미 반영된 값이라 배치 계산에 바로 씁니다.
@@ -262,6 +264,109 @@ pub enum AnnotOp {
     Delete { id: String, page: u32 },
 }
 
+// ---------------------------------------------------------------------------
+// 문서 상태 묶음 (책갈피·책 쪽 번호 맞춤·마지막 읽던 자리)
+// ---------------------------------------------------------------------------
+//
+// 원칙
+// - PDF 안에 함께 저장해 파일과 같이 옮겨 다닙니다. 배율·보기 방식처럼 PC마다 다른 값은 넣지 않습니다.
+// - 주석 연산처럼 미저장 변경으로 쌓고(저널에도 남기고) 저장할 때 기록합니다. 언제나 값 전체를 바꿔 쓰므로
+//   여러 번 쌓여도 마지막 것만 파일에 들어갑니다.
+
+/// 책갈피 한 건입니다. 한 쪽에 하나이고 쪽 순서로 둡니다.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Bookmark {
+    /// 쪽 번호(0부터)입니다.
+    pub page: u32,
+    /// 사용자가 붙인 이름입니다. 비어 있으면 화면이 'N쪽' 으로 보여 줍니다.
+    pub label: String,
+    /// 만든 시각(유닉스 밀리초)입니다.
+    pub created_at: u64,
+}
+
+/// 마지막 읽던 자리입니다.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StateView {
+    /// 쪽 번호(0부터)입니다.
+    pub page: u32,
+    /// 쪽 높이에 대한 세로 위치 비율(0~1)입니다.
+    pub page_offset: f64,
+    /// 기록한 시각(유닉스 밀리초)입니다.
+    pub saved_at: u64,
+}
+
+/// PDF 안에 저장하는 문서 상태 묶음입니다.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DocState {
+    #[serde(default)]
+    pub bookmarks: Vec<Bookmark>,
+    /// 책의 1쪽에 해당하는 PDF 쪽 번호(0부터)입니다. 맞추지 않았으면 `None` 입니다.
+    #[serde(default)]
+    pub book_page_start: Option<u32>,
+    /// 마지막 읽던 자리입니다. 기록한 적이 없으면 `None` 입니다.
+    #[serde(default)]
+    pub view: Option<StateView>,
+}
+
+impl DocState {
+    /// 받아들일 값인지 검사합니다. 쪽 번호가 문서 밖이거나 쪽 안 위치가 0~1 이 아니면 이유를 돌려줍니다.
+    pub(crate) fn validate(&self, page_count: u32) -> Result<(), String> {
+        let pages = self
+            .bookmarks
+            .iter()
+            .map(|bookmark| ("책갈피", bookmark.page))
+            .chain(self.book_page_start.map(|page| ("책 쪽 번호 맞춤", page)))
+            .chain(self.view.map(|view| ("읽던 자리", view.page)));
+        for (what, page) in pages {
+            if page >= page_count {
+                return Err(format!(
+                    "{what}의 쪽 번호가 범위를 벗어났습니다: {page} (전체 {page_count}쪽)"
+                ));
+            }
+        }
+        // 범위 검사는 NaN 과 무한대도 거릅니다.
+        if let Some(view) = self.view
+            && !(0.0..=1.0).contains(&view.page_offset)
+        {
+            return Err(format!(
+                "쪽 안 위치는 0~1 이어야 합니다: {}",
+                view.page_offset
+            ));
+        }
+        Ok(())
+    }
+
+    /// 파일에서 읽은 값을 쪽 수에 맞춥니다. 다른 프로그램이 쪽을 지웠을 수 있으므로 거절하지 않고 쓸 수 있는
+    /// 값만 남깁니다: 쪽 수를 넘는 책갈피와 책 쪽 번호 맞춤은 버리고, 읽던 자리는 마지막 쪽·0~1 로 당깁니다.
+    /// 결과는 언제나 [`DocState::validate`] 를 통과합니다.
+    pub(crate) fn fitted(mut self, page_count: u32) -> Self {
+        self.bookmarks.retain(|bookmark| bookmark.page < page_count);
+        self.book_page_start = self.book_page_start.filter(|&page| page < page_count);
+        self.view = self
+            .view
+            .filter(|view| page_count > 0 && view.page_offset.is_finite())
+            .map(|view| StateView {
+                page: view.page.min(page_count - 1),
+                page_offset: view.page_offset.clamp(0.0, 1.0),
+                saved_at: view.saved_at,
+            });
+        self
+    }
+}
+
+/// `take_recovered_ops` 의 응답입니다. 지난 실행에서 저장하지 못한 변경입니다.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecoveredEdits {
+    /// 주석 연산입니다(적용 순서).
+    pub ops: Vec<AnnotOp>,
+    /// 저장하지 못한 문서 상태 묶음 가운데 마지막 것입니다. 없으면 `None` 입니다.
+    pub doc_state: Option<DocState>,
+}
+
 /// 쪽 범위를 나눠 읽은 주석 묶음입니다.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -400,6 +505,83 @@ mod tests {
         assert_eq!(
             serde_json::to_value(&uri).unwrap(),
             serde_json::json!({ "type": "uri", "uri": "https://example.com/" })
+        );
+    }
+
+    /// 문서 상태 묶음의 JSON 모양이 프런트 `DocState`·`RecoveredEdits` 와 같고, 빠진 필드는 빈 값으로
+    /// 읽는지 확인합니다.
+    #[test]
+    fn doc_state_serializes_like_frontend_contract() {
+        let state = DocState {
+            bookmarks: vec![Bookmark {
+                page: 12,
+                label: "3장".into(),
+                created_at: 7,
+            }],
+            book_page_start: None,
+            view: Some(StateView {
+                page: 3,
+                page_offset: 0.25,
+                saved_at: 9,
+            }),
+        };
+        let json = serde_json::json!({
+            "bookmarks": [{ "page": 12, "label": "3장", "createdAt": 7 }],
+            "bookPageStart": null,
+            "view": { "page": 3, "pageOffset": 0.25, "savedAt": 9 }
+        });
+        assert_eq!(serde_json::to_value(&state).unwrap(), json);
+        assert_eq!(serde_json::from_value::<DocState>(json).unwrap(), state);
+        assert_eq!(
+            serde_json::from_str::<DocState>("{}").unwrap(),
+            DocState::default()
+        );
+        assert_eq!(
+            serde_json::to_value(RecoveredEdits::default()).unwrap(),
+            serde_json::json!({ "ops": [], "docState": null })
+        );
+    }
+
+    /// 묶음 검사가 쪽 범위와 쪽 안 위치를 거르고, 읽은 값 정리는 언제나 검사를 통과하는 값을 내는지 확인합니다.
+    #[test]
+    fn doc_state_validates_and_fits_page_count() {
+        let mark = |page| Bookmark {
+            page,
+            label: String::new(),
+            created_at: 1,
+        };
+        let state = |pages: &[u32], start, view: Option<(u32, f64)>| DocState {
+            bookmarks: pages.iter().map(|&page| mark(page)).collect(),
+            book_page_start: start,
+            view: view.map(|(page, page_offset)| StateView {
+                page,
+                page_offset,
+                saved_at: 1,
+            }),
+        };
+        assert!(DocState::default().validate(1).is_ok());
+        for ok in [0.0, 1.0] {
+            assert!(state(&[0, 4], Some(4), Some((4, ok))).validate(5).is_ok());
+        }
+        for bad in [
+            state(&[0, 5], None, None),
+            state(&[], Some(5), None),
+            state(&[], None, Some((5, 0.0))),
+            state(&[], None, Some((0, 1.01))),
+            state(&[], None, Some((0, -0.01))),
+            state(&[], None, Some((0, f64::NAN))),
+            state(&[], None, Some((0, f64::INFINITY))),
+        ] {
+            assert!(bad.validate(5).is_err(), "{bad:?}");
+            assert!(bad.clone().fitted(5).validate(5).is_ok(), "{bad:?}");
+        }
+        assert_eq!(
+            state(&[1, 9], Some(9), Some((9, 2.0))).fitted(3),
+            state(&[1], None, Some((2, 1.0)))
+        );
+        assert_eq!(
+            state(&[0], Some(0), Some((0, 0.0))).fitted(0),
+            DocState::default()
         );
     }
 

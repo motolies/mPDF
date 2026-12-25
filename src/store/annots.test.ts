@@ -70,7 +70,7 @@ function annotBackend(options: { fileAnnotations?: Annotation[]; recoverable?: A
     },
     takeRecoveredOps: async () => {
       calls.push({ name: 'takeRecoveredOps', args: [] });
-      return options.recoverable ?? [];
+      return { ops: options.recoverable ?? [], docState: null };
     },
     discardRecoveredOps: async () => {
       calls.push({ name: 'discardRecoveredOps', args: [] });

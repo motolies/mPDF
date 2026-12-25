@@ -1,0 +1,242 @@
+{
+  "document": {
+    "file": "synth500-state.pdf",
+    "saves": [
+      {
+        "appended": 12591,
+        "mode": "Incremental",
+        "ms": 153.99675,
+        "pdfiumRead": 524050011,
+        "timings": [
+          [
+            "probe",
+            0.641166
+          ],
+          [
+            "open",
+            0.53475
+          ],
+          [
+            "mutate",
+            0.726541
+          ],
+          [
+            "pdfium_save",
+            130.655625
+          ],
+          [
+            "rebuild",
+            0.064625
+          ],
+          [
+            "copy",
+            0.28600000000000003
+          ],
+          [
+            "append_sync",
+            6.9668339999999995
+          ],
+          [
+            "validate",
+            0.134375
+          ],
+          [
+            "rename",
+            10.82625
+          ]
+        ]
+      },
+      {
+        "appended": 12603,
+        "mode": "Incremental",
+        "ms": 154.261834,
+        "pdfiumRead": 524065794,
+        "timings": [
+          [
+            "probe",
+            0.209459
+          ],
+          [
+            "open",
+            0.85275
+          ],
+          [
+            "mutate",
+            0.077917
+          ],
+          [
+            "pdfium_save",
+            132.318209
+          ],
+          [
+            "rebuild",
+            0.06808399999999999
+          ],
+          [
+            "copy",
+            0.294625
+          ],
+          [
+            "append_sync",
+            6.882166000000001
+          ],
+          [
+            "validate",
+            0.11541699999999999
+          ],
+          [
+            "rename",
+            13.093458
+          ]
+        ]
+      },
+      {
+        "appended": 12608,
+        "mode": "Incremental",
+        "ms": 145.596,
+        "pdfiumRead": 524079575,
+        "timings": [
+          [
+            "probe",
+            0.25704200000000005
+          ],
+          [
+            "open",
+            0.991125
+          ],
+          [
+            "mutate",
+            0.0555
+          ],
+          [
+            "pdfium_save",
+            123.452375
+          ],
+          [
+            "rebuild",
+            0.136584
+          ],
+          [
+            "copy",
+            0.320166
+          ],
+          [
+            "append_sync",
+            7.219667
+          ],
+          [
+            "validate",
+            0.112
+          ],
+          [
+            "rename",
+            12.710167
+          ]
+        ]
+      }
+    ],
+    "size": 524022671
+  },
+  "runs": [
+    {
+      "cold": true,
+      "openBytes": 70676,
+      "openMs": 1.6745,
+      "pages": 911,
+      "payload": 19632,
+      "readBytes": 3896,
+      "readMs": 0.136959,
+      "residentBefore": 0.0
+    },
+    {
+      "cold": true,
+      "openBytes": 70676,
+      "openMs": 2.1894169999999997,
+      "pages": 911,
+      "payload": 19632,
+      "readBytes": 3896,
+      "readMs": 0.180875,
+      "residentBefore": 0.0
+    },
+    {
+      "cold": true,
+      "openBytes": 70676,
+      "openMs": 1.344959,
+      "pages": 911,
+      "payload": 19632,
+      "readBytes": 3896,
+      "readMs": 0.13937500000000003,
+      "residentBefore": 0.0
+    },
+    {
+      "cold": true,
+      "openBytes": 70676,
+      "openMs": 1.456833,
+      "pages": 911,
+      "payload": 19632,
+      "readBytes": 3896,
+      "readMs": 0.130625,
+      "residentBefore": 0.0
+    },
+    {
+      "cold": true,
+      "openBytes": 70676,
+      "openMs": 1.532625,
+      "pages": 911,
+      "payload": 19632,
+      "readBytes": 3896,
+      "readMs": 0.133375,
+      "residentBefore": 0.0
+    },
+    {
+      "cold": false,
+      "openBytes": 70676,
+      "openMs": 0.606083,
+      "pages": 911,
+      "payload": 19632,
+      "readBytes": 3896,
+      "readMs": 0.264208,
+      "residentBefore": 1.0
+    },
+    {
+      "cold": false,
+      "openBytes": 70676,
+      "openMs": 0.67475,
+      "pages": 911,
+      "payload": 19632,
+      "readBytes": 3896,
+      "readMs": 0.150583,
+      "residentBefore": 1.0
+    },
+    {
+      "cold": false,
+      "openBytes": 70676,
+      "openMs": 0.623833,
+      "pages": 911,
+      "payload": 19632,
+      "readBytes": 3896,
+      "readMs": 0.1275,
+      "residentBefore": 1.0
+    },
+    {
+      "cold": false,
+      "openBytes": 70676,
+      "openMs": 0.593667,
+      "pages": 911,
+      "payload": 19632,
+      "readBytes": 3896,
+      "readMs": 0.135708,
+      "residentBefore": 1.0
+    },
+    {
+      "cold": false,
+      "openBytes": 70676,
+      "openMs": 0.5573330000000001,
+      "pages": 911,
+      "payload": 19632,
+      "readBytes": 3896,
+      "readMs": 0.124167,
+      "residentBefore": 1.0
+    }
+  ]
+}

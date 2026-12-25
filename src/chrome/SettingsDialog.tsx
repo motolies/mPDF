@@ -394,7 +394,7 @@ function AnnotationSection() {
       />
       <CheckField
         label="닫기 전에 저장할지 묻기"
-        hint="끄면 저장하지 않은 주석이 있을 때 묻지 않고 저장한 뒤 닫습니다."
+        hint="끄면 저장하지 않은 주석·책갈피 변경이 있을 때 묻지 않고 저장한 뒤 닫습니다."
         checked={annotation.confirmOnClose}
         onChange={(confirmOnClose) => update('annotation', { confirmOnClose })}
       />
@@ -521,7 +521,7 @@ function StorageSection() {
   const clearRecent = async () => {
     const confirmed = await askConfirm({
       title: '최근 파일 기록을 지울까요?',
-      message: '최근 파일 목록과 문서마다 기억한 읽던 위치가 지워집니다. 책갈피와 파일은 그대로 남습니다.',
+      message: '최근 파일 목록과 이 컴퓨터에 기억한 읽던 위치가 지워집니다. 책갈피와 파일은 그대로 남습니다.',
       confirmLabel: '기록 지우기',
     });
     if (!confirmed) return;

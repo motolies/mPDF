@@ -2,6 +2,8 @@
 // - 편집 중인 주석의 원본은 이 스토어입니다. `listAnnotations` 로 읽은 "파일에 저장된 상태" 위에 미저장 연산을 겹쳐 보여 줍니다.
 // - commit 한 연산은 화면에 바로 반영하고, 실행 취소 기록을 남기고, 순서대로 코어에 보냅니다(`applyAnnotationOps`).
 // - 저장은 보내지 못한 연산이 없을 때 `save`/`saveAs` 로 합니다. dirty 는 "저장 시점의 실행 취소 위치"와 비교해 계산합니다.
+// - 파일에 쓸 때는 문서 상태 묶음(책갈피·책 쪽 번호·읽던 자리, `doc-state.ts`)도 언제나 함께 씁니다. 이 스토어의 dirty 는
+//   주석만 보고, 탭의 미저장 표시는 문서 스토어가 두 쪽을 합칩니다.
 // - 도구: 시작 도구와 주석을 만든 뒤 돌아갈 도구는 쉬는 도구(`restTool`, 기본 'hand')입니다. 손·꺼내기 도구에는 선택·편집이 없습니다.
 import { create } from 'zustand';
 
@@ -20,6 +22,15 @@ import {
   sanitizeStyle,
 } from './annot-styles';
 import type { DocTab } from './contract';
+import {
+  commitDocStateWrite,
+  docStateNeedsWrite,
+  hasPendingDocState,
+  isLatestDocStateWrite,
+  prepareDocStateWrite,
+  restoreDocState,
+  type DocStateWrite,
+} from './doc-state';
 import { errorMessage, useDocsStore } from './docs';
 import { DEFAULT_SETTINGS } from './settings-contract';
 
@@ -243,7 +254,7 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
   function syncFlags(tabId: string, data: TabData): void {
     const dirty = isDirty(data);
     patchTab(tabId, { canUndo: data.undo.length > 0, canRedo: data.redo.length > 0, dirty });
-    useDocsStore.getState().setTabDirty(tabId, dirty);
+    useDocsStore.getState().setTabDirty(tabId, dirty, 'annots');
   }
 
   /**
@@ -340,6 +351,27 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
     for (const [page, list] of data.saved) data.saved.set(page, overlayPage(page, list, included));
     data.saveGen += 1;
     data.savedPosition = position;
+  }
+
+  /**
+   * 문서 상태 묶음과 보내지 못한 연산을 모두 코어에 보낸 뒤 `write` 로 파일에 씁니다.
+   * 보내는 사이 책갈피가 또 바뀌면 다시 보내, `write` 를 부르는 순간 코어에 쌓인 것과 여기서 아는 것이 같게 합니다.
+   * 옛 책갈피를 읽지 못한 탭이면 묶음 없이(null) 주석만 씁니다.
+   */
+  async function writeSettled(tabId: string, data: TabData, write: (docState: DocStateWrite | null) => Promise<boolean>): Promise<boolean> {
+    for (;;) {
+      // 보내지 못했으면 문서 상태 쪽이 알림을 띄웁니다.
+      const docState = await prepareDocStateWrite(tabId);
+      if (!docState) return false;
+      if (!(await drain(tabId, data))) {
+        useDocsStore
+          .getState()
+          .pushNotice(`주석 변경을 아직 보관하지 못해 저장하지 못했습니다: ${tabTitle(tabId)}. 잠시 뒤 다시 저장해 주세요.`);
+        return false;
+      }
+      if (docState === 'unreadable') return write(null);
+      if (isLatestDocStateWrite(tabId, docState)) return write(docState);
+    }
   }
 
   /** 저장 작업을 한 번에 하나만 돌리고, 끝나면 저장 중 표시를 풉니다. */
@@ -563,33 +595,36 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
       syncFlags(tabId, data);
     },
 
-    save: (tabId) => {
+    save: (tabId, options = {}) => {
       const data = tabData.get(tabId);
       if (!data) return Promise.resolve(false);
       if (data.savePromise) return data.savePromise;
       // 바꿨다가 되돌려 저장 시점과 같아져도(dirty 아님) 코어에는 그 연산들이 미저장으로 남습니다.
       // 쪽 편집은 미저장 연산이 하나라도 있으면 거절되므로, 남은 연산이 있으면 기록해 비웁니다.
-      if (!isDirty(data) && data.sendQueue.length === 0 && data.pending.length === 0) return Promise.resolve(true);
-      return runExclusive(tabId, data, async () => {
-        const title = tabTitle(tabId);
-        if (!(await drain(tabId, data))) {
-          useDocsStore.getState().pushNotice(`주석 변경을 아직 보관하지 못해 저장하지 못했습니다: ${title}. 잠시 뒤 다시 저장해 주세요.`);
-          return false;
-        }
-        const position = data.position;
-        const count = data.pending.length;
-        try {
-          const outcome = await getBackend().save(data.docId);
-          if (tabData.get(tabId) !== data) return true;
-          afterWrite(data, count, position);
-          const tab = useDocsStore.getState().tabs.find((item) => item.id === tabId);
-          if (tab) await useDocsStore.getState().replaceTabDoc(tabId, { ...tab.doc, fileSize: outcome.fileSize, recoverableOps: 0 });
-          return true;
-        } catch (error) {
-          useDocsStore.getState().pushNotice(`저장하지 못했습니다: ${title}`, error, { situation: 'save', tabId });
-          return false;
-        }
-      });
+      const annotsClean = !isDirty(data) && data.sendQueue.length === 0 && data.pending.length === 0;
+      if (annotsClean && !docStateNeedsWrite(tabId, options.explicit === true)) return Promise.resolve(true);
+      return runExclusive(tabId, data, () =>
+        writeSettled(tabId, data, async (docState) => {
+          const position = data.position;
+          const count = data.pending.length;
+          try {
+            const outcome = await getBackend().save(data.docId);
+            if (tabData.get(tabId) !== data) return true;
+            afterWrite(data, count, position);
+            const tab = useDocsStore.getState().tabs.find((item) => item.id === tabId);
+            if (tab) {
+              if (docState) commitDocStateWrite(tabId, docState, tab.doc.path);
+              await useDocsStore
+                .getState()
+                .replaceTabDoc(tabId, { ...tab.doc, fileSize: outcome.fileSize, recoverableOps: 0, docState: docState?.state ?? tab.doc.docState });
+            }
+            return true;
+          } catch (error) {
+            useDocsStore.getState().pushNotice(`저장하지 못했습니다: ${tabTitle(tabId)}`, error, { situation: 'save', tabId });
+            return false;
+          }
+        }),
+      );
     },
 
     saveAs: async (tabId) => {
@@ -607,24 +642,24 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
       }
       if (!path || tabData.get(tabId) !== data) return false;
       const target = path;
-      return runExclusive(tabId, data, async () => {
-        if (!(await drain(tabId, data))) {
-          useDocsStore.getState().pushNotice(`주석 변경을 아직 보관하지 못해 저장하지 못했습니다: ${title}. 잠시 뒤 다시 저장해 주세요.`);
-          return false;
-        }
-        const position = data.position;
-        const count = data.pending.length;
-        try {
-          const info = await getBackend().saveAs(data.docId, target);
-          if (tabData.get(tabId) !== data) return true;
-          afterWrite(data, count, position);
-          await useDocsStore.getState().replaceTabDoc(tabId, info);
-          return true;
-        } catch (error) {
-          useDocsStore.getState().pushNotice(`다른 이름으로 저장하지 못했습니다: ${title}`, error, { situation: 'save-as', tabId });
-          return false;
-        }
-      });
+      return runExclusive(tabId, data, () =>
+        writeSettled(tabId, data, async (docState) => {
+          const position = data.position;
+          const count = data.pending.length;
+          try {
+            const info = await getBackend().saveAs(data.docId, target);
+            if (tabData.get(tabId) !== data) return true;
+            afterWrite(data, count, position);
+            const state = info.docState ?? docState?.state ?? null;
+            if (docState && state) commitDocStateWrite(tabId, { ...docState, state }, info.path);
+            await useDocsStore.getState().replaceTabDoc(tabId, { ...info, docState: state });
+            return true;
+          } catch (error) {
+            useDocsStore.getState().pushNotice(`다른 이름으로 저장하지 못했습니다: ${title}`, error, { situation: 'save-as', tabId });
+            return false;
+          }
+        }),
+      );
     },
 
     previewAnnotation: (tabId, annotation) => {
@@ -775,17 +810,20 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
           await backend.discardRecoveredOps(data.docId);
           return;
         }
-        const ops = await backend.takeRecoveredOps(data.docId);
-        if (tabData.get(tabId) !== data || ops.length === 0) return;
-        // 되살린 연산은 코어에 이미 미저장 상태로 남아 있으므로 다시 보내지 않고 화면·미저장 목록에만 겹칩니다.
-        data.pending.push(...ops);
-        data.savedPosition = null;
-        applyToView(tabId, ops);
-        syncFlags(tabId, data);
+        const { ops, docState } = await backend.takeRecoveredOps(data.docId);
+        if (tabData.get(tabId) !== data) return;
+        // 되살린 변경은 코어에 이미 미저장 상태로 남아 있으므로 다시 보내지 않고 화면·미저장 목록에만 겹칩니다.
+        if (ops.length > 0) {
+          data.pending.push(...ops);
+          data.savedPosition = null;
+          applyToView(tabId, ops);
+          syncFlags(tabId, data);
+        }
+        if (docState) await restoreDocState(tabId, docState);
       } catch (error) {
         useDocsStore
           .getState()
-          .pushNotice(restore ? '저장하지 않은 주석을 되살리지 못했습니다.' : '저장하지 않은 지난 주석 변경을 버리지 못했습니다. 문서를 닫았다가 다시 열면 정리됩니다.', error);
+          .pushNotice(restore ? '저장하지 않은 변경을 되살리지 못했습니다.' : '저장하지 않은 지난 변경을 버리지 못했습니다. 문서를 닫았다가 다시 열면 정리됩니다.', error);
       }
     },
 
@@ -845,12 +883,12 @@ useDocsStore.subscribe((state, previous) => {
 });
 
 /**
- * 코어에 보냈거나 보낼 미저장 주석 연산이 남아 있는지 봅니다.
- * 바꿨다가 되돌리면 `dirty` 는 false 지만 연산은 남으므로, 쪽 편집처럼 미저장 연산이 없어야 하는 일은 이것으로 확인합니다.
+ * 코어에 보냈거나 보낼 미저장 변경이 남아 있는지 봅니다. 주석 연산뿐 아니라 문서 상태(책갈피·책 쪽 번호) 변경도 포함합니다.
+ * 바꿨다가 되돌리면 `dirty` 는 false 지만 연산은 남으므로, 쪽 편집처럼 미저장 변경이 없어야 하는 일은 이것으로 확인합니다.
  */
 export function hasUnsavedAnnotationOps(tabId: string): boolean {
   const data = tabData.get(tabId);
-  return Boolean(data && (data.pending.length > 0 || data.sendQueue.length > 0));
+  return Boolean(data && (data.pending.length > 0 || data.sendQueue.length > 0)) || hasPendingDocState(tabId);
 }
 
 /**

@@ -1,6 +1,7 @@
-//! 파일 경로별 책갈피를 앱 데이터 디렉터리의 JSON 파일 하나(`bookmarks.json`)에 보관합니다.
+//! 앱 데이터 디렉터리의 JSON 파일 하나(`bookmarks.json`)에 파일 경로별로 보관하던 **옛 책갈피**입니다.
 //!
-//! - PDF 파일은 바꾸지 않으므로 저장·미저장 상태와 무관하고, 다른 뷰어에서는 보이지 않습니다.
+//! - 책갈피는 이제 PDF 안의 문서 상태 묶음(`mpdf_core::types::DocState`)에 저장합니다. 이 저장소는 옛 책갈피를
+//!   PDF 로 옮기기 전까지 읽고, 옮긴 뒤 지우는(빈 목록 쓰기) 용도로만 남깁니다. 저장 파일 형식은 그대로입니다.
 //! - 한 쪽에 책갈피는 하나입니다. 같은 쪽이 여러 번 오면 뒤의 것을 남기고 쪽 순서로 정렬해 보관합니다.
 //! - 빈 목록을 쓰면 그 경로 항목을 지웁니다.
 //! - 경로 키 규칙은 최근 파일과 같습니다(프런트가 넘긴 문자열 그대로, 정규화하지 않음).
@@ -11,6 +12,7 @@ use std::io;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use mpdf_core::types::Bookmark;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, Runtime};
 
@@ -21,18 +23,6 @@ const STORE_FILE_NAME: &str = "bookmarks.json";
 
 /// 저장 파일 형식의 버전입니다.
 const STORE_VERSION: u32 = 1;
-
-/// 책갈피 한 건입니다. 프런트의 `Bookmark` 와 짝을 이룹니다.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Bookmark {
-    /// 쪽 번호(0부터)입니다.
-    pub page: u32,
-    /// 사용자가 붙인 이름입니다. 비어 있으면 화면이 'N쪽' 으로 보여 줍니다.
-    pub label: String,
-    /// 만든 시각(유닉스 밀리초)입니다.
-    pub created_at: u64,
-}
 
 /// 디스크에 쓰는 문서 전체입니다. 경로 순으로 쓰이도록 `BTreeMap` 을 씁니다.
 #[derive(Debug, Serialize, Deserialize)]

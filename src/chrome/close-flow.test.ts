@@ -120,6 +120,25 @@ describe('저장하지 않은 변경 확인(탭 닫기)', () => {
     expect(ask).not.toHaveBeenCalled();
   });
 
+  it('책갈피만 바뀐 탭(주석은 그대로)도 묻고, 저장은 앱이 부르는 저장으로 합니다', async () => {
+    setup();
+    const ask = vi.fn(async (): Promise<UnsavedChoice> => 'save');
+    registerAnnotCloseHandling({ ask });
+    const tabId = (await useDocsStore.getState().openPath('/책갈피.pdf')) ?? '';
+    useDocsStore.setState((state) => ({ tabs: state.tabs.map((tab) => ({ ...tab, dirty: true })) }));
+    const original = useAnnotStore.getState().save;
+    const save = vi.fn(async () => true);
+    useAnnotStore.setState({ save });
+    try {
+      expect(await useDocsStore.getState().closeTab(tabId)).toBe(true);
+    } finally {
+      useAnnotStore.setState({ save: original });
+    }
+    expect(ask).toHaveBeenCalledTimes(1);
+    // `explicit` 을 넘기지 않습니다.
+    expect(save.mock.calls).toEqual([[tabId]]);
+  });
+
   it('텍스트를 편집 중이면 먼저 편집을 끝낸 뒤 묻고, 묻기 직전에 onAsking 을 부릅니다', async () => {
     setup();
     const order: string[] = [];

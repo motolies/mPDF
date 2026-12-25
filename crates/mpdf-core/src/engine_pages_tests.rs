@@ -12,8 +12,8 @@ use pdfium_render::prelude::{FPDF_DOCUMENT, FPDF_LINK, FPDF_PAGE, PdfiumLibraryB
 
 use crate::engine_tests::{clear_log, fixture, log, serial, spawn_queued};
 use crate::types::{
-    AnnotKind, AnnotOp, AnnotStyle, Annotation, BlankPage, DocId, OutlineNode, PageEdit,
-    PageEditEntry, PageRange, PageSize, PdfRect,
+    AnnotKind, AnnotOp, AnnotStyle, Annotation, BlankPage, Bookmark, DocId, DocState, OutlineNode,
+    PageEdit, PageEditEntry, PageRange, PageSize, PdfRect, StateView,
 };
 use crate::{CoreError, Engine, fake_annot, test_pdf};
 
@@ -216,7 +216,7 @@ fn edit_in_place_reorders_deletes_and_rotates() {
 
     // 결과: 2쪽(그대로), 0쪽(+90), 1쪽(+270 → 0), 4쪽. 3쪽은 지웁니다.
     let info = engine
-        .apply_page_edits(doc, edit(&[(2, 0), (0, 90), (1, 270), (4, 0)]), None)
+        .apply_page_edits(doc, edit(&[(2, 0), (0, 90), (1, 270), (4, 0)]), None, None)
         .unwrap();
     assert_eq!(info.doc_id, doc);
     assert_eq!(info.page_count, 4);
@@ -280,7 +280,7 @@ fn edit_to_target_moves_session_and_keeps_original() {
     let doc = engine.open_document(&path).unwrap().doc_id;
 
     let info = engine
-        .apply_page_edits(doc, edit(&[(1, 0), (0, 0)]), Some(&target))
+        .apply_page_edits(doc, edit(&[(1, 0), (0, 0)]), Some(&target), None)
         .unwrap();
     assert_eq!(info.path, target.to_string_lossy());
     assert_eq!(info.page_count, 2);
@@ -290,7 +290,7 @@ fn edit_to_target_moves_session_and_keeps_original() {
 
     let after_first = fs::read(&target).unwrap();
     engine
-        .apply_page_edits(doc, edit(&[(0, 180), (1, 0)]), None)
+        .apply_page_edits(doc, edit(&[(0, 180), (1, 0)]), None, None)
         .unwrap();
     assert_ne!(fs::read(&target).unwrap(), after_first);
     assert_eq!(fs::read(&path).unwrap(), original);
@@ -314,7 +314,9 @@ fn edit_rejects_bad_input_and_unsaved_ops() {
         edit(&[(0, 0), (0, 0)]),
         edit(&[(0, 45)]),
     ] {
-        let error = engine.apply_page_edits(doc, bad.clone(), None).unwrap_err();
+        let error = engine
+            .apply_page_edits(doc, bad.clone(), None, None)
+            .unwrap_err();
         assert!(
             matches!(error, CoreError::InvalidArgument(_)),
             "{bad:?}: {error:?}"
@@ -322,7 +324,12 @@ fn edit_rejects_bad_input_and_unsaved_ops() {
     }
     fake_annot::take_calls();
     engine
-        .apply_page_edits(doc, edit(&[(0, 0), (1, 0), (2, 0), (3, 0), (4, 0)]), None)
+        .apply_page_edits(
+            doc,
+            edit(&[(0, 0), (1, 0), (2, 0), (3, 0), (4, 0)]),
+            None,
+            None,
+        )
         .unwrap();
     assert_eq!(save_calls(), 0, "바꿀 것이 없으면 쓰지 않습니다");
 
@@ -335,7 +342,7 @@ fn edit_rejects_bad_input_and_unsaved_ops() {
         )
         .unwrap();
     let error = engine
-        .apply_page_edits(doc, edit(&[(1, 0), (0, 0)]), None)
+        .apply_page_edits(doc, edit(&[(1, 0), (0, 0)]), None, None)
         .unwrap_err();
     assert!(matches!(error, CoreError::InvalidArgument(_)), "{error:?}");
     assert_eq!(fs::read(&path).unwrap(), original);
@@ -356,7 +363,7 @@ fn edit_failure_keeps_file_and_session() {
         fake_annot::reset();
         fake_annot::FAIL_SAVE_AT.store(at, Ordering::SeqCst);
         let error = engine
-            .apply_page_edits(doc, edit(&[(4, 0), (3, 90), (2, 90), (1, 0)]), None)
+            .apply_page_edits(doc, edit(&[(4, 0), (3, 90), (2, 90), (1, 0)]), None, None)
             .unwrap_err();
         assert!(matches!(error, CoreError::Io(_)), "{at}: {error:?}");
         assert_eq!(fs::read(&path).unwrap(), original, "{at}");
@@ -387,7 +394,7 @@ fn moving_pages_keeps_inherited_attributes() {
         ]
     );
     engine
-        .apply_page_edits(doc, edit(&[(2, 0), (0, 0), (1, 0), (3, 0)]), None)
+        .apply_page_edits(doc, edit(&[(2, 0), (0, 0), (1, 0), (3, 0)]), None, None)
         .unwrap();
     assert_eq!(markers(engine, doc), vec!["n2", "n0", "n1", "n3"]);
     assert_eq!(
@@ -423,7 +430,7 @@ fn moving_pages_that_would_lose_resources_is_refused() {
     let original = fs::read(&path).unwrap();
     let doc = engine.open_document(&path).unwrap().doc_id;
     let error = engine
-        .apply_page_edits(doc, edit(&[(2, 0), (0, 0), (1, 0), (3, 0)]), None)
+        .apply_page_edits(doc, edit(&[(2, 0), (0, 0), (1, 0), (3, 0)]), None, None)
         .unwrap_err();
     assert!(error.to_string().contains("쪽 트리 구조"), "{error}");
     assert_eq!(fs::read(&path).unwrap(), original);
@@ -431,7 +438,7 @@ fn moving_pages_that_would_lose_resources_is_refused() {
     assert!(leftovers(path.parent().unwrap()).is_empty());
     // 옮기지 않는 편집(삭제·회전)은 됩니다.
     engine
-        .apply_page_edits(doc, edit(&[(0, 0), (2, 90), (3, 0)]), None)
+        .apply_page_edits(doc, edit(&[(0, 0), (2, 90), (3, 0)]), None, None)
         .unwrap();
     assert_eq!(markers(engine, doc), vec!["n0", "n2", "n3"]);
     assert_eq!(rotations(engine, doc), vec![90, 90, 0]);
@@ -654,7 +661,7 @@ fn annotation_ops_during_page_edit_use_new_layout() {
     let doc = engine.open_document(&path).unwrap().doc_id;
     let pause = engine.pause();
     let editing = spawn_queued(engine, 1, move |e| {
-        e.apply_page_edits(doc, edit(&[(0, 0), (1, 0), (2, 0), (3, 0)]), None)
+        e.apply_page_edits(doc, edit(&[(0, 0), (1, 0), (2, 0), (3, 0)]), None, None)
     });
     let annotating = thread::spawn(move || {
         fixture().engine.apply_annotation_ops(
@@ -721,7 +728,12 @@ fn thumbnail_cache_info_and_clear_are_safe_with_requests() {
     let thumbs = fixture().dir.join("cache").join("thumbnails");
     assert!(thumbs.join(&old_key).exists());
     engine
-        .apply_page_edits(doc, edit(&[(1, 0), (0, 0), (2, 0), (3, 0), (4, 0)]), None)
+        .apply_page_edits(
+            doc,
+            edit(&[(1, 0), (0, 0), (2, 0), (3, 0), (4, 0)]),
+            None,
+            None,
+        )
         .unwrap();
     assert!(!thumbs.join(&old_key).exists(), "옛 키의 썸네일은 지웁니다");
     engine.render_thumbnail(doc, 0, 64).unwrap();
@@ -767,7 +779,7 @@ fn links_follow_pages_or_lose_their_target() {
 
     // 제자리 편집: 1쪽을 지우고 3쪽을 맨 앞으로.
     engine
-        .apply_page_edits(doc, edit(&[(3, 0), (0, 0), (2, 0)]), None)
+        .apply_page_edits(doc, edit(&[(3, 0), (0, 0), (2, 0)]), None, None)
         .unwrap();
     assert_eq!(
         links(engine, doc, 0),
@@ -865,7 +877,7 @@ fn thumbnails_after_in_place_edit_show_new_page_content() {
     assert!(thumbs.join(&old_key).join(format!("0-{side}.jpg")).exists());
 
     engine
-        .apply_page_edits(doc, edit(&[(1, 0), (0, 0), (2, 0), (3, 0)]), None)
+        .apply_page_edits(doc, edit(&[(1, 0), (0, 0), (2, 0), (3, 0)]), None, None)
         .unwrap();
     let new_key = engine.entry(doc).unwrap().thumb_key.clone();
     assert_ne!(
@@ -915,6 +927,7 @@ fn blank_pages_insert_at_front_middle_end() {
                 &identity,
                 &[(7, 100.0, 200.0), (0, 612.0, 792.0), (3, 300.0, 300.0)],
             ),
+            None,
             None,
         )
         .unwrap();
@@ -997,6 +1010,7 @@ fn blank_pages_mix_with_move_delete_rotate() {
                 &[(4, 50.0, 80.0), (0, 200.0, 200.0)],
             ),
             None,
+            None,
         )
         .unwrap();
     assert_eq!(info.page_count, 6);
@@ -1050,6 +1064,7 @@ fn blank_pages_do_not_inherit_tree_attributes() {
             doc,
             edit_with(&[(2, 0), (0, 0), (1, 0), (3, 0)], &[(2, 500.0, 700.0)]),
             None,
+            None,
         )
         .unwrap();
     assert_eq!(markers(engine, doc), vec!["n2", "n0", "-", "n1", "n3"]);
@@ -1083,6 +1098,7 @@ fn blank_pages_do_not_inherit_tree_attributes() {
             doc,
             edit_with(&[(0, 0), (1, 0)], &[(1, 200.0, 250.0), (3, 120.0, 90.0)]),
             None,
+            None,
         )
         .unwrap();
     assert_eq!(
@@ -1115,7 +1131,9 @@ fn bad_blank_pages_are_rejected_without_writing() {
         edit_with(&identity, &[(0, 100.0, 20_000.0)]),
         edit_with(&[], &[(0, 100.0, 100.0)]),
     ] {
-        let error = engine.apply_page_edits(doc, bad.clone(), None).unwrap_err();
+        let error = engine
+            .apply_page_edits(doc, bad.clone(), None, None)
+            .unwrap_err();
         assert!(
             matches!(error, CoreError::InvalidArgument(_)),
             "{bad:?}: {error:?}"
@@ -1131,6 +1149,7 @@ fn bad_blank_pages_are_rejected_without_writing() {
             doc,
             edit_with(&identity, &[(5, 595.276, 841.89)]),
             Some(&target),
+            None,
         )
         .unwrap();
     assert_eq!(info.page_count, 6);
@@ -1142,5 +1161,143 @@ fn bad_blank_pages_are_rejected_without_writing() {
         (blank.width - 595.276).abs() < 0.01 && (blank.height - 841.89).abs() < 0.01,
         "{blank:?}"
     );
+    engine.close_document(doc).unwrap();
+}
+
+/// `page` 쪽에 책갈피와 읽던 자리가 있는 시험용 묶음입니다.
+fn state(page: u32) -> DocState {
+    DocState {
+        bookmarks: vec![Bookmark {
+            page,
+            label: format!("{page}"),
+            created_at: 1,
+        }],
+        book_page_start: Some(page),
+        view: Some(StateView {
+            page,
+            page_offset: 0.5,
+            saved_at: 2,
+        }),
+    }
+}
+
+/// 쪽 편집에 넘긴 묶음은 여러 단계로 나눠 저장해도 마지막 단계에서 한 번만 쓰여 응답과 다시 연 파일에
+/// 실리고, 넘기지 않으면 파일의 묶음을 그대로 두되 줄어든 쪽 수에 맞춰 읽는지 확인합니다.
+#[test]
+fn edit_writes_doc_state_with_the_same_save() {
+    let _serial = serial();
+    fake_annot::reset();
+    let engine = &fixture().engine;
+    let path = copy_of("edit-state.pdf", &test_pdf::sample_pdf());
+    let doc = engine.open_document(&path).unwrap().doc_id;
+    fake_annot::take_calls();
+
+    // 불러올 쪽이 3개라 두 단계로 저장합니다(TEST_TUNING).
+    let info = engine
+        .apply_page_edits(
+            doc,
+            edit(&[(2, 0), (0, 90), (1, 270), (4, 0)]),
+            None,
+            Some(state(3)),
+        )
+        .unwrap();
+    assert_eq!(info.doc_state, Some(state(3)));
+    assert_eq!(info.page_count, 4);
+    assert_eq!(fake_annot::take_calls(), ["save", "save", "state:3"]);
+
+    // 묶음 없이 마지막 쪽을 지우면 파일의 값은 그대로이고, 읽을 때 쪽 수에 맞춥니다.
+    let info = engine
+        .apply_page_edits(doc, edit(&[(0, 0), (1, 0), (2, 0)]), None, None)
+        .unwrap();
+    assert_eq!(fake_annot::take_calls(), ["save"]);
+    let fitted = DocState {
+        bookmarks: Vec::new(),
+        book_page_start: None,
+        view: Some(StateView {
+            page: 2,
+            page_offset: 0.5,
+            saved_at: 2,
+        }),
+    };
+    assert_eq!(info.doc_state, Some(fitted.clone()));
+
+    // 바꿀 것이 없는 제자리 편집은 묶음을 넘겨도 쓰지 않고 파일의 묶음을 돌려줍니다.
+    let before = fs::read(&path).unwrap();
+    let info = engine
+        .apply_page_edits(doc, edit(&[(0, 0), (1, 0), (2, 0)]), None, Some(state(0)))
+        .unwrap();
+    assert_eq!(info.doc_state, Some(fitted.clone()));
+    assert_eq!(save_calls(), 0);
+    assert_eq!(fs::read(&path).unwrap(), before);
+    engine.close_document(doc).unwrap();
+    let again = engine.open_document(&path).unwrap();
+    assert_eq!(again.doc_state, Some(fitted));
+    engine.close_document(again.doc_id).unwrap();
+}
+
+/// 묶음 값은 편집 **뒤** 쪽 수(빈 쪽 포함)로 검사하고, 다른 이름으로 적용하면 새 파일에만 쓰는지 확인합니다.
+#[test]
+fn edit_checks_doc_state_against_result_page_count() {
+    let _serial = serial();
+    fake_annot::reset();
+    let engine = &fixture().engine;
+    let path = copy_of("edit-state-range.pdf", &test_pdf::sample_pdf());
+    let target = work("edit-state-range-target.pdf");
+    let _ = fs::remove_file(&target);
+    let original = fs::read(&path).unwrap();
+    let doc = engine.open_document(&path).unwrap().doc_id;
+
+    let error = engine
+        .apply_page_edits(doc, edit(&[(0, 0), (1, 0)]), None, Some(state(2)))
+        .unwrap_err();
+    assert!(matches!(error, CoreError::InvalidArgument(_)), "{error:?}");
+    assert_eq!(fs::read(&path).unwrap(), original);
+
+    let info = engine
+        .apply_page_edits(
+            doc,
+            edit_with(
+                &[(0, 0), (1, 0), (2, 0), (3, 0), (4, 0)],
+                &[(5, 100.0, 100.0)],
+            ),
+            Some(&target),
+            Some(state(5)),
+        )
+        .unwrap();
+    assert_eq!(info.page_count, 6);
+    assert_eq!(info.doc_state, Some(state(5)));
+    assert_eq!(fs::read(&path).unwrap(), original);
+    engine.close_document(doc).unwrap();
+}
+
+/// 미저장이거나 복구를 기다리는 묶음은 옛 쪽 번호를 가리키므로, 저장하거나 버리기 전에는 쪽 편집을
+/// 거절하는지 확인합니다.
+#[test]
+fn edit_is_refused_while_doc_state_is_unsaved() {
+    let _serial = serial();
+    fake_annot::reset();
+    let engine = &fixture().engine;
+    let path = copy_of("edit-state-unsaved.pdf", &test_pdf::sample_pdf());
+    let original = fs::read(&path).unwrap();
+    let doc = engine.open_document(&path).unwrap().doc_id;
+    let swap = || edit(&[(1, 0), (0, 0)]);
+
+    engine.set_doc_state(doc, state(1)).unwrap();
+    let error = engine
+        .apply_page_edits(doc, swap(), None, Some(state(0)))
+        .unwrap_err();
+    assert!(matches!(error, CoreError::InvalidArgument(_)), "{error:?}");
+    assert_eq!(fs::read(&path).unwrap(), original);
+    engine.save(doc).unwrap();
+    let info = engine
+        .apply_page_edits(doc, swap(), None, Some(state(0)))
+        .unwrap();
+    assert_eq!(info.doc_state, Some(state(0)));
+
+    // 줄어든 쪽 수(2쪽)로 이후의 묶음을 검사합니다.
+    assert!(matches!(
+        engine.set_doc_state(doc, state(2)),
+        Err(CoreError::InvalidArgument(_))
+    ));
     engine.close_document(doc).unwrap();
 }

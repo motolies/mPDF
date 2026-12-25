@@ -1,5 +1,5 @@
 // 닫기 전 확인 흐름(M2)입니다. 탭 닫기와 창 닫기가 같은 가드를 거칩니다.
-// - dirty 탭이 있으면 "저장 / 저장 안 함 / 취소"를 묻고, 저장을 고르면 차례로 저장합니다(하나라도 실패하면 닫지 않음).
+// - 저장하지 않은 변경(주석·책갈피·책 쪽 번호 맞춤)이 있는 탭(`DocTab.dirty`)이 있으면 "저장 / 저장 안 함 / 취소"를 묻고, 저장을 고르면 차례로 저장합니다(하나라도 실패하면 닫지 않음).
 //   설정의 '닫기 전에 묻기'(annotation.confirmOnClose)를 끄면 묻지 않고 저장합니다.
 // - 가드가 오류를 낸 뒤 다시 닫으려 하면 "다시 시도 / 저장하지 않고 닫기 / 취소" 탈출구를 묻습니다.
 import {
@@ -7,6 +7,7 @@ import {
   registerCloseGuard,
   setCloseGuardFallback,
   useAnnotStore,
+  useDocsStore,
   useSettingsStore,
   type CloseGuard,
   type DocTab,
@@ -47,8 +48,9 @@ export function createUnsavedChangesGuard(options: UnsavedGuardOptions = {}): Cl
   return async (tabs) => {
     // 텍스트를 편집 중이면 먼저 끝내 초안이 commit 되게 한 뒤 dirty 를 셉니다.
     if (endTextEditing(tabs.map((tab) => tab.id))) await nextFrame();
-    const annots = useAnnotStore.getState();
-    const dirty = tabs.filter((tab) => annots.tabs.get(tab.id)?.dirty);
+    // 받은 탭은 편집을 끝내기 전의 값이므로 문서 스토어에서 다시 읽습니다.
+    const dirtyIds = new Set(useDocsStore.getState().tabs.filter((tab) => tab.dirty).map((tab) => tab.id));
+    const dirty = tabs.filter((tab) => dirtyIds.has(tab.id));
     if (dirty.length === 0) return true;
 
     // 설정에서 '닫기 전에 묻기'를 끄면 묻지 않고 저장합니다.

@@ -1,8 +1,10 @@
-//! 엔진 단위 테스트용 주석·저장 대역입니다(실제 `annot`·`save` 모듈과 같은 계약).
+//! 엔진 단위 테스트용 주석·문서 상태·저장 대역입니다(실제 `annot`·`doc_state`·`save` 모듈과 같은 계약).
 //!
 //! 실제 PDFium 저수준 API 로 주석을 다루므로 숨기기·다시 열기·렌더 결과를 픽셀로 확인할 수 있습니다.
 //! - mPDF 주석: Square 주석, `/NM` = id, `/MPDFFake` = 주석 전체 JSON. 빨간 테두리로 그려집니다.
 //! - 숨기기: `/MPDFFake` 가 있는 주석에 Hidden 플래그를 켭니다(문서 메모리의 주석 사전을 바꿉니다).
+//! - 문서 상태 묶음: 시험 PDF 안의 첨부([`STATE_NAME`])에 JSON 으로 둡니다. 전역 값이 아니라 파일에 두므로
+//!   실패한 저장·다른 이름으로 저장·파일 복사에서도 묶음이 실제처럼 파일을 따라갑니다.
 //! - 저장: 원본을 새로 열어 변경을 적용하고 전체 저장(`FPDF_SaveAsCopy` 플래그 0)한 뒤 이름을 바꿉니다.
 //!
 //! 테스트가 동작을 바꾸는 스위치(실패·지연·배타 저장·숨기기 끄기)와 호출 기록은 전역 값이라,
@@ -18,14 +20,16 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
 
 use pdfium_render::prelude::{
-    FPDF_ANNOTATION, FPDF_DOCUMENT, FPDF_FILEWRITE, FPDF_PAGE, FS_RECTF, Pdfium,
+    FPDF_ANNOTATION, FPDF_ATTACHMENT, FPDF_DOCUMENT, FPDF_FILEWRITE, FPDF_PAGE, FS_RECTF, Pdfium,
     PdfiumLibraryBindings, PdfiumLibraryBindingsAccessor,
 };
 
 use crate::CoreError;
 use crate::annot_backend::AnnotBackend;
 use crate::save::{Mutate, SaveReport};
-use crate::types::{AnnotKind, AnnotOp, AnnotStyle, Annotation, PdfRect, SaveMode, TextBoxFont};
+use crate::types::{
+    AnnotKind, AnnotOp, AnnotStyle, Annotation, DocState, PdfRect, SaveMode, TextBoxFont,
+};
 
 /// fpdf_annot.h `FPDF_ANNOT_SQUARE`
 const ANNOT_SQUARE: c_int = 5;
@@ -33,12 +37,16 @@ const ANNOT_SQUARE: c_int = 5;
 const FLAG_HIDDEN: c_int = 1 << 1;
 /// mPDF 주석 표시 키입니다.
 const KEY: &str = "MPDFFake";
+/// 묶음을 담는 첨부의 이름입니다.
+const STATE_NAME: &str = "fake-state.json";
 
 /// 대역 묶음입니다.
 pub(crate) const FAKE: AnnotBackend = AnnotBackend {
     read_page,
     hide_native,
     apply_ops,
+    read_state,
+    write_state,
     save_document,
     needs_exclusive_target,
     text_box_font,
@@ -54,7 +62,8 @@ pub(crate) static HIDE_ENABLED: AtomicBool = AtomicBool::new(true);
 pub(crate) static SAVE_DELAY_MS: AtomicU64 = AtomicU64::new(0);
 /// 0 이 아니면 지금부터 이 번째 저장을 실패시킵니다(여러 단계로 나눠 쓰는 쪽 작업 시험용).
 pub(crate) static FAIL_SAVE_AT: AtomicU64 = AtomicU64::new(0);
-/// 대역 함수 호출 기록입니다(`read:<쪽>`, `hide`, `apply:<개수>`, `save`).
+/// 대역 함수 호출 기록입니다(`read:<쪽>`, `hide`, `apply:<개수>`, `state:<책갈피 이름들>`, `save`).
+/// 묶음 읽기는 열 때마다 하므로 기록하지 않습니다.
 pub(crate) static CALLS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 /// 호출을 기록합니다.
@@ -259,6 +268,74 @@ fn apply_ops(
         unsafe { b.FPDF_ClosePage(page) };
     }
     Ok(applied)
+}
+
+/// 첨부 이름을 읽습니다.
+fn attachment_name(b: &dyn PdfiumLibraryBindings, attachment: FPDF_ATTACHMENT) -> String {
+    let bytes = unsafe { b.FPDFAttachment_GetName(attachment, std::ptr::null_mut(), 0) };
+    let mut units = vec![0_u16; (bytes as usize).div_ceil(2).max(1)];
+    unsafe { b.FPDFAttachment_GetName(attachment, units.as_mut_ptr(), bytes) };
+    let end = units.iter().position(|&u| u == 0).unwrap_or(units.len());
+    String::from_utf16_lossy(&units[..end])
+}
+
+/// 묶음을 담은 첨부의 순번과 핸들을 찾습니다.
+fn find_state(
+    b: &dyn PdfiumLibraryBindings,
+    doc: FPDF_DOCUMENT,
+) -> Option<(c_int, FPDF_ATTACHMENT)> {
+    (0..unsafe { b.FPDFDoc_GetAttachmentCount(doc) })
+        .map(|index| (index, unsafe { b.FPDFDoc_GetAttachment(doc, index) }))
+        .find(|&(_, attachment)| {
+            !attachment.is_null() && attachment_name(b, attachment) == STATE_NAME
+        })
+}
+
+/// 대역 `read_state`: 첨부의 JSON 을 그대로 읽습니다. 없거나 깨졌으면 `None` 입니다.
+fn read_state(b: &dyn PdfiumLibraryBindings, doc: FPDF_DOCUMENT) -> Option<DocState> {
+    let (_, attachment) = find_state(b, doc)?;
+    let mut len: c_ulong = 0;
+    unsafe { b.FPDFAttachment_GetFile(attachment, std::ptr::null_mut(), 0, &mut len) };
+    let mut data = vec![0_u8; len as usize];
+    let ok =
+        unsafe { b.FPDFAttachment_GetFile(attachment, data.as_mut_ptr().cast(), len, &mut len) };
+    (ok != 0)
+        .then(|| serde_json::from_slice(&data).ok())
+        .flatten()
+}
+
+/// 대역 `write_state`: 옛 첨부를 빼고 새로 넣습니다. 쪽 수 검사는 엔진의 몫이라 하지 않습니다.
+fn write_state(
+    b: &dyn PdfiumLibraryBindings,
+    doc: FPDF_DOCUMENT,
+    state: &DocState,
+) -> Result<(), CoreError> {
+    let labels: Vec<&str> = state.bookmarks.iter().map(|m| m.label.as_str()).collect();
+    record(format!("state:{}", labels.join(",")));
+    if let Some((index, _)) = find_state(b, doc) {
+        unsafe { b.FPDFDoc_DeleteAttachment(doc, index) };
+    }
+    let json = serde_json::to_vec(state).unwrap();
+    let name: Vec<u16> = STATE_NAME
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
+    let ok = unsafe {
+        let attachment = b.FPDFDoc_AddAttachment(doc, name.as_ptr());
+        !attachment.is_null()
+            && b.FPDFAttachment_SetFile(
+                attachment,
+                doc,
+                json.as_ptr().cast(),
+                json.len() as c_ulong,
+            ) != 0
+    };
+    if !ok {
+        return Err(CoreError::Io(io::Error::other(
+            "대역: 묶음을 쓰지 못했습니다",
+        )));
+    }
+    Ok(())
 }
 
 /// PDFium 저장 출력을 메모리에 모으는 쓰기 구조체입니다.

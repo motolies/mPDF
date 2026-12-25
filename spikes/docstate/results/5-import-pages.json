@@ -1,0 +1,50 @@
+{
+  "rows": [
+    {
+      "countAfterSave": 0,
+      "countInMemory": 0,
+      "dataLeaked": false,
+      "doc": "classic",
+      "pass": true,
+      "pdfkit": {
+        "annotations": [
+          ""
+        ],
+        "attachments": [],
+        "locked": false,
+        "open": true,
+        "pages": 5
+      }
+    },
+    {
+      "countAfterSave": 0,
+      "countInMemory": 0,
+      "dataLeaked": false,
+      "doc": "xrefstm-objstm",
+      "pass": true,
+      "pdfkit": {
+        "annotations": [
+          ""
+        ],
+        "attachments": [],
+        "locked": false,
+        "open": true,
+        "pages": 5
+      }
+    },
+    {
+      "countAfterSave": 0,
+      "countInMemory": 0,
+      "dataLeaked": false,
+      "doc": "attached-flat",
+      "pass": true,
+      "pdfkit": {
+        "annotations": [],
+        "attachments": [],
+        "locked": false,
+        "open": true,
+        "pages": 3
+      }
+    }
+  ]
+}

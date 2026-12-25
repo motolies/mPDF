@@ -1,0 +1,256 @@
+{
+  "rows": [
+    {
+      "case": "annot",
+      "doc": "classic",
+      "pass": true,
+      "problems": [],
+      "steps": [
+        {
+          "appended": 13122,
+          "mode": "Incremental",
+          "pages": 5
+        },
+        {
+          "appended": 2686,
+          "mode": "Incremental",
+          "pages": 5
+        }
+      ]
+    },
+    {
+      "case": "pages",
+      "doc": "classic",
+      "pass": true,
+      "problems": [],
+      "steps": [
+        {
+          "appended": 2025,
+          "mode": "Incremental",
+          "pages": 4
+        },
+        {
+          "appended": 1991,
+          "mode": "Incremental",
+          "pages": 4
+        }
+      ]
+    },
+    {
+      "case": "annot",
+      "doc": "xrefstm-objstm",
+      "pass": true,
+      "problems": [],
+      "steps": [
+        {
+          "appended": 12982,
+          "mode": "Incremental",
+          "pages": 5
+        },
+        {
+          "appended": 2557,
+          "mode": "Incremental",
+          "pages": 5
+        }
+      ]
+    },
+    {
+      "case": "pages",
+      "doc": "xrefstm-objstm",
+      "pass": true,
+      "problems": [],
+      "steps": [
+        {
+          "appended": 1923,
+          "mode": "Incremental",
+          "pages": 4
+        },
+        {
+          "appended": 1901,
+          "mode": "Incremental",
+          "pages": 4
+        }
+      ]
+    },
+    {
+      "case": "annot",
+      "doc": "linearized",
+      "pass": true,
+      "problems": [],
+      "steps": [
+        {
+          "appended": 1750,
+          "mode": "Incremental",
+          "pages": 3
+        },
+        {
+          "appended": 1764,
+          "mode": "Incremental",
+          "pages": 3
+        }
+      ]
+    },
+    {
+      "case": "pages",
+      "doc": "linearized",
+      "pass": true,
+      "problems": [],
+      "steps": [
+        {
+          "appended": 1525,
+          "mode": "Incremental",
+          "pages": 2
+        },
+        {
+          "appended": 1488,
+          "mode": "Incremental",
+          "pages": 2
+        }
+      ]
+    },
+    {
+      "case": "annot",
+      "doc": "aes-256",
+      "pass": true,
+      "problems": [],
+      "steps": [
+        {
+          "appended": 13801,
+          "mode": "Incremental",
+          "pages": 5
+        },
+        {
+          "appended": 13820,
+          "mode": "Incremental",
+          "pages": 5
+        }
+      ]
+    },
+    {
+      "case": "pages",
+      "doc": "aes-256",
+      "pass": true,
+      "problems": [],
+      "steps": [
+        {
+          "appended": 2571,
+          "mode": "Incremental",
+          "pages": 4
+        },
+        {
+          "appended": 2536,
+          "mode": "Incremental",
+          "pages": 4
+        }
+      ]
+    },
+    {
+      "case": "annot",
+      "doc": "linked",
+      "pass": true,
+      "problems": [],
+      "steps": [
+        {
+          "appended": 1829,
+          "mode": "Incremental",
+          "pages": 4
+        },
+        {
+          "appended": 1842,
+          "mode": "Incremental",
+          "pages": 4
+        }
+      ]
+    },
+    {
+      "case": "pages",
+      "doc": "linked",
+      "pass": true,
+      "problems": [],
+      "steps": [
+        {
+          "appended": 1753,
+          "mode": "Incremental",
+          "pages": 3
+        },
+        {
+          "appended": 1719,
+          "mode": "Incremental",
+          "pages": 3
+        }
+      ]
+    },
+    {
+      "case": "annot",
+      "doc": "attached-flat",
+      "pass": true,
+      "problems": [],
+      "steps": [
+        {
+          "appended": 1949,
+          "mode": "Incremental",
+          "pages": 3
+        },
+        {
+          "appended": 1864,
+          "mode": "Incremental",
+          "pages": 3
+        }
+      ]
+    },
+    {
+      "case": "pages",
+      "doc": "attached-flat",
+      "pass": true,
+      "problems": [],
+      "steps": [
+        {
+          "appended": 1735,
+          "mode": "Incremental",
+          "pages": 2
+        },
+        {
+          "appended": 1590,
+          "mode": "Incremental",
+          "pages": 2
+        }
+      ]
+    },
+    {
+      "case": "annot",
+      "doc": "attached-kids",
+      "pass": true,
+      "problems": [],
+      "steps": [
+        {
+          "appended": 2139,
+          "mode": "Incremental",
+          "pages": 3
+        },
+        {
+          "appended": 2054,
+          "mode": "Incremental",
+          "pages": 3
+        }
+      ]
+    },
+    {
+      "case": "pages",
+      "doc": "attached-kids",
+      "pass": true,
+      "problems": [],
+      "steps": [
+        {
+          "appended": 1925,
+          "mode": "Incremental",
+          "pages": 2
+        },
+        {
+          "appended": 1780,
+          "mode": "Incremental",
+          "pages": 2
+        }
+      ]
+    }
+  ]
+}

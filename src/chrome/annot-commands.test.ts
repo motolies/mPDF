@@ -206,6 +206,29 @@ describe('저장 단축키', () => {
     await vi.waitFor(() => expect(tab()?.dirty).toBe(false));
     expect(tab()?.editingId).toBeNull();
   });
+
+  it('단축키·메뉴·단추의 저장은 모두 사용자가 직접 누른 저장(explicit)으로 부릅니다', async () => {
+    const original = useAnnotStore.getState().save;
+    const save = vi.fn(async () => true);
+    useAnnotStore.setState({ save });
+    try {
+      // 같은 명령이 다른 경로로 잇따라 오면 하나로 묶으므로, 경로마다 명령 표를 새로 만듭니다.
+      const presses = [
+        () => manager.handleKeyDown(key('KeyS', { metaKey: true })),
+        () => runCommand('save', 'menu'),
+        () => runCommand('save', 'ui'),
+      ];
+      for (const press of presses) {
+        resetCommands();
+        offs.push(registerAnnotCommands());
+        press();
+        await flush();
+      }
+    } finally {
+      useAnnotStore.setState({ save: original });
+    }
+    expect(save.mock.calls).toEqual(Array.from({ length: 3 }, () => [tabId, { explicit: true }]));
+  });
 });
 
 describe('쪽 개요가 열린 동안', () => {

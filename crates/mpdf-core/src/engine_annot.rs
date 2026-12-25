@@ -9,6 +9,10 @@
 //!   끝나면 보기용 핸들을 다시 엽니다(쪽 캐시도 비웁니다).
 //! - mPDF 가 만든 주석은 보기용 핸들에서 숨겨 타일에 그려지지 않게 합니다.
 //!
+//! 문서 상태 묶음(책갈피·책 쪽 번호 맞춤·마지막 읽던 자리):
+//! - 주석 연산과 같은 목록([`EditOp`])에 같은 규칙으로 쌓습니다. 언제나 값 전체이므로 저장할 때는 묶음 안의
+//!   마지막 하나만, 주석 연산과 한 번의 저장으로 기록합니다.
+//!
 //! 편집 상태와 저널:
 //! - 문서별 [`EditState`] 는 미저장 연산(`pending`), 지난 실행에서 남아 결정을 기다리는 연산(`recovered`),
 //!   현재 저널 키를 가집니다. 저널 파일 내용은 언제나 `recovered` 다음 `pending` 순서입니다.
@@ -23,19 +27,21 @@ use std::sync::{Arc, PoisonError, mpsc};
 use crate::CoreError;
 use crate::document::same_file;
 use crate::engine::{DocEntry, Engine, lock};
+use crate::journal::EditOp;
 use crate::queue::{Job, ListTask, Priority, SaveFailure, Saved};
 use crate::thumb_cache::ThumbCache;
 use crate::types::{
-    AnnotOp, Annotation, AnnotationChunk, DocId, DocumentInfo, SaveMode, SaveOutcome, TextBoxFont,
+    AnnotOp, Annotation, AnnotationChunk, DocId, DocState, DocumentInfo, RecoveredEdits, SaveMode,
+    SaveOutcome, TextBoxFont,
 };
 
 /// 문서 하나의 편집 상태입니다. `DocEntry::edits` 잠금 안에서만 읽고 씁니다.
 pub(crate) struct EditState {
-    /// 미저장 연산(일련번호, 연산)을 적용 순서대로 둡니다.
-    pending: Vec<(u64, AnnotOp)>,
+    /// 미저장 변경(일련번호, 주석 연산 또는 문서 상태 묶음)을 적용 순서대로 둡니다.
+    pending: Vec<(u64, EditOp)>,
     next_seq: u64,
     /// 지난 실행의 저널에서 읽었고 아직 되살리거나 버리지 않은 연산입니다.
-    recovered: Vec<AnnotOp>,
+    recovered: Vec<EditOp>,
     /// 현재 파일의 저널 키입니다. 저장으로 파일이 바뀌면 새 키로 바뀝니다.
     pub(crate) journal_key: String,
     /// `list_annotations` 로 알게 된 남의 주석 id 입니다. 이 id 를 바꾸는 연산은 거절합니다.
@@ -46,7 +52,7 @@ pub(crate) struct EditState {
 
 impl EditState {
     /// 지난 실행에서 남은 연산을 복구 대기로 둔 새 편집 상태를 만듭니다.
-    pub(crate) fn new(journal_key: String, recovered: Vec<AnnotOp>) -> Self {
+    pub(crate) fn new(journal_key: String, recovered: Vec<EditOp>) -> Self {
         Self {
             pending: Vec::new(),
             next_seq: 0,
@@ -58,7 +64,7 @@ impl EditState {
     }
 
     /// 미저장 연산을 뒤에 덧붙입니다.
-    fn push(&mut self, ops: impl IntoIterator<Item = AnnotOp>) {
+    fn push(&mut self, ops: impl IntoIterator<Item = EditOp>) {
         for op in ops {
             self.pending.push((self.next_seq, op));
             self.next_seq += 1;
@@ -66,9 +72,9 @@ impl EditState {
     }
 
     /// 복구 대기 연산을 미저장 연산 앞에 올립니다(먼저 일어난 연산이므로 앞에 둡니다).
-    fn promote_recovered(&mut self) -> Vec<AnnotOp> {
+    fn promote_recovered(&mut self) -> Vec<EditOp> {
         let recovered = std::mem::take(&mut self.recovered);
-        let mut promoted: Vec<(u64, AnnotOp)> = Vec::with_capacity(recovered.len());
+        let mut promoted: Vec<(u64, EditOp)> = Vec::with_capacity(recovered.len());
         for op in &recovered {
             promoted.push((self.next_seq, op.clone()));
             self.next_seq += 1;
@@ -79,7 +85,7 @@ impl EditState {
     }
 
     /// 지금의 미저장 연산 묶음(일련번호, 연산)을 복사합니다.
-    fn snapshot(&self) -> (HashSet<u64>, Vec<AnnotOp>) {
+    fn snapshot(&self) -> (HashSet<u64>, Vec<EditOp>) {
         let seqs = self.pending.iter().map(|(seq, _)| *seq).collect();
         let ops = self.pending.iter().map(|(_, op)| op.clone()).collect();
         (seqs, ops)
@@ -91,7 +97,7 @@ impl EditState {
     }
 
     /// 저널에 있어야 할 내용(복구 대기 다음 미저장 연산)입니다.
-    fn journal_content(&self) -> Vec<AnnotOp> {
+    fn journal_content(&self) -> Vec<EditOp> {
         self.recovered
             .iter()
             .cloned()
@@ -179,25 +185,50 @@ impl Engine {
         if ops.is_empty() {
             return Ok(());
         }
+        let ops: Vec<EditOp> = ops.into_iter().map(EditOp::Annot).collect();
         self.journal.append(&edits.journal_key, &ops)?;
         edits.push(ops);
         Ok(())
     }
 
-    /// 지난 실행에서 남은 미저장 연산을 돌려줍니다. 돌려준 연산은 계속 미저장 상태로 남습니다.
+    /// 문서 상태 묶음(책갈피·책 쪽 번호 맞춤·마지막 읽던 자리)을 미저장 변경으로 쌓습니다(저널에도 남깁니다).
+    /// 파일은 바뀌지 않습니다.
     ///
-    /// 되살린 연산은 그사이 새로 적용한 연산보다 앞에 놓입니다. 두 번째 호출은 빈 목록입니다.
-    pub fn take_recovered_ops(&self, doc: DocId) -> Result<Vec<AnnotOp>, CoreError> {
+    /// 묶음은 값 전체를 바꿉니다. 쪽 번호가 문서 밖이거나 쪽 안 위치가 0~1 이 아니면 `InvalidArgument` 입니다.
+    /// 저널에 쓰지 못하면 받아들이지 않고 입출력 오류를 돌려줍니다([`Engine::apply_annotation_ops`] 와 같은 규칙).
+    pub fn set_doc_state(&self, doc: DocId, state: DocState) -> Result<(), CoreError> {
+        let entry = self.entry(doc)?;
+        let mut edits = lock(&entry.edits);
+        if edits.closed {
+            return Err(CoreError::UnknownDocument(doc));
+        }
+        // 쪽 편집이 끝나기를 기다렸을 수 있으므로 잠금을 얻은 뒤의 쪽 수로 검사합니다.
+        let page_count = self.entry(doc)?.page_sizes.len() as u32;
+        state
+            .validate(page_count)
+            .map_err(CoreError::InvalidArgument)?;
+        let edit = [EditOp::State(state)];
+        self.journal.append(&edits.journal_key, &edit)?;
+        edits.push(edit);
+        Ok(())
+    }
+
+    /// 지난 실행에서 남은 미저장 변경을 돌려줍니다. 돌려준 변경은 계속 미저장 상태로 남습니다.
+    ///
+    /// 주석 연산은 순서 그대로, 문서 상태 묶음은 마지막 것만 돌려줍니다. 되살린 변경은 그사이 새로 적용한
+    /// 변경보다 앞에 놓입니다. 두 번째 호출은 빈 결과입니다.
+    pub fn take_recovered_ops(&self, doc: DocId) -> Result<RecoveredEdits, CoreError> {
         let entry = self.entry(doc)?;
         let mut edits = lock(&entry.edits);
         if edits.closed {
             return Err(CoreError::UnknownDocument(doc));
         }
         // 저널 내용(복구 대기 다음 미저장)은 순서가 그대로이므로 다시 쓰지 않습니다.
-        Ok(edits.promote_recovered())
+        let (ops, doc_state) = split_edits(edits.promote_recovered());
+        Ok(RecoveredEdits { ops, doc_state })
     }
 
-    /// 지난 실행에서 남은 미저장 연산과 그 저널을 버립니다.
+    /// 지난 실행에서 남은 미저장 변경(주석 연산·문서 상태 묶음)과 그 저널을 버립니다.
     ///
     /// 그사이 새로 적용한 연산은 남기고 저널을 그 연산들로 다시 씁니다.
     pub fn discard_recovered_ops(&self, doc: DocId) -> Result<(), CoreError> {
@@ -209,16 +240,17 @@ impl Engine {
         if edits.recovered.is_empty() {
             return Ok(());
         }
-        let remaining: Vec<AnnotOp> = edits.pending.iter().map(|(_, op)| op.clone()).collect();
+        let remaining: Vec<EditOp> = edits.pending.iter().map(|(_, op)| op.clone()).collect();
         self.journal.rewrite(&edits.journal_key, &remaining)?;
         edits.recovered.clear();
         Ok(())
     }
 
-    /// 미저장 연산을 파일에 기록합니다. 성공하면 미저장 연산과 저널을 비웁니다.
+    /// 미저장 변경(주석 연산·문서 상태 묶음)을 파일에 기록합니다. 성공하면 미저장 연산과 저널을 비웁니다.
     ///
-    /// 미저장 연산이 없으면 파일을 건드리지 않고 `applied_ops: 0`(지금 파일 크기, `Incremental`)을
-    /// 돌려줍니다. 실패하면 미저장 연산·저널·보기용 핸들을 그대로 둡니다.
+    /// 미저장 변경이 없으면 파일을 건드리지 않고 `applied_ops: 0`(지금 파일 크기, `Incremental`)을
+    /// 돌려줍니다. 묶음만 있어도 파일에 쓰며, `applied_ops` 는 언제나 주석 수입니다.
+    /// 실패하면 미저장 연산·저널·보기용 핸들을 그대로 둡니다.
     pub fn save(&self, doc: DocId) -> Result<SaveOutcome, CoreError> {
         let save_lock = Arc::clone(&self.entry(doc)?.save_lock);
         let _saving = lock(&save_lock);
@@ -246,6 +278,7 @@ impl Engine {
             page_count: entry.page_sizes.len() as u32,
             file_size: entry.file_size,
             recoverable_ops,
+            doc_state: entry.doc_state.clone(),
         })
     }
 
@@ -268,14 +301,14 @@ impl Engine {
     ) -> Result<(SaveOutcome, Arc<DocEntry>), CoreError> {
         // 앞선 저장이 문서 정보를 바꿨을 수 있으므로 잠금을 얻은 뒤 다시 읽습니다.
         let entry = self.entry(doc)?;
-        let (seqs, ops) = {
+        let (seqs, edits) = {
             let edits = lock(&entry.edits);
             if edits.closed {
                 return Err(CoreError::UnknownDocument(doc));
             }
             edits.snapshot()
         };
-        if ops.is_empty() && target.is_none() {
+        if edits.is_empty() && target.is_none() {
             let outcome = SaveOutcome {
                 file_size: entry.file_size,
                 mode: SaveMode::Incremental,
@@ -284,6 +317,7 @@ impl Engine {
             return Ok((outcome, entry));
         }
 
+        let (ops, doc_state) = split_edits(edits);
         let (reply, response) = mpsc::sync_channel(1);
         self.queue.push(
             Priority::Control,
@@ -292,6 +326,7 @@ impl Engine {
             Job::Save {
                 doc,
                 ops,
+                doc_state,
                 target: target.map(Path::to_path_buf),
                 reply,
             },
@@ -330,6 +365,7 @@ impl Engine {
             thumb_key: key,
             path: saved.path,
             file_size: saved.opened.file_size,
+            doc_state: saved.opened.doc_state,
             edits: Arc::clone(&entry.edits),
             save_lock: Arc::clone(&entry.save_lock),
         });
@@ -388,11 +424,36 @@ impl Engine {
     }
 }
 
-/// 지난 실행의 저널에서 읽은 연산 가운데 이 문서에 맞지 않는 연산(쪽 범위·값 검사 실패)을 버립니다.
-pub(crate) fn sanitize_recovered(ops: Vec<AnnotOp>, page_count: u32) -> Vec<AnnotOp> {
-    ops.into_iter()
-        .filter(|op| validate_op(op, page_count).is_ok())
+/// 변경 묶음을 주석 연산(순서 그대로)과 마지막 문서 상태 묶음으로 나눕니다.
+///
+/// 묶음은 값 전체이므로 앞의 것은 뒤의 것에 덮입니다. 차례로 쓰면 버려지는 값이 증분 저장에 남으므로
+/// 마지막 하나만 씁니다.
+fn split_edits(edits: Vec<EditOp>) -> (Vec<AnnotOp>, Option<DocState>) {
+    let mut ops = Vec::with_capacity(edits.len());
+    let mut doc_state = None;
+    for edit in edits {
+        match edit {
+            EditOp::Annot(op) => ops.push(op),
+            EditOp::State(state) => doc_state = Some(state),
+        }
+    }
+    (ops, doc_state)
+}
+
+/// 지난 실행의 저널에서 읽은 변경 가운데 이 문서에 맞지 않는 것(쪽 범위·값 검사 실패)을 버립니다.
+pub(crate) fn sanitize_recovered(edits: Vec<EditOp>, page_count: u32) -> Vec<EditOp> {
+    edits
+        .into_iter()
+        .filter(|edit| validate_edit_op(edit, page_count).is_ok())
         .collect()
+}
+
+/// 변경 하나(주석 연산 또는 문서 상태 묶음)의 값을 검사합니다. 문제가 있으면 이유를 돌려줍니다.
+fn validate_edit_op(edit: &EditOp, page_count: u32) -> Result<(), String> {
+    match edit {
+        EditOp::Annot(op) => validate_op(op, page_count),
+        EditOp::State(state) => state.validate(page_count),
+    }
 }
 
 /// 연산 하나의 값을 검사합니다. 문제가 있으면 이유를 돌려줍니다.
@@ -612,8 +673,10 @@ mod tests {
     /// 되살린 연산이 미저장 앞에 놓이고, 저장한 묶음만 빠지며, 저널 내용 순서가 지켜지는지 확인합니다.
     #[test]
     fn edit_state_keeps_journal_order() {
-        let op = |id: &str| AnnotOp::Create {
-            annotation: annotation(id, 0),
+        let op = |id: &str| {
+            EditOp::Annot(AnnotOp::Create {
+                annotation: annotation(id, 0),
+            })
         };
         let mut state = EditState::new("k".into(), vec![op("r1"), op("r2")]);
         state.push([op("n1")]);
@@ -627,5 +690,34 @@ mod tests {
         assert_eq!(state.journal_content(), vec![op("r1"), op("r2"), op("n2")]);
         assert!(state.promote_recovered().is_empty());
         assert_eq!(state.pending_len(), 3);
+    }
+
+    /// 나누기는 주석 연산의 순서를 지키고 묶음은 마지막 것만 남기며, 복구 정리는 쪽 범위를 벗어난 묶음만
+    /// 버리는지 확인합니다.
+    #[test]
+    fn split_and_sanitize_handle_doc_states() {
+        let op = |id: &str| AnnotOp::Create {
+            annotation: annotation(id, 0),
+        };
+        let start = |page| DocState {
+            book_page_start: Some(page),
+            ..DocState::default()
+        };
+        let edits = vec![
+            EditOp::State(start(0)),
+            EditOp::Annot(op("a")),
+            EditOp::State(start(1)),
+            EditOp::Annot(op("b")),
+            EditOp::State(start(9)),
+        ];
+        assert_eq!(
+            split_edits(edits.clone()),
+            (vec![op("a"), op("b")], Some(start(9)))
+        );
+        assert_eq!(
+            split_edits(sanitize_recovered(edits, 2)),
+            (vec![op("a"), op("b")], Some(start(1)))
+        );
+        assert_eq!(split_edits(Vec::new()), (Vec::new(), None));
     }
 }

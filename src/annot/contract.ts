@@ -67,10 +67,23 @@ export interface AnnotTabState {
    */
   canUndo: boolean;
   canRedo: boolean;
-  /** 저장하지 않은 변경이 있는지 여부입니다. 탭의 `dirty` 와 같은 값입니다. */
+  /**
+   * 저장하지 않은 주석 변경이 있는지 여부입니다. 책갈피·책 쪽 번호 맞춤의 미저장은 여기 들어가지 않습니다.
+   * 둘을 합친 값은 탭의 `dirty`(`DocTab.dirty`)입니다.
+   */
   dirty: boolean;
   /** 저장 중이면 true 입니다. */
   saving: boolean;
+}
+
+/** 저장 방식입니다. */
+export interface SaveOptions {
+  /**
+   * 사용자가 직접 누른 저장(Cmd+S, 메뉴의 저장)이면 true 입니다.
+   * 이때는 미저장 변경이 없어도 읽던 자리가 파일에 기록된 자리와 다르면 파일에 씁니다.
+   * 앱이 부르는 저장(쪽 편집 준비, 인쇄 전, 닫기 전 확인의 저장)은 넘기지 않습니다.
+   */
+  explicit?: boolean;
 }
 
 /** 주석 스토어의 상태와 동작입니다. */
@@ -137,8 +150,10 @@ export interface AnnotStore {
    * 저장합니다. 성공하면 true 입니다.
    * 미저장 변경이 없으면 아무것도 하지 않고 true 를 돌려줍니다.
    * 코어에 아직 보내지 못한 연산이 있으면 먼저 보내고, 보내지 못하면 false 입니다.
+   * 파일에 쓰게 되면 문서 상태 묶음(책갈피·책 쪽 번호 맞춤·지금 읽던 자리)도 함께 기록합니다.
+   * `options.explicit` 이 true 면(사용자가 직접 누른 저장) 바뀐 것이 읽던 자리뿐이어도 기록합니다.
    */
-  save(tabId: string): Promise<boolean>;
+  save(tabId: string, options?: SaveOptions): Promise<boolean>;
   /** 저장 대화상자를 띄워 다른 이름으로 저장합니다. 취소하면 false 입니다. */
   saveAs(tabId: string): Promise<boolean>;
 }

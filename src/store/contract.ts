@@ -12,7 +12,7 @@ export interface DocTab {
   title: string;
   /** 모든 쪽의 표시 크기입니다. 탭을 만들 때 한 번 받아 둡니다. */
   pageSizes: PageSize[];
-  /** 저장하지 않은 변경이 있는지 여부입니다(M2 에서 사용). */
+  /** 저장하지 않은 변경(주석 또는 책갈피·책 쪽 번호 맞춤)이 있는지 여부입니다. */
   dirty: boolean;
 }
 
@@ -50,7 +50,7 @@ export interface DocView {
 
 /**
  * 탭별 보기 상태 스토어의 상태와 동작입니다(`src/store/doc-view.ts`, 크롬 트랙이 구현).
- * 값을 바꾸면 그 탭의 책 설정으로 기억합니다(보기 회전 제외). 탭이 닫히면 그 탭의 상태를 지웁니다.
+ * 값을 바꾸면 그 탭의 책 설정으로 기억합니다(보기 회전 제외, 책 쪽 번호 맞춤은 저장할 때 PDF에 기록). 탭이 닫히면 그 탭의 상태를 지웁니다.
  * 화면은 `useDocView(tabId)` 훅으로, 훅 밖에서는 `docViewOf(tabId)` 로 읽습니다.
  */
 export interface DocViewStore {

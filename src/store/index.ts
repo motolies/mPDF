@@ -5,7 +5,8 @@
 // - search      : 검색 세션
 // - close-guard : 탭·창을 닫기 전 확인 훅(M2 가 저장하지 않은 변경 확인에 사용)
 // - annots      : 주석 편집 상태(`src/annot/contract.ts` 의 AnnotStore 구현)
-// - bookmarks   : 책갈피(앱 데이터에 파일 경로별 보관)
+// - bookmarks   : 책갈피의 화면 값과 이름 고치기
+// - doc-state   : PDF 안에 보관하는 문서 상태 묶음(책갈피·책 쪽 번호·읽던 자리)의 미저장 판정·저장·옛 값 이전
 // - doc-view    : 탭별 보기 상태(책마다 기억하는 보기 방식·표지·여백 잘라 보기·책 쪽 번호, 보기 회전)
 // - nav-history : 이동 기록(뒤로·앞으로)
 // - update      : 인앱 업데이트 상태(확인·자동 확인 설정·다시 시작)
@@ -40,6 +41,7 @@ export {
   resetDocsStore,
   selectActiveTab,
   useDocsStore,
+  type DirtySource,
   type DocsState,
   type ErrorSituation,
   type Notice,
@@ -130,6 +132,7 @@ export {
   type BookmarkState,
   type TabBookmarks,
 } from './bookmarks';
+export { adoptWrittenDocState, currentDocState, holdDocState, resetDocStateStore, whenDocStateReady } from './doc-state';
 export { resetUpdateStore, useUpdateStore, type UpdateState } from './update';
 
 // 쪽 편집 뒤 탭 갱신(refreshTab) 때 주석 스토어가 그 탭의 저장본·쪽별 주석·선택·실행 취소 기록을 다시 읽게 잇습니다.

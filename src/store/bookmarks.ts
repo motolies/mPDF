@@ -1,9 +1,9 @@
-// 책갈피 스토어입니다. 책갈피는 PDF 가 아니라 앱 데이터에 파일 경로별로 보관합니다
-// (파일을 바꾸지 않으므로 주석의 저장·미저장 상태와 무관합니다).
-// - 탭이 열리면 `bookmarks(path)` 로 읽고, 바뀔 때마다 `setBookmarks(path, 목록)` 으로 씁니다(탭마다 순서대로).
-// - 다른 이름으로 저장해 탭의 경로가 바뀌면 지금 목록을 새 경로에도 씁니다(원래 파일의 책갈피는 그대로 둠).
+// 책갈피 스토어입니다. 책갈피는 PDF 파일 안의 문서 상태 묶음(`DocState`)에 보관하고, 주석처럼 저장해야 파일에 남습니다.
+// - 이 스토어는 화면 값만 들고 있습니다. 바뀐 값을 코어에 보내고 미저장 여부를 정하는 일은 이 스토어를 구독하는 `doc-state.ts` 가 합니다.
+// - 탭이 열리면 파일의 묶음(`DocumentInfo.docState`)에서 읽습니다. 파일에 묶음이 없으면 앱 데이터에 경로별로 보관하던
+//   옛 책갈피(`bookmarks(path)`)를 보여 주고, 묶음을 PDF에 쓴 뒤 `clearLegacyBookmarks` 로 지웁니다.
 // - 한 쪽에 책갈피는 하나이고, 목록은 항상 쪽 순서입니다.
-// - 쪽 편집 뒤에는 쪽 작업 화면이 `replaceAll` 로 새 쪽 번호의 목록을 통째로 씁니다.
+// - 쪽 편집 뒤에는 쪽 작업이 새 쪽 번호의 묶음을 파일에 쓰고, `doc-state.ts` 가 `replaceAll` 로 목록을 통째로 맞춥니다.
 // - 이름을 고치는 중인 책갈피(`renaming`)도 여기 둡니다. 도구 막대·⌘D 로 단 직후 사이드바가 그 항목의 입력란을 바로 엽니다.
 import { create } from 'zustand';
 
@@ -23,7 +23,7 @@ export interface BookmarkRename {
 export interface TabBookmarks {
   /** 쪽 순서의 책갈피입니다. */
   list: readonly Bookmark[];
-  /** 파일에서 읽기를 마쳤는지 여부입니다. */
+  /** 처음 읽기를 마쳤는지 여부입니다. */
   loaded: boolean;
 }
 
@@ -50,7 +50,7 @@ export interface BookmarkState {
   /** 책갈피를 지웁니다. */
   remove(tabId: string, page: number): Promise<void>;
   /**
-   * 탭의 책갈피 전체를 바꾸고 씁니다(쪽 편집 뒤 책갈피를 새 쪽 번호로 옮길 때).
+   * 탭의 책갈피 전체를 같은 틱에서 바꿉니다(쪽 편집 뒤 새 쪽 번호로 옮길 때, 지난 변경을 되살릴 때).
    * 아직 처음 읽기 중이어도 바로 바꾸며, 늦게 끝난 읽기가 이 목록을 덮어쓰지 않습니다.
    */
   replaceAll(tabId: string, list: readonly Bookmark[]): Promise<void>;
@@ -61,8 +61,12 @@ interface TabData {
   path: string;
   /** 처음 읽기 약속입니다. 읽기 전에 바꾸면 이것을 기다린 뒤 반영합니다. */
   loading: Promise<void>;
-  /** 쓰기를 순서대로 잇는 사슬입니다. */
-  writes: Promise<void>;
+  /** 앱 데이터에서 읽은 옛 책갈피입니다(지금 쪽 수 안의 것). 읽기 전이면 null, 파일에 묶음이 있으면 빈 목록입니다. */
+  legacy: readonly Bookmark[] | null;
+  /** 앱 데이터에 지워야 할 옛 책갈피가 있는지 여부입니다. */
+  hasLegacy: boolean;
+  /** 앱 데이터의 옛 책갈피를 읽지 못했으면 true 입니다(있는지 없는지 모름). */
+  unread: boolean;
   /** 처음 읽기가 끝나기 전에 목록을 통째로 바꿨으면 true 입니다(늦게 온 읽기 결과를 버림). */
   replaced: boolean;
 }
@@ -75,7 +79,7 @@ function keepRenaming(renaming: BookmarkRename | null, tabId: string, list: read
   return list.some((bookmark) => bookmark.page === renaming.page) ? renaming : null;
 }
 
-/** 쪽 순서로 정렬하고 같은 쪽은 뒤의 것을 남깁니다(백엔드 보관 규칙과 같음). */
+/** 쪽 순서로 정렬하고 같은 쪽은 뒤의 것을 남깁니다(묶음의 규칙과 같음). */
 export function normalizeBookmarks(list: readonly Bookmark[]): Bookmark[] {
   const byPage = new Map(list.map((bookmark) => [bookmark.page, bookmark]));
   return [...byPage.values()].sort((a, b) => a.page - b.page);
@@ -105,21 +109,8 @@ export const useBookmarkStore = create<BookmarkState>()((set, get) => {
     });
   }
 
-  /** 경로에 목록을 씁니다. 같은 탭의 앞 쓰기가 끝난 뒤에 씁니다. 실패하면 알림만 남깁니다. */
-  function write(data: TabData, path: string, list: readonly Bookmark[]): Promise<void> {
-    const snapshot = [...list];
-    data.writes = data.writes.then(async () => {
-      try {
-        await getBackend().setBookmarks(path, snapshot);
-      } catch (error) {
-        useDocsStore.getState().pushNotice('책갈피를 저장하지 못했습니다.', error);
-      }
-    });
-    return data.writes;
-  }
-
   /**
-   * 읽기를 마친 뒤 목록을 바꾸고 씁니다. `renameAfter` 는 바뀌기 전 목록을 받아, 목록과 같은 갱신에서 시작할 이름 고치기를 돌려줍니다.
+   * 읽기를 마친 뒤 목록을 바꿉니다. `renameAfter` 는 바뀌기 전 목록을 받아, 목록과 같은 갱신에서 시작할 이름 고치기를 돌려줍니다.
    * 고치는 중이던 책갈피가 목록에서 빠지면 이름 고치기를 풉니다.
    */
   async function update(
@@ -141,7 +132,6 @@ export const useBookmarkStore = create<BookmarkState>()((set, get) => {
       tabs.set(tabId, { list, loaded: true });
       return { tabs, renaming: started ?? keepRenaming(state.renaming, tabId, list) };
     });
-    await write(data, data.path, list);
   }
 
   return {
@@ -173,7 +163,6 @@ export const useBookmarkStore = create<BookmarkState>()((set, get) => {
       setTab(tabId, { list: next, loaded: true });
       // 쪽 번호가 통째로 바뀌므로 고치던 이름 입력은 닫습니다.
       if (get().renaming?.tabId === tabId) set({ renaming: null });
-      await write(data, data.path, next);
     },
 
     startRename: (tabId, page, origin = 'panel') => {
@@ -195,65 +184,89 @@ export const useBookmarkStore = create<BookmarkState>()((set, get) => {
   };
 });
 
-/** 새 탭의 책갈피를 읽습니다. */
-function loadTab(tab: DocTab): void {
-  const data: TabData = { path: tab.doc.path, loading: Promise.resolve(), writes: Promise.resolve(), replaced: false };
-  tabData.set(tab.id, data);
+/** 탭의 책갈피 상태를 통째로 넣습니다. */
+function putTab(tabId: string, next: TabBookmarks): void {
   useBookmarkStore.setState((state) => {
     const tabs = new Map(state.tabs);
-    tabs.set(tab.id, { list: [], loaded: false });
+    tabs.set(tabId, next);
     return { tabs };
   });
+}
+
+/** 새 탭의 책갈피를 읽습니다. 파일에 묶음이 있으면 그 값을 바로 쓰고(옛 책갈피는 무시), 없으면 앱 데이터의 옛 책갈피를 읽습니다. */
+function loadTab(tab: DocTab): void {
+  const data: TabData = { path: tab.doc.path, loading: Promise.resolve(), legacy: null, hasLegacy: false, unread: false, replaced: false };
+  tabData.set(tab.id, data);
+  if (tab.doc.docState) {
+    data.legacy = [];
+    putTab(tab.id, { list: normalizeBookmarks(tab.doc.docState.bookmarks), loaded: true });
+    return;
+  }
+  putTab(tab.id, { list: [], loaded: false });
+  /** 읽은 옛 목록을 넣습니다. 읽는 사이 목록을 통째로 바꿨으면(replaceAll) 화면 목록은 두고 기준값이 정해졌음만 알립니다. */
+  const finish = (legacy: readonly Bookmark[]) => {
+    data.legacy = legacy;
+    const list = data.replaced ? (useBookmarkStore.getState().tabs.get(tab.id)?.list ?? []) : legacy;
+    putTab(tab.id, { list, loaded: true });
+  };
   data.loading = getBackend()
     .bookmarks(tab.doc.path)
     .then(
       (list) => {
-        // 읽는 사이 탭이 닫혔거나 목록을 통째로 바꿨으면(replaceAll) 읽은 값을 버립니다.
-        if (tabData.get(tab.id) !== data || data.replaced) return;
-        useBookmarkStore.setState((state) => {
-          const tabs = new Map(state.tabs);
-          tabs.set(tab.id, { list: normalizeBookmarks(list), loaded: true });
-          return { tabs };
-        });
+        if (tabData.get(tab.id) !== data) return;
+        data.hasLegacy = list.length > 0;
+        // 쪽 수를 넘는 책갈피는 코어가 받지 않으므로 뺍니다(파일이 밖에서 바뀐 경우).
+        finish(normalizeBookmarks(list.filter((bookmark) => bookmark.page < tab.doc.pageCount)));
       },
       (error: unknown) => {
-        if (tabData.get(tab.id) !== data || data.replaced) return;
-        useBookmarkStore.setState((state) => {
-          const tabs = new Map(state.tabs);
-          tabs.set(tab.id, { list: [], loaded: true });
-          return { tabs };
-        });
-        useDocsStore.getState().pushNotice('책갈피를 읽지 못했습니다.', error);
+        if (tabData.get(tab.id) !== data) return;
+        // 읽지 못한 옛 책갈피는 지우지 않습니다(`hasLegacy` 는 false 로 둠).
+        data.unread = true;
+        finish([]);
+        useDocsStore.getState().pushNotice('책갈피를 읽지 못했습니다. 이 문서에서는 책갈피·책 쪽 번호 변경이 저장되지 않습니다. 문서를 닫았다가 다시 열어 주세요.', error);
       },
     );
 }
 
-/** 탭 경로가 바뀌었으면(다른 이름으로 저장) 지금 목록을 새 경로에도 씁니다. */
-function followPath(tab: DocTab): void {
-  const data = tabData.get(tab.id);
-  if (!data || data.path === tab.doc.path) return;
-  data.path = tab.doc.path;
-  const path = tab.doc.path;
-  void data.loading.then(() => {
-    if (tabData.get(tab.id) !== data) return;
-    const list = useBookmarkStore.getState().tabs.get(tab.id)?.list ?? [];
-    if (list.length === 0) return;
-    data.writes = data.writes.then(async () => {
-      try {
-        await getBackend().setBookmarks(path, [...list]);
-      } catch (error) {
-        useDocsStore.getState().pushNotice('책갈피를 새 파일로 옮기지 못했습니다.', error);
-      }
-    });
-  });
+/** 탭의 처음 읽기가 끝날 때까지 기다립니다. */
+export function whenBookmarksLoaded(tabId: string): Promise<void> {
+  return tabData.get(tabId)?.loading ?? Promise.resolve();
 }
 
-/** 열린 탭에 맞춰 책갈피 상태를 만들고, 지우고, 경로 변경을 따라갑니다. */
+/** 앱 데이터에서 읽은 옛 책갈피입니다. 아직 읽지 못했거나 탭이 없으면 null 입니다. */
+export function legacyBookmarksOf(tabId: string): readonly Bookmark[] | null {
+  return tabData.get(tabId)?.legacy ?? null;
+}
+
+/** 앱 데이터에 아직 PDF로 옮기지 않은 옛 책갈피가 있는지 봅니다. */
+export function hasLegacyBookmarks(tabId: string): boolean {
+  return tabData.get(tabId)?.hasLegacy ?? false;
+}
+
+/** 앱 데이터의 옛 책갈피를 읽지 못했는지 봅니다. 파일에 묶음이 있으면 옛 책갈피를 읽지 않으므로 false 입니다. */
+export function legacyBookmarksUnread(tabId: string): boolean {
+  return tabData.get(tabId)?.unread ?? false;
+}
+
+/** 묶음을 PDF에 쓴 뒤 연 경로의 옛 책갈피를 앱 데이터에서 지웁니다. 없으면 아무 일도 하지 않고, 실패하면 알림만 남깁니다. */
+export async function clearLegacyBookmarks(tabId: string): Promise<void> {
+  const data = tabData.get(tabId);
+  if (!data) return;
+  await data.loading;
+  if (!data.hasLegacy) return;
+  data.hasLegacy = false;
+  try {
+    await getBackend().setBookmarks(data.path, []);
+  } catch (error) {
+    useDocsStore.getState().pushNotice('PDF로 옮긴 책갈피의 옛 기록을 지우지 못했습니다.', error);
+  }
+}
+
+/** 열린 탭에 맞춰 책갈피 상태를 만들고 지웁니다. */
 function syncWithDocs(tabs: readonly DocTab[]): void {
   const open = new Set(tabs.map((tab) => tab.id));
   for (const tab of tabs) {
-    if (tabData.has(tab.id)) followPath(tab);
-    else loadTab(tab);
+    if (!tabData.has(tab.id)) loadTab(tab);
   }
   const closed = [...tabData.keys()].filter((tabId) => !open.has(tabId));
   if (closed.length === 0) return;

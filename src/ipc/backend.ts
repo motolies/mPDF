@@ -1,13 +1,14 @@
 // 화면 코드가 백엔드를 부르는 유일한 창구입니다.
 // 실제 구현(`tauri.ts`)과 목 구현(`mock.ts`)이 이 인터페이스를 따릅니다.
 import type {
-  AnnotOp,
   AnnotationChunk,
+  AnnotOp,
   Bitmap,
   Bookmark,
   CacheInfo,
   DocId,
   DocSettings,
+  DocState,
   DocumentInfo,
   MenuCommand,
   OutlineNode,
@@ -16,13 +17,14 @@ import type {
   PageLink,
   PageRange,
   PageSize,
+  PdfiumVersion,
   PdfPoint,
   PdfRect,
-  PdfiumVersion,
   RecentFile,
+  RecoveredEdits,
   RegionRequest,
-  SaveOutcome,
   SavedView,
+  SaveOutcome,
   SearchChunk,
   SearchOptions,
   TextBoxFont,
@@ -142,8 +144,16 @@ export interface Backend {
    * 실행 취소는 되돌리는 연산을 새로 보내는 방식으로 합니다.
    */
   applyAnnotationOps(docId: DocId, ops: AnnotOp[]): Promise<void>;
-  /** 지난 실행에서 남은 미저장 연산을 받습니다. 받은 연산은 계속 미저장 상태로 남습니다. */
-  takeRecoveredOps(docId: DocId): Promise<AnnotOp[]>;
+  /**
+   * 문서 상태 묶음(책갈피·책 쪽 번호 맞춤·읽던 자리)을 미저장 변경으로 코어에 기록합니다(저널에도 남습니다).
+   * 파일은 바뀌지 않고, 다음 `save`/`saveAs` 가 미저장 변경 가운데 마지막 묶음을 파일에 씁니다.
+   * 쪽 수를 넘는 책갈피가 있으면 거절합니다.
+   */
+  setDocState(docId: DocId, state: DocState): Promise<void>;
+  /**
+   * 지난 실행에서 남은 미저장 변경(주석 연산과 문서 상태 묶음)을 받습니다. 받은 변경은 계속 미저장 상태로 남습니다.
+   */
+  takeRecoveredOps(docId: DocId): Promise<RecoveredEdits>;
   /** 지난 실행에서 남은 미저장 연산을 버립니다. */
   discardRecoveredOps(docId: DocId): Promise<void>;
   /** 미저장 연산을 파일에 기록합니다. 성공하면 미저장 연산과 저널이 비워집니다. */
@@ -164,9 +174,11 @@ export interface Backend {
    * 쪽 편집(순서 변경·삭제·회전)을 파일에 씁니다. `targetPath` 가 없으면 열린 파일을 바꾸고,
    * 있으면 그 경로에 새로 쓴 뒤 이 세션이 그 파일을 가리키게 합니다(원본은 그대로).
    * `docId` 는 그대로이고 쪽 수·경로·크기가 바뀐 정보를 돌려줍니다. 끝난 뒤 `pageSizes` 를 다시 받아야 합니다.
-   * 미저장 주석 연산이 남아 있으면 거절합니다.
+   * 미저장 변경(주석 연산·문서 상태 묶음)이 남아 있으면 거절합니다.
+   * `docState` 를 주면 쪽 편집과 같은 쓰기에 그 묶음(새 쪽 번호 기준)을 파일에 기록하고 응답의 `docState` 로 돌려줍니다.
+   * 주지 않으면 파일의 묶음을 건드리지 않습니다.
    */
-  applyPageEdits(docId: DocId, edit: PageEdit, targetPath?: string): Promise<DocumentInfo>;
+  applyPageEdits(docId: DocId, edit: PageEdit, targetPath?: string, docState?: DocState): Promise<DocumentInfo>;
   /** 고른 쪽 범위들을 순서대로 이어 `targetPath` 에 새 파일로 씁니다. 쓴 쪽 수를 돌려줍니다. */
   extractPages(docId: DocId, ranges: PageRange[], targetPath: string): Promise<number>;
   /**

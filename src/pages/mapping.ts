@@ -48,8 +48,3 @@ export function remapBookmarks(list: readonly Bookmark[], mapping: PageMapping):
   }
   return moved.sort((a, b) => a.page - b.page);
 }
-
-/** 대응이 쪽 번호를 하나도 바꾸지 않는지 확인합니다(책갈피를 다시 쓸 필요가 없을 때). */
-export function isIdentityMapping(mapping: PageMapping): boolean {
-  return mapping.newIndexOf.every((next, page) => next === page);
-}

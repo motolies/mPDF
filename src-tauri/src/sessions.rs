@@ -44,6 +44,7 @@ mod tests {
             page_count: 1,
             file_size: 1,
             recoverable_ops: 0,
+            doc_state: None,
         }
     }
 

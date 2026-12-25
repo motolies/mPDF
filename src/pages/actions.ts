@@ -1,21 +1,24 @@
 // 쪽 작업의 흐름(적용·닫기 확인·인쇄·나누기·합치기)입니다. 화면(React)과 분리해 단위 테스트합니다.
 // 백엔드는 `getBackend()` 로만 부르고, 묻는 것은 `askChoice`(쪽 작업 대화상자)로 합니다.
-// DB 같은 원자성은 없습니다: 파일 쓰기(applyPageEdits)가 성공한 뒤의 책갈피 옮기기·탭 갱신이 실패하면
-// 파일은 이미 바뀐 상태이므로 알림만 남기고 되돌리지 않습니다(다시 열면 파일 기준으로 맞춰짐).
+// 새 쪽 번호의 책갈피·책 쪽 번호 맞춤은 쪽 편집과 같은 파일 쓰기(applyPageEdits)에 함께 기록합니다. 따로 쓰면
+// 그 사이 '저장 안 함'으로 닫았을 때 파일에 옛 쪽 번호의 책갈피가 남습니다.
+// 파일 쓰기가 성공한 뒤의 탭 갱신이 실패하면 파일은 이미 바뀐 상태이므로 알림만 남기고 되돌리지 않습니다
+// (다시 열면 파일 기준으로 맞춰짐).
 import { errorText } from '../chrome/error-messages';
 import { evictThumbnails } from '../chrome/thumbnail-loader';
-import { getBackend, type Bookmark, type DocumentInfo, type PageRange } from '../ipc';
-import { docViewOf, hasUnsavedAnnotationOps, useDocViewStore } from '../store';
+import { getBackend, type DocState, type DocumentInfo, type PageRange } from '../ipc';
+import { adoptWrittenDocState, currentDocState, hasUnsavedAnnotationOps, holdDocState, whenDocStateReady } from '../store';
 import { useAnnotStore } from '../store/annots';
 import { useBookmarkStore } from '../store/bookmarks';
 import { registerCloseGuard } from '../store/close-guard';
 import type { DocTab } from '../store/contract';
-import { fileNameOf, useDocsStore } from '../store/docs';
+import { useDocViewStore } from '../store/doc-view';
+import { fileNameOf, onTabRefreshed, useDocsStore } from '../store/docs';
 import { getViewer } from '../viewer';
 import type { PageMapping } from './contract';
 import { askChoice } from './dialogs';
 import { isEdited, pageMapping, summarizeEdit, toPageEdit } from './edit-model';
-import { isIdentityMapping, mapBookPageStart, mapPageAfterEdit, remapBookmarks } from './mapping';
+import { mapBookPageStart, mapPageAfterEdit, remapBookmarks } from './mapping';
 import { hasPendingEdits, usePagesStore } from './pages-store';
 
 /** 적용 방식입니다. 'replace' 는 열린 파일을 바꾸고, 'save-as' 는 새 파일에 씁니다(원본은 그대로). */
@@ -59,7 +62,12 @@ async function finishTextEditing(tabId: string): Promise<void> {
   await nextFrame();
 }
 
-/** 탭에 저장하지 않은 주석이 있는지 확인합니다. */
+/** 탭에 저장하지 않은 변경(주석·책갈피·책 쪽 번호 맞춤)이 있는지 확인합니다. */
+function hasUnsavedChanges(tabId: string): boolean {
+  return Boolean(findTab(tabId)?.dirty);
+}
+
+/** 탭에 저장하지 않은 주석이 있는지 확인합니다. 책갈피가 결과물에 들어가지 않는 일(인쇄·합치기)에서 씁니다. */
 function annotationsDirty(tabId: string): boolean {
   return Boolean(useAnnotStore.getState().tabs.get(tabId)?.dirty);
 }
@@ -76,9 +84,36 @@ function currentPage(tabId: string): number {
 }
 
 /**
+ * 쪽 편집과 함께 파일에 쓸 문서 상태 묶음을 새 쪽 번호로 만듭니다. 지운 쪽의 책갈피는 버리고, 맞춘 쪽이 지워졌으면
+ * 뒤쪽의 가장 가까운 남은 쪽으로 옮깁니다. 읽던 자리는 옮긴 쪽의 맨 위입니다. 지금 묶음을 알 수 없으면 null 입니다.
+ */
+function docStateAfterEdit(tabId: string, mapping: PageMapping, oldPage: number): DocState | null {
+  const current = currentDocState(tabId);
+  if (!current) return null;
+  return {
+    bookmarks: remapBookmarks(current.bookmarks, mapping),
+    bookPageStart: mapBookPageStart(mapping, current.bookPageStart),
+    view: { page: mapPageAfterEdit(mapping, current.view?.page ?? oldPage), pageOffset: 0, savedAt: Date.now() },
+  };
+}
+
+/**
+ * 파일에 쓴 묶음을 화면 값으로 삼습니다. 파일에 쓰는 사이 사용자가 바꾼 책갈피·책 쪽 번호 맞춤은 새 쪽 번호로 옮겨
+ * 미저장 변경으로 남깁니다. 바뀐 것이 없으면 옮긴 값이 파일의 값과 같아 미저장이 되지 않습니다.
+ */
+function settleDocState(tabId: string, mapping: PageMapping, written: DocState | null): void {
+  const screen = docStateAfterEdit(tabId, mapping, 0);
+  adoptWrittenDocState(tabId, written);
+  if (!screen) return;
+  void useBookmarkStore.getState().replaceAll(tabId, screen.bookmarks);
+  useDocViewStore.getState().setBookPageStart(tabId, screen.bookPageStart);
+}
+
+/**
  * 쪽 편집을 파일에 적용합니다. 성공하면 true 이고, 취소·실패하면 false 이며 편집 상태는 그대로 남습니다.
- * 순서: (다른 이름이면) 경로 고르기 → (열린 파일에서 쪽을 지우면) 확인 → (미저장 주석이 있으면) 저장 확인·저장
- *      → applyPageEdits → 탭 갱신(refreshTab) → 썸네일 캐시 비우기 → 책갈피·책 쪽 번호 맞춤 옮기기 → 편집 새로 시작
+ * 순서: (다른 이름이면) 경로 고르기 → (열린 파일에서 쪽을 지우면) 확인 → 책갈피 읽기 기다리기
+ *      → (미저장 변경이 있으면) 저장 확인·저장 → applyPageEdits(새 쪽 번호의 문서 상태 묶음 포함)
+ *      → 탭 갱신(refreshTab)과 같은 틱에 책갈피·책 쪽 번호 맞춤의 화면 값 맞추기 → 썸네일 캐시 비우기 → 편집 새로 시작
  *      → 현재 쪽 옮기기(이동 기록에 남기지 않음).
  */
 export async function applyPageEditsFlow(tabId: string, mode: ApplyMode): Promise<boolean> {
@@ -94,6 +129,7 @@ export async function applyPageEditsFlow(tabId: string, mode: ApplyMode): Promis
     return false;
   }
 
+  let releaseDocState: () => void = () => {};
   pages.setBusy(tabId, true);
   try {
     let targetPath: string | undefined;
@@ -122,14 +158,23 @@ export async function applyPageEditsFlow(tabId: string, mode: ApplyMode): Promis
     }
 
     await finishTextEditing(tabId);
-    if (annotationsDirty(tabId)) {
+    // 묶음 없이 적용하면 책갈피가 옛 쪽 번호로 남으므로, 다 읽기를 기다리고 끝내 읽지 못했으면 적용하지 않습니다.
+    if (!(await whenDocStateReady(tabId))) {
+      if (findTab(tabId)) {
+        useDocsStore
+          .getState()
+          .pushNotice('책갈피를 읽지 못해 쪽 편집을 적용하지 못했습니다. 문서를 닫았다가 다시 열어 주세요.');
+      }
+      return false;
+    }
+    if (hasUnsavedChanges(tabId)) {
       const choice = await askChoice({
-        title: '저장하지 않은 주석이 있습니다',
+        title: '저장하지 않은 변경이 있습니다',
         paragraphs: [
-          '쪽 편집을 적용하려면 먼저 주석을 저장해야 합니다.',
+          '쪽 편집을 적용하려면 먼저 주석·책갈피 변경을 저장해야 합니다.',
           targetPath === undefined
-            ? `‘${tab.title}’에 주석을 저장한 뒤 쪽 편집을 적용할까요?`
-            : `주석은 지금 파일(‘${tab.title}’)에 저장되고, 쪽 편집은 새 파일에만 적용됩니다. 계속할까요?`,
+            ? `‘${tab.title}’에 변경을 저장한 뒤 쪽 편집을 적용할까요?`
+            : `변경은 지금 파일(‘${tab.title}’)에 저장되고, 쪽 편집은 새 파일에만 적용됩니다. 계속할까요?`,
         ],
         actions: [
           { value: 'cancel', label: '취소', autoFocus: true },
@@ -138,20 +183,26 @@ export async function applyPageEditsFlow(tabId: string, mode: ApplyMode): Promis
       });
       if (choice !== 'save') return false;
       // 저장에 실패하면 주석 스토어가 알림을 띄웁니다.
-      usePagesStore.getState().setProgress(tabId, '주석을 저장하는 중…');
+      usePagesStore.getState().setProgress(tabId, '변경을 저장하는 중…');
       if (!(await useAnnotStore.getState().save(tabId))) return false;
     } else if (hasUnsavedAnnotationOps(tabId)) {
-      // 주석을 바꿨다가 되돌린 경우입니다. 사용자가 보기에는 바뀐 것이 없으므로 묻지 않고,
-      // 코어에 남은 연산만 기록해 비웁니다(남아 있으면 쪽 편집이 거절됨).
-      usePagesStore.getState().setProgress(tabId, '주석을 정리하는 중…');
+      // 주석이나 책갈피를 바꿨다가 되돌린 경우입니다. 사용자가 보기에는 바뀐 것이 없으므로 묻지 않고,
+      // 코어에 남은 변경만 기록해 비웁니다(남아 있으면 쪽 편집이 거절됨).
+      usePagesStore.getState().setProgress(tabId, '변경을 정리하는 중…');
       if (!(await useAnnotStore.getState().save(tabId))) return false;
     }
 
     const oldPage = currentPage(tabId);
+    const mapping = pageMapping(state, editor.pageCount);
+    // 저장 확인을 거친 뒤에 만들어야 방금 저장한 값이 바탕이 됩니다.
+    const docState = docStateAfterEdit(tabId, mapping, oldPage);
+    // 묻거나 저장하는 사이 탭이 닫힌 경우입니다.
+    if (!docState) return false;
+    releaseDocState = holdDocState(tabId);
     let info: DocumentInfo;
     usePagesStore.getState().setProgress(tabId, '쪽 편집을 적용하는 중…');
     try {
-      info = await getBackend().applyPageEdits(tab.doc.docId, toPageEdit(state), targetPath);
+      info = await getBackend().applyPageEdits(tab.doc.docId, toPageEdit(state), targetPath, docState);
     } catch (error) {
       useDocsStore.getState().pushNotice('쪽 편집을 적용하지 못했습니다. 편집은 그대로 남아 있습니다.', error, {
         situation: 'page-edit',
@@ -162,20 +213,28 @@ export async function applyPageEditsFlow(tabId: string, mode: ApplyMode): Promis
     }
 
     // 여기부터는 파일이 이미 바뀌었습니다. 뒤 단계가 실패해도 알림만 남기고 계속합니다.
-    const mapping = pageMapping(state, editor.pageCount);
-    // 책갈피·책 쪽 번호 맞춤은 탭 갱신 전에(아직 옛 쪽 번호일 때) 읽어 두고, 갱신이 끝난 뒤 옮깁니다.
-    const bookmarksBefore = await readBookmarks(tab);
-    const bookStartBefore = docViewOf(tabId).bookPageStart;
     // 탭 갱신이 실패하면(쪽 크기를 다시 못 읽음) 문서 스토어가 알림을 띄우고 false 를 돌려줍니다.
-    let refreshed = false;
+    let settled = false;
+    const settle = () => {
+      if (settled) return;
+      settled = true;
+      settleDocState(tabId, mapping, info.docState ?? null);
+    };
+    // 새 쪽 구성과 옛 쪽 번호의 책갈피가 함께 보이는 때가 없게, 탭의 문서 정보가 바뀌는 틱에 맞춥니다.
+    const offRefreshed = onTabRefreshed((refreshed) => {
+      if (refreshed === tabId) settle();
+    });
     try {
-      refreshed = await useDocsStore.getState().refreshTab(tabId, info);
+      await useDocsStore.getState().refreshTab(tabId, info);
     } catch (error) {
       useDocsStore.getState().pushNotice('쪽 편집 뒤 문서를 다시 읽지 못했습니다. 탭을 닫고 다시 열어 주세요.', error);
+    } finally {
+      offRefreshed();
     }
     evictThumbnails(tab.doc.docId);
-    await moveBookmarks(tab, info, mapping, bookmarksBefore, refreshed);
-    moveBookPageStart(tab, info, mapping, bookStartBefore, refreshed);
+    // 갱신이 실패했어도 문서 세션은 이미 새 파일 내용을 가리키므로 파일에 쓴 값으로 맞춥니다
+    // (옛 쪽 번호가 남으면 다음 저장 때 그대로 파일에 기록됨).
+    settle();
     const newPage = mapPageAfterEdit(mapping, oldPage);
     usePagesStore.getState().restartAfterApply(tabId, info.pageCount, newPage);
     usePagesStore
@@ -184,6 +243,7 @@ export async function applyPageEditsFlow(tabId: string, mode: ApplyMode): Promis
     void moveViewerTo(tabId, newPage);
     return true;
   } finally {
+    releaseDocState();
     usePagesStore.getState().setBusy(tabId, false);
   }
 }
@@ -199,69 +259,6 @@ async function moveViewerTo(tabId: string, page: number): Promise<void> {
   const viewer = getViewer(tabId);
   viewer?.invalidate();
   viewer?.goToPage(page);
-}
-
-/**
- * 옮기기 전의 책갈피 목록(옛 쪽 번호)을 읽습니다. 스토어가 다 읽었으면 그 목록, 아니면 파일 경로로 직접 읽습니다.
- * 읽지 못하면 알림을 남기고 null 입니다(책갈피는 옮기지 않음).
- */
-async function readBookmarks(tab: DocTab): Promise<readonly Bookmark[] | null> {
-  const entry = useBookmarkStore.getState().tabs.get(tab.id);
-  if (entry?.loaded) return entry.list;
-  try {
-    return await getBackend().bookmarks(tab.doc.path);
-  } catch (error) {
-    useDocsStore.getState().pushNotice('책갈피를 읽지 못해 새 쪽 번호로 옮기지 못했습니다.', error);
-    return null;
-  }
-}
-
-/**
- * 탭 갱신이 끝난 뒤 책갈피를 쪽 대응에 맞춰 옮깁니다(지운 쪽의 책갈피는 버림).
- * - 같은 파일을 바꿨으면 옮긴 목록으로 그 탭의 책갈피를 바꿉니다.
- * - 새 파일에 썼으면 원래 파일의 책갈피는 그대로 두고, 옮긴 목록을 새 파일 쪽에 씁니다(빈 목록이면 새 경로의 옛 책갈피를 지움).
- *   탭 갱신이 끝났으면 책갈피 스토어가 이미 새 경로를 가리키므로 `replaceAll` 로, 갱신이 실패했으면(스토어는 옛 경로)
- *   원본을 건드리지 않도록 새 경로에 직접 씁니다.
- */
-async function moveBookmarks(
-  tab: DocTab,
-  info: DocumentInfo,
-  mapping: PageMapping,
-  before: readonly Bookmark[] | null,
-  refreshed: boolean,
-): Promise<void> {
-  if (!before) return;
-  const pathChanged = pathKey(info.path) !== pathKey(tab.doc.path);
-  const identity = isIdentityMapping(mapping);
-  if (!pathChanged && (identity || before.length === 0)) return;
-  const moved = identity ? [...before] : remapBookmarks(before, mapping);
-  try {
-    if (refreshed || !pathChanged) await useBookmarkStore.getState().replaceAll(tab.id, moved);
-    else await getBackend().setBookmarks(info.path, moved);
-  } catch (error) {
-    useDocsStore.getState().pushNotice('책갈피를 새 쪽 번호로 옮기지 못했습니다.', error);
-  }
-}
-
-/**
- * 탭 갱신이 끝난 뒤 책 쪽 번호 맞춤(책의 1쪽에 해당하는 PDF 쪽)을 쪽 대응에 맞춰 옮깁니다. 맞춘 적이 없으면 그대로 둡니다.
- * - 그 쪽이 지워졌으면 뒤쪽의 가장 가까운 남은 쪽으로, 뒤에 남은 쪽이 없으면 맞춤을 풉니다(null).
- * - 새 파일에 썼으면 값이 같아도 다시 써서 새 파일의 책 설정에 남깁니다. 다만 탭 갱신이 실패했으면(탭이 아직 원래 파일)
- *   원래 파일의 설정을 바꾸지 않도록 건너뜁니다.
- */
-function moveBookPageStart(
-  tab: DocTab,
-  info: DocumentInfo,
-  mapping: PageMapping,
-  before: number | null,
-  refreshed: boolean,
-): void {
-  if (before === null) return;
-  const pathChanged = pathKey(info.path) !== pathKey(tab.doc.path);
-  if (pathChanged && !refreshed) return;
-  const next = mapBookPageStart(mapping, before);
-  if (next === before && !pathChanged) return;
-  useDocViewStore.getState().setBookPageStart(tab.id, next);
 }
 
 /** 개요를 닫을 때 적용하지 않은 편집을 어떻게 할지의 답입니다. */
@@ -326,6 +323,7 @@ export function resetPagesCloseGuard(): void {
 
 /**
  * 인쇄합니다. 인쇄는 파일에 저장된 내용만 나오므로, 미저장 주석이 있으면 저장할지 먼저 묻습니다.
+ * 책갈피·책 쪽 번호 맞춤은 인쇄물에 나오지 않으므로 그것만 바뀌었으면 묻지 않습니다.
  * 실패하면 알림을 띄웁니다. OS 인쇄 대화상자에서 취소해도 오류가 아닙니다.
  */
 export async function printDocumentFlow(tabId: string): Promise<void> {
@@ -413,12 +411,12 @@ export async function mergeToFile(paths: readonly string[]): Promise<FileJobResu
 
 /**
  * 합칠 목록 중 미저장 주석이 있는 열린 문서의 제목입니다(저장된 내용만 합쳐진다고 안내).
- * 탭의 `dirty`(주석 스토어가 맞춰 두는 값)를 봅니다. 화면이 문서 스토어만 구독해도 바뀜을 알 수 있게 하기 위해서입니다.
+ * 책갈피는 저장했어도 합친 파일에 들어가지 않으므로, 책갈피만 바뀐 문서는 넣지 않습니다(탭의 `dirty` 를 쓰지 않는 까닭).
  */
 export function dirtyOpenTitles(paths: readonly string[]): string[] {
   const keys = new Set(paths.map(pathKey));
   return useDocsStore
     .getState()
-    .tabs.filter((tab) => tab.dirty && keys.has(pathKey(tab.doc.path)))
+    .tabs.filter((tab) => annotationsDirty(tab.id) && keys.has(pathKey(tab.doc.path)))
     .map((tab) => tab.title);
 }

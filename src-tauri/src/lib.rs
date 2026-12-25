@@ -124,6 +124,7 @@ pub fn run() {
             commands::take_pending_files,
             commands::list_annotations,
             commands::apply_annotation_ops,
+            commands::set_doc_state,
             commands::take_recovered_ops,
             commands::discard_recovered_ops,
             commands::save,

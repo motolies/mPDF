@@ -151,7 +151,7 @@ fn child_step() {
             report.applied = engine.save(doc).unwrap().applied_ops;
         }
         "recover" => {
-            report.recovered = engine.take_recovered_ops(doc).unwrap();
+            report.recovered = engine.take_recovered_ops(doc).unwrap().ops;
             report.applied = engine.save(doc).unwrap().applied_ops;
         }
         other => panic!("모르는 단계 {other}"),

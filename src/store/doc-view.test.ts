@@ -26,7 +26,7 @@ vi.mock('../viewer', async () => ({
 import { EMPTY_DOC_SETTINGS, setBackend, type Backend, type DocSettings, type DocumentInfo } from '../ipc';
 import { createMockBackend } from '../ipc/mock';
 import type { DocTab, DocView } from './contract';
-import { docViewOf, followsDefaultLayout, resetDocViewStore, useDocViewStore } from './doc-view';
+import { clearLegacyBookPageStart, docViewOf, followsDefaultLayout, resetDocViewStore, useDocViewStore } from './doc-view';
 import { resetDocsStore, useDocsStore } from './docs';
 import { createMemoryStorage, setPrefStorage } from './prefs';
 import { useSettingsStore } from './settings';
@@ -200,7 +200,7 @@ describe('책 설정 읽기', () => {
     const tabId = await openTab('/a.pdf');
     expect(tabId).not.toBe('');
     expect(docViewOf(tabId)).toMatchObject({ layoutMode: 'continuous', cropMargins: false });
-    expect(useDocsStore.getState().notices.map((notice) => notice.message)).toContain('이 문서에 기억한 보기 설정을 읽지 못했습니다.');
+    expect(useDocsStore.getState().notices[0]?.message).toContain('이 문서에 기억한 보기 설정을 읽지 못했습니다. 이 문서에서는 보기 설정과');
   });
 });
 
@@ -214,17 +214,42 @@ describe('책 설정 쓰기', () => {
     await vi.waitFor(() => expect(env.writes).toHaveLength(1));
     store.setCoverAlone(tabId, false);
     await vi.waitFor(() => expect(env.writes).toHaveLength(2));
-    store.setBookPageStart(tabId, 6);
-    await vi.waitFor(() => expect(env.writes).toHaveLength(3));
     store.setLayoutMode(tabId, 'spread');
     await Promise.resolve();
 
-    expect(env.writes).toHaveLength(3);
-    expect(env.writes[2]).toEqual({
+    expect(env.writes).toHaveLength(2);
+    expect(env.writes[1]).toEqual({
       path: '/a.pdf',
-      settings: { ...EMPTY_DOC_SETTINGS, layoutMode: 'spread', coverAlone: false, bookPageStart: 6 },
+      settings: { ...EMPTY_DOC_SETTINGS, layoutMode: 'spread', coverAlone: false },
     });
-    expect(await env.mock.docSettings('/a.pdf')).toEqual(env.writes[2]?.settings);
+    expect(await env.mock.docSettings('/a.pdf')).toEqual(env.writes[1]?.settings);
+  });
+
+  it('책 쪽 번호는 화면 값만 바꾸고, 다른 항목을 쓸 때 앱 데이터에는 읽은 옛 값을 그대로 둡니다', async () => {
+    const env = docSettingsBackend();
+    await env.store('/a.pdf', { bookPageStart: 4 });
+    const tabId = await openTab('/a.pdf');
+    const store = useDocViewStore.getState();
+    store.setBookPageStart(tabId, 6);
+    expect(docViewOf(tabId).bookPageStart).toBe(6);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(env.writes).toEqual([]);
+
+    store.setLayoutMode(tabId, 'single');
+    await vi.waitFor(() => expect(env.writes).toHaveLength(1));
+    expect(env.writes[0]?.settings).toEqual({ ...EMPTY_DOC_SETTINGS, layoutMode: 'single', bookPageStart: 4 });
+
+    // PDF로 옮긴 뒤에는 옛 값을 비우고 화면 값은 둡니다.
+    await clearLegacyBookPageStart(tabId);
+    await vi.waitFor(() => expect(env.writes).toHaveLength(2));
+    expect(env.writes[1]?.settings).toEqual({ ...EMPTY_DOC_SETTINGS, layoutMode: 'single' });
+    expect(docViewOf(tabId).bookPageStart).toBe(6);
+  });
+
+  it('쪽 수를 넘는 옛 책 쪽 번호는 보이지 않습니다', async () => {
+    const env = docSettingsBackend();
+    await env.store('/a.pdf', { bookPageStart: 400 });
+    expect(docViewOf(await openTab('/a.pdf')).bookPageStart).toBeNull();
   });
 
   it('보기 회전은 탭에만 두고 쓰지 않으며, 네 번 돌리면 제자리입니다', async () => {
@@ -251,10 +276,10 @@ describe('책 설정 쓰기', () => {
 
     store.setLayoutMode(tabId, 'single');
     store.setLayoutMode(tabId, 'spread');
-    store.setBookPageStart(tabId, 3);
+    store.setCoverAlone(tabId, false);
     release();
 
-    await vi.waitFor(() => expect(env.writes.at(-1)?.settings).toMatchObject({ layoutMode: 'spread', bookPageStart: 3 }));
+    await vi.waitFor(() => expect(env.writes.at(-1)?.settings).toMatchObject({ layoutMode: 'spread', coverAlone: false }));
     expect(env.writes.length).toBeLessThanOrEqual(2);
   });
 
@@ -262,15 +287,17 @@ describe('책 설정 쓰기', () => {
     const env = docSettingsBackend();
     const a = await openTab('/a.pdf');
     const b = await openTab('/b.pdf');
-    useDocViewStore.getState().setBookPageStart(a, 5);
+    useDocViewStore.getState().setCoverAlone(a, false);
+    // 책 쪽 번호만 정한 문서는 앱 데이터에 옮길 것이 없습니다.
+    useDocViewStore.getState().setBookPageStart(b, 5);
     await vi.waitFor(() => expect(env.writes).toHaveLength(1));
 
     await useDocsStore.getState().replaceTabDoc(a, { ...docOf(a), path: '/a-copy.pdf' });
     await useDocsStore.getState().replaceTabDoc(b, { ...docOf(b), path: '/b-copy.pdf' });
 
     await vi.waitFor(() => expect(env.writes).toHaveLength(2));
-    expect(env.writes[1]).toEqual({ path: '/a-copy.pdf', settings: { ...EMPTY_DOC_SETTINGS, bookPageStart: 5 } });
-    expect((await env.mock.docSettings('/a.pdf')).bookPageStart).toBe(5);
+    expect(env.writes[1]).toEqual({ path: '/a-copy.pdf', settings: { ...EMPTY_DOC_SETTINGS, coverAlone: false } });
+    expect((await env.mock.docSettings('/a.pdf')).coverAlone).toBe(false);
 
     // 새 경로로 바뀐 뒤의 변경은 새 경로에 씁니다.
     useDocViewStore.getState().setLayoutMode(a, 'single');
@@ -418,24 +445,25 @@ describe('여백 잘라 보기', () => {
     await vi.waitFor(() => expect(env.writes.at(-1)?.settings).toMatchObject({ cropMargins: true, crop: null }));
   });
 
-  it('쪽 편집을 다른 이름으로 적용하면 새 경로를 다시 읽지 않고 지금 값을 옮겨 쓰며, 뒤이은 책 쪽 번호 변경이 마지막에 남습니다', async () => {
+  it('쪽 편집을 다른 이름으로 적용하면 새 경로를 다시 읽지 않고 지금 값을 옮겨 쓰며, 옛 책 쪽 번호는 원래 파일에만 남습니다', async () => {
     const env = docSettingsBackend();
+    await env.store('/a.pdf', { bookPageStart: 4 });
     const tabId = await openTab('/a.pdf');
     const store = useDocViewStore.getState();
-    store.setBookPageStart(tabId, 4);
     store.setCropMargins(tabId, true);
     cropFake.runs[0]?.options.onUpdate(cropOf(docOf(tabId).pageCount, true));
     await vi.waitFor(() => expect(env.writes.at(-1)?.settings.crop).not.toBeNull());
     const reads = env.calls.filter((call) => call === 'docSettings').length;
 
-    // 쪽 작업 화면의 순서: refreshTab(경로 바뀜)을 기다린 뒤 새 쪽 번호로 setBookPageStart.
+    // 쪽 작업의 순서: refreshTab(경로 바뀜)을 기다린 뒤 새 쪽 번호로 화면 값을 맞춥니다.
     await useDocsStore.getState().refreshTab(tabId, { ...docOf(tabId), path: '/a-edited.pdf' });
     useDocViewStore.getState().setBookPageStart(tabId, 2);
 
-    await vi.waitFor(() => expect(env.writes.at(-1)?.settings.bookPageStart).toBe(2));
+    await vi.waitFor(() => expect(env.writes.at(-1)).toMatchObject({ path: '/a-edited.pdf', settings: { crop: null } }));
     expect(env.calls.filter((call) => call === 'docSettings')).toHaveLength(reads);
-    expect(env.writes.at(-1)).toMatchObject({ path: '/a-edited.pdf', settings: { bookPageStart: 2, crop: null, cropMargins: true } });
-    expect(await env.mock.docSettings('/a-edited.pdf')).toMatchObject({ bookPageStart: 2, crop: null });
+    expect(env.writes.at(-1)).toMatchObject({ path: '/a-edited.pdf', settings: { bookPageStart: null, crop: null, cropMargins: true } });
+    expect(docViewOf(tabId).bookPageStart).toBe(2);
+    expect(await env.mock.docSettings('/a-edited.pdf')).toMatchObject({ bookPageStart: null, crop: null });
     // 원래 파일의 값은 그대로입니다.
     expect((await env.mock.docSettings('/a.pdf')).bookPageStart).toBe(4);
   });

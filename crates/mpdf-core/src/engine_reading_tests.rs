@@ -304,7 +304,7 @@ fn page_links_read_dest_goto_and_uri_and_follow_page_edits() {
             .collect(),
         blanks: Vec::new(),
     };
-    engine.apply_page_edits(doc, edit, None).unwrap();
+    engine.apply_page_edits(doc, edit, None, None).unwrap();
     assert!(
         links(engine, doc, 0).is_empty(),
         "지운 쪽으로 가던 링크는 뺍니다"

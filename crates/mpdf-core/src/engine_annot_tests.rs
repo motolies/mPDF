@@ -14,8 +14,12 @@ use crate::engine::lock;
 use crate::engine_tests::{
     MANY_PAGES, clear_log, fixture, log, serial, spawn_queued, tile, wait_until,
 };
+use crate::journal::EditOp;
 use crate::thumb_cache::ThumbCache;
-use crate::types::{AnnotKind, AnnotOp, AnnotStyle, Annotation, DocId, PdfRect, SaveMode};
+use crate::types::{
+    AnnotKind, AnnotOp, AnnotStyle, Annotation, Bookmark, DocId, DocState, PdfRect, RecoveredEdits,
+    SaveMode, StateView,
+};
 use crate::{CoreError, Engine, fake_annot};
 
 /// 대역이 빨간 테두리 사각형으로 그리는 mPDF 주석입니다.
@@ -384,8 +388,8 @@ fn journal_from_previous_run_is_recovered_then_saved() {
         .append(
             &key,
             &[
-                create(ours("r1")),
-                create(square("r2", 1, [50.0, 50.0, 90.0, 90.0])),
+                EditOp::Annot(create(ours("r1"))),
+                EditOp::Annot(create(square("r2", 1, [50.0, 50.0, 90.0, 90.0]))),
             ],
         )
         .unwrap();
@@ -400,11 +404,11 @@ fn journal_from_previous_run_is_recovered_then_saved() {
         .append(
             &key,
             &[
-                AnnotOp::Delete {
+                EditOp::Annot(AnnotOp::Delete {
                     id: "r2".into(),
                     page: 1,
-                },
-                create(square("bad-page", 99, [0.0, 0.0, 1.0, 1.0])),
+                }),
+                EditOp::Annot(create(square("bad-page", 99, [0.0, 0.0, 1.0, 1.0]))),
             ],
         )
         .unwrap();
@@ -416,10 +420,10 @@ fn journal_from_previous_run_is_recovered_then_saved() {
     );
     let doc = info.doc_id;
     assert_eq!(pending(engine, doc), 0, "되살리기 전에는 미저장이 아닙니다");
-    let recovered = engine.take_recovered_ops(doc).unwrap();
+    let recovered = engine.take_recovered_ops(doc).unwrap().ops;
     assert_eq!(recovered.len(), 3);
     assert_eq!(recovered[0], create(ours("r1")));
-    assert!(engine.take_recovered_ops(doc).unwrap().is_empty());
+    assert!(engine.take_recovered_ops(doc).unwrap() == RecoveredEdits::default());
     assert_eq!(pending(engine, doc), 3);
 
     let outcome = engine.save(doc).unwrap();
@@ -452,7 +456,13 @@ fn journal_discard_keeps_new_ops_and_changed_file_ignores_old_journal() {
     let key = file_key(&path);
     engine
         .journal
-        .append(&key, &[create(ours("old-1")), create(ours("old-2"))])
+        .append(
+            &key,
+            &[
+                EditOp::Annot(create(ours("old-1"))),
+                EditOp::Annot(create(ours("old-2"))),
+            ],
+        )
         .unwrap();
     let doc = engine.open_document(&path).unwrap();
     assert_eq!(doc.recoverable_ops, 2);
@@ -462,8 +472,11 @@ fn journal_discard_keeps_new_ops_and_changed_file_ignores_old_journal() {
         .unwrap();
     assert_eq!(engine.journal.load(&key).len(), 3);
     engine.discard_recovered_ops(doc).unwrap();
-    assert_eq!(engine.journal.load(&key), vec![create(ours("new"))]);
-    assert!(engine.take_recovered_ops(doc).unwrap().is_empty());
+    assert_eq!(
+        engine.journal.load(&key),
+        vec![EditOp::Annot(create(ours("new")))]
+    );
+    assert!(engine.take_recovered_ops(doc).unwrap() == RecoveredEdits::default());
     assert_eq!(pending(engine, doc), 1);
     engine.close_document(doc).unwrap();
     assert!(!engine.journal.path(&key).exists());
@@ -472,7 +485,7 @@ fn journal_discard_keeps_new_ops_and_changed_file_ignores_old_journal() {
     let old_key = file_key(&changed);
     engine
         .journal
-        .append(&old_key, &[create(ours("stale"))])
+        .append(&old_key, &[EditOp::Annot(create(ours("stale")))])
         .unwrap();
     fs::File::options()
         .write(true)
@@ -811,11 +824,9 @@ fn journal_lives_in_data_dir_and_close_discards_pending_ops() {
     );
     let reopened = engine.open_document(&path).unwrap();
     assert_eq!(reopened.recoverable_ops, 0);
-    assert!(
-        engine
-            .take_recovered_ops(reopened.doc_id)
-            .unwrap()
-            .is_empty()
+    assert_eq!(
+        engine.take_recovered_ops(reopened.doc_id).unwrap(),
+        RecoveredEdits::default()
     );
     engine.close_document(reopened.doc_id).unwrap();
 }
@@ -1257,4 +1268,285 @@ fn scan_handle_rotates_and_leaves_view_alone() {
     assert_eq!((stats.cached_pages, stats.view_loaded), (0, 0));
     assert!(stats.scan_loads < 3);
     engine.close_document(doc).unwrap();
+}
+
+/// `page` 쪽에 이름이 `label` 인 책갈피 하나와 읽던 자리가 있는 묶음입니다.
+fn state(page: u32, label: &str) -> DocState {
+    DocState {
+        bookmarks: vec![Bookmark {
+            page,
+            label: label.into(),
+            created_at: 1_766_600_000_000,
+        }],
+        book_page_start: Some(1),
+        view: Some(StateView {
+            page,
+            page_offset: 0.25,
+            saved_at: 1_766_600_000_001,
+        }),
+    }
+}
+
+/// 대역이 묶음을 쓴 기록(`state:<책갈피 이름>`)만 꺼냅니다.
+fn state_writes() -> Vec<String> {
+    fake_annot::take_calls()
+        .into_iter()
+        .filter(|call| call.starts_with("state:"))
+        .collect()
+}
+
+/// 묶음 값 검사(쪽 범위·쪽 안 위치)와 저널 기록: 거절한 값과 저널에 쓰지 못한 값은 미저장으로 쌓지 않고,
+/// 받아들인 값은 저널에 남되 파일은 바꾸지 않는지 확인합니다.
+#[test]
+fn set_doc_state_validates_and_journals() {
+    let _serial = serial();
+    fake_annot::reset();
+    let engine = &fixture().engine;
+    let path = copy_sample("state-validate.pdf");
+    let original = fs::read(&path).unwrap();
+    let info = engine.open_document(&path).unwrap();
+    assert_eq!(info.doc_state, None);
+    let doc = info.doc_id;
+
+    let mut start = state(0, "a");
+    start.book_page_start = Some(5);
+    let mut view = state(0, "a");
+    view.view.as_mut().unwrap().page = 5;
+    let mut offset = state(0, "a");
+    offset.view.as_mut().unwrap().page_offset = f64::NAN;
+    for bad in [state(5, "a"), start, view, offset] {
+        let result = engine.set_doc_state(doc, bad.clone());
+        assert!(
+            matches!(result, Err(CoreError::InvalidArgument(_))),
+            "{bad:?}: {result:?}"
+        );
+    }
+    assert!(!journal_path(engine, doc).exists());
+    assert_eq!(pending(engine, doc), 0);
+
+    // 저널 자리에 폴더가 있어 쓰지 못하면 받아들이지 않습니다.
+    let journal = journal_path(engine, doc);
+    fs::create_dir_all(&journal).unwrap();
+    assert!(matches!(
+        engine.set_doc_state(doc, state(0, "a")),
+        Err(CoreError::Io(_))
+    ));
+    assert_eq!(pending(engine, doc), 0);
+    fs::remove_dir(&journal).unwrap();
+
+    engine.set_doc_state(doc, state(4, "끝")).unwrap();
+    assert_eq!(pending(engine, doc), 1);
+    assert_eq!(
+        engine.journal.load(&file_key(&path)),
+        vec![EditOp::State(state(4, "끝"))]
+    );
+    assert_eq!(
+        fs::read(&path).unwrap(),
+        original,
+        "저장 전에는 파일을 바꾸지 않습니다"
+    );
+    engine.close_document(doc).unwrap();
+    assert!(!journal.exists(), "버리고 닫으면 저널도 지웁니다");
+    assert!(matches!(
+        engine.set_doc_state(doc, state(0, "a")),
+        Err(CoreError::UnknownDocument(_))
+    ));
+}
+
+/// 지난 실행의 저널에 남은 묶음: 주석 연산과 함께 세고, 되살리면 마지막 묶음만 돌려주며, 이어서 저장하면
+/// 파일에 들어갑니다. 쪽 범위를 벗어난 묶음은 버립니다.
+#[test]
+fn doc_states_from_previous_run_are_recovered_then_saved() {
+    let _serial = serial();
+    fake_annot::reset();
+    let engine = &fixture().engine;
+    let path = copy_sample("state-recover.pdf");
+    let key = file_key(&path);
+    engine
+        .journal
+        .append(
+            &key,
+            &[
+                EditOp::State(state(0, "처음")),
+                EditOp::Annot(create(ours("r1"))),
+                EditOp::State(state(1, "나중")),
+                EditOp::State(state(99, "범위 밖")),
+            ],
+        )
+        .unwrap();
+
+    let info = engine.open_document(&path).unwrap();
+    let doc = info.doc_id;
+    assert_eq!(info.recoverable_ops, 3, "주석 연산 1 + 묶음 2");
+    assert_eq!(info.doc_state, None, "파일에는 아직 묶음이 없습니다");
+    assert_eq!(
+        engine.take_recovered_ops(doc).unwrap(),
+        RecoveredEdits {
+            ops: vec![create(ours("r1"))],
+            doc_state: Some(state(1, "나중")),
+        }
+    );
+    assert_eq!(
+        engine.take_recovered_ops(doc).unwrap(),
+        RecoveredEdits::default()
+    );
+    assert_eq!(pending(engine, doc), 3);
+
+    fake_annot::take_calls();
+    assert_eq!(engine.save(doc).unwrap().applied_ops, 1);
+    assert_eq!(state_writes(), ["state:나중"]);
+    assert!(!engine.journal.path(&key).exists());
+    engine.close_document(doc).unwrap();
+    let again = engine.open_document(&path).unwrap();
+    assert_eq!(again.recoverable_ops, 0);
+    assert_eq!(again.doc_state, Some(state(1, "나중")));
+    engine.close_document(again.doc_id).unwrap();
+}
+
+/// 버리기는 복구 대기 묶음만 버리고 그사이 새로 쌓은 묶음은 남기며, 되살리기 전에 새로 쌓은 묶음은
+/// 되살린 뒤에도 마지막 값인지 확인합니다.
+#[test]
+fn discard_drops_recovered_state_and_new_state_wins() {
+    let _serial = serial();
+    fake_annot::reset();
+    let engine = &fixture().engine;
+    for discard in [true, false] {
+        let path = copy_sample("state-discard.pdf");
+        let key = file_key(&path);
+        engine
+            .journal
+            .append(&key, &[EditOp::State(state(0, "옛것"))])
+            .unwrap();
+        let info = engine.open_document(&path).unwrap();
+        assert_eq!(info.recoverable_ops, 1);
+        let doc = info.doc_id;
+        engine.set_doc_state(doc, state(2, "새것")).unwrap();
+        if discard {
+            engine.discard_recovered_ops(doc).unwrap();
+            assert_eq!(
+                engine.journal.load(&key),
+                vec![EditOp::State(state(2, "새것"))]
+            );
+            assert_eq!(
+                engine.take_recovered_ops(doc).unwrap(),
+                RecoveredEdits::default()
+            );
+        } else {
+            let recovered = engine.take_recovered_ops(doc).unwrap();
+            assert_eq!(recovered.doc_state, Some(state(0, "옛것")));
+        }
+        fake_annot::take_calls();
+        engine.save(doc).unwrap();
+        assert_eq!(state_writes(), ["state:새것"], "버리기 {discard}");
+        engine.close_document(doc).unwrap();
+    }
+}
+
+/// 묶음이 여러 개 쌓여도 마지막 하나만, 주석 연산을 적용한 같은 저장에서 쓰고, 주석 없이 묶음만 있어도
+/// 파일에 쓰며(`applied_ops` 는 0), 묶음 없이 저장하면 파일의 묶음을 그대로 두는지 확인합니다.
+#[test]
+fn save_writes_only_the_last_doc_state() {
+    let _serial = serial();
+    fake_annot::reset();
+    let engine = &fixture().engine;
+    let path = copy_sample("state-save.pdf");
+    let doc = engine.open_document(&path).unwrap().doc_id;
+    engine.set_doc_state(doc, state(0, "하나")).unwrap();
+    engine
+        .apply_annotation_ops(doc, vec![create(ours("with-state"))])
+        .unwrap();
+    engine.set_doc_state(doc, state(1, "둘")).unwrap();
+    fake_annot::take_calls();
+    assert_eq!(engine.save(doc).unwrap().applied_ops, 1);
+    let calls: Vec<String> = fake_annot::take_calls();
+    assert_eq!(calls, ["save", "apply:1", "state:둘"]);
+    assert_eq!(pending(engine, doc), 0);
+    assert!(!journal_path(engine, doc).exists());
+
+    let before = fs::read(&path).unwrap();
+    engine.set_doc_state(doc, state(3, "묶음만")).unwrap();
+    let outcome = engine.save(doc).unwrap();
+    assert_eq!(outcome.applied_ops, 0);
+    assert_eq!(state_writes(), ["state:묶음만"]);
+    assert_ne!(fs::read(&path).unwrap(), before);
+    assert_eq!(outcome.file_size, fs::metadata(&path).unwrap().len());
+
+    // 이제 미저장 변경이 없으므로 저장 모듈을 부르지 않습니다.
+    engine.save(doc).unwrap();
+    assert!(fake_annot::take_calls().is_empty());
+
+    engine
+        .apply_annotation_ops(doc, vec![create(square("later", 1, [5.0, 5.0, 9.0, 9.0]))])
+        .unwrap();
+    engine.save(doc).unwrap();
+    assert!(state_writes().is_empty());
+    engine.close_document(doc).unwrap();
+    let again = engine.open_document(&path).unwrap();
+    assert_eq!(again.doc_state, Some(state(3, "묶음만")));
+    engine.close_document(again.doc_id).unwrap();
+}
+
+/// 저장에 실패하면 묶음과 저널이 미저장으로 남고, 다른 이름으로 저장하면 새 파일에만 묶음이 들어가
+/// 응답에 실리는지 확인합니다. 같은 파일로의 다른 이름 저장(쓸 것 없음)도 파일의 묶음을 돌려줍니다.
+#[test]
+fn doc_state_survives_failed_save_and_follows_save_as() {
+    let _serial = serial();
+    fake_annot::reset();
+    let f = fixture();
+    let engine = &f.engine;
+    let path = copy_sample("state-as.pdf");
+    let dest = f.dir.join("state-as-copy.pdf");
+    let _ = fs::remove_file(&dest);
+    let original = fs::read(&path).unwrap();
+    let doc = engine.open_document(&path).unwrap().doc_id;
+    engine.set_doc_state(doc, state(2, "표")).unwrap();
+
+    fake_annot::FAIL_NEXT_SAVE.store(true, Ordering::SeqCst);
+    assert!(engine.save(doc).is_err());
+    assert_eq!(pending(engine, doc), 1);
+    assert_eq!(engine.journal.load(&file_key(&path)).len(), 1);
+
+    let info = engine.save_as(doc, &dest).unwrap();
+    assert_eq!(info.doc_state, Some(state(2, "표")));
+    assert_eq!(pending(engine, doc), 0);
+    assert_eq!(fs::read(&path).unwrap(), original, "원본은 그대로입니다");
+    assert_eq!(
+        engine.save_as(doc, &dest).unwrap().doc_state,
+        Some(state(2, "표"))
+    );
+    engine.close_document(doc).unwrap();
+    let source = engine.open_document(&path).unwrap();
+    assert_eq!(source.doc_state, None);
+    engine.close_document(source.doc_id).unwrap();
+}
+
+/// 저장하는 동안 들어온 묶음은 그 저장에 들어가지 않고 미저장으로 남아 새 파일의 저널로 옮겨지는지 확인합니다.
+#[test]
+fn doc_state_set_during_save_stays_pending() {
+    let _serial = serial();
+    fake_annot::reset();
+    fake_annot::SAVE_DELAY_MS.store(300, Ordering::SeqCst);
+    let engine = &fixture().engine;
+    let path = copy_sample("state-concurrent.pdf");
+    let doc = engine.open_document(&path).unwrap().doc_id;
+    engine.set_doc_state(doc, state(0, "먼저")).unwrap();
+    clear_log(engine);
+    fake_annot::take_calls();
+
+    let saving = thread::spawn(move || fixture().engine.save(doc));
+    wait_until("저장 시작", || log(engine).iter().any(|l| l == "save"));
+    engine.set_doc_state(doc, state(1, "도중")).unwrap();
+    saving.join().unwrap().unwrap();
+    assert_eq!(state_writes(), ["state:먼저"]);
+    assert_eq!(pending(engine, doc), 1);
+    assert_eq!(
+        engine.journal.load(&file_key(&path)),
+        vec![EditOp::State(state(1, "도중"))]
+    );
+
+    fake_annot::SAVE_DELAY_MS.store(0, Ordering::SeqCst);
+    engine.save(doc).unwrap();
+    assert_eq!(state_writes(), ["state:도중"]);
+    engine.close_document(doc).unwrap();
+    fake_annot::reset();
 }

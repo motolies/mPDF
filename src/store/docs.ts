@@ -11,6 +11,7 @@ import {
   type PageSize,
   type RecentFile,
   type SavedView,
+  type StateView,
 } from '../ipc';
 import { getViewer } from '../viewer';
 import { getCloseGuardFallback, hasCloseGuards, runCloseGuards } from './close-guard';
@@ -46,6 +47,9 @@ export type ErrorSituation =
   | 'print'
   | 'export'
   | 'general';
+
+/** 탭의 저장 안 된 변경이 어디에서 왔는지입니다. 하나라도 있으면 탭이 미저장입니다. */
+export type DirtySource = 'annots' | 'doc-state';
 
 /** 알림을 띄울 때 함께 넘기는 맥락입니다. */
 export interface NoticeContext {
@@ -91,7 +95,7 @@ export type OutlineState =
 
 export interface OpenOptions {
   /**
-   * 복원할 보기 상태입니다. 주지 않으면 최근 파일 목록에 기억된 값을 씁니다.
+   * 복원할 보기 상태입니다. 주지 않으면 최근 파일 목록의 값과 PDF에 기록된 자리 중 최근 것을 씁니다.
    * `null` 을 주면 복원하지 않습니다(첫 쪽, 폭 맞춤).
    */
   initialView?: SavedView | null;
@@ -125,8 +129,11 @@ export interface DocsState {
   activateTab(tabId: string): void;
   /** 활성 탭 기준으로 앞(1)·뒤(-1) 탭으로 순환 이동합니다. */
   activateRelativeTab(delta: 1 | -1): void;
-  /** 탭의 저장 안 된 변경 표시를 바꿉니다(M2 에서 사용). */
-  setTabDirty(tabId: string, dirty: boolean): void;
+  /**
+   * 탭의 저장 안 된 변경 표시를 출처별로 바꿉니다. `DocTab.dirty` 는 모든 출처를 합친 값입니다.
+   * `source` 를 생략하면 주석 쪽('annots')입니다.
+   */
+  setTabDirty(tabId: string, dirty: boolean, source?: DirtySource): void;
   /**
    * 저장·다른 이름으로 저장 뒤 탭의 문서 정보를 바꿉니다.
    * 경로가 바뀌면 탭 제목을 새 파일 이름으로 바꾸고 최근 파일에 기록합니다.
@@ -171,8 +178,10 @@ let noticeSeq = 0;
 const noticeTimers = new Map<number, ReturnType<typeof setTimeout>>();
 /** 탭별 보기 저장 예약 타이머입니다. */
 const saveTimers = new Map<string, ReturnType<typeof setTimeout>>();
-/** 경로별로 마지막으로 저장한 보기 상태(JSON)입니다. 같은 값을 다시 보내지 않습니다. */
+/** 경로별로 마지막으로 저장한 보기 상태(JSON, 저장 시각 제외)입니다. 같은 값을 다시 보내지 않습니다. */
 const lastSavedViews = new Map<string, string>();
+/** 탭별로 저장 안 된 변경이 있는 출처입니다. */
+const dirtySources = new Map<string, Set<DirtySource>>();
 /**
  * 경로별 `touchRecent` 완료 약속입니다(실패해도 끝나면 풀림).
  * 백엔드는 최근 목록에 있는 문서만 `saveView` 로 갱신하므로, 저장은 이 약속이 끝난 뒤에 보냅니다.
@@ -246,9 +255,21 @@ export function errorMessage(error: unknown): string {
   return toIpcError(error).message;
 }
 
-/** 최근 파일 목록에서 경로에 해당하는 보기 상태를 찾습니다. */
-function recentViewOf(recents: readonly RecentFile[], paths: readonly string[]): SavedView | null {
-  return recents.find((recent) => paths.includes(recent.path))?.view ?? null;
+/** 보기 상태에서 저장 시각을 뺍니다(뷰어에 넘기거나 같은 자리인지 견줄 때). */
+function withoutSavedAt(view: SavedView): SavedView {
+  const { page, pageOffset, zoomMode, zoom } = view;
+  return { page, pageOffset, zoomMode, zoom };
+}
+
+/**
+ * 기억한 자리를 고릅니다. PDF에 기록된 자리(`fileView`)와 앱 데이터의 자리 중 최근 것을 쓰고, 둘 다 없으면 null 입니다.
+ * 앱 데이터에 저장 시각이 없으면(옛 기록) 마지막으로 연 시각으로 봅니다. 배율은 PC마다 다르므로 언제나 앱 데이터의 값입니다.
+ */
+function rememberedView(recent: RecentFile | undefined, fileView: StateView | null, zoomMode: ViewSettings['zoomMode']): SavedView | null {
+  const local = recent?.view ? withoutSavedAt(recent.view) : null;
+  const localAt = recent?.view?.savedAt ?? recent?.lastOpened ?? 0;
+  if (!fileView || (local && localAt >= fileView.savedAt)) return local;
+  return { ...(local ?? defaultInitialView(zoomMode)), page: fileView.page, pageOffset: fileView.pageOffset };
 }
 
 /** 키 하나를 뺀 새 객체를 돌려줍니다. */
@@ -269,7 +290,7 @@ function cancelScheduledSave(tabId: string): void {
 }
 
 /** 뷰어 핸들에서 저장할 보기 상태를 읽습니다. 뷰어가 아직 없거나 실패하면 null 입니다. */
-function readViewerView(tabId: string): SavedView | null {
+export function readViewerView(tabId: string): SavedView | null {
   try {
     return getViewer(tabId)?.getSavedView() ?? null;
   } catch (error) {
@@ -302,18 +323,19 @@ export const useDocsStore = create<DocsState>()((set, get) => {
 
   /**
    * 보기 상태를 백엔드에 저장하고 최근 파일 목록의 값도 맞춰 둡니다.
-   * 직전에 저장한 값과 같으면 보내지 않습니다.
+   * 저장 시각(`savedAt`)을 붙여 보내고, 직전에 저장한 자리·배율과 같으면 보내지 않습니다.
    */
   async function persistView(path: string, view: SavedView): Promise<void> {
-    const key = JSON.stringify(view);
+    const key = JSON.stringify(withoutSavedAt(view));
     if (lastSavedViews.get(path) === key) return;
+    const stamped: SavedView = { ...view, savedAt: Date.now() };
     // 문서를 연 직후라면 최근 목록 기록이 끝난 뒤에 저장해야 백엔드가 받아들입니다.
     await recentTouches.get(path);
     try {
-      await getBackend().saveView(path, view);
+      await getBackend().saveView(path, stamped);
       lastSavedViews.set(path, key);
       set((state) => ({
-        recentFiles: state.recentFiles.map((recent) => (recent.path === path ? { ...recent, view } : recent)),
+        recentFiles: state.recentFiles.map((recent) => (recent.path === path ? { ...recent, view: stamped } : recent)),
       }));
     } catch (error) {
       get().pushNotice('읽던 위치를 저장하지 못했습니다.', error);
@@ -420,12 +442,15 @@ export const useDocsStore = create<DocsState>()((set, get) => {
         };
         // 설정의 '열 때 갈 곳'이 첫 쪽이면 기억한 위치를 무시하고, 기억한 위치가 없으면 설정의 확대 방식으로 엽니다.
         const viewSettings = useSettingsStore.getState().settings.view;
+        const recent = get().recentFiles.find((item) => item.path === info.path || item.path === path);
         const remembered =
           viewSettings.openAt === 'first'
             ? null
             : options.initialView !== undefined
               ? options.initialView
-              : recentViewOf(get().recentFiles, [info.path, path]);
+              : rememberedView(recent, info.docState?.view ?? null, viewSettings.zoomMode);
+        // PDF에 기록된 자리가 앱 데이터보다 최근일 수 있으므로, 이번에 연 뒤의 첫 저장은 같은 자리라도 보냅니다.
+        lastSavedViews.delete(info.path);
         const initialView: SavedView = remembered ?? defaultInitialView(viewSettings.zoomMode);
         // 책마다 기억한 보기 설정(보기 방식·여백 잘라 보기)을 뷰어가 붙기 전에 읽어 둡니다(처음 그린 뒤 배치가 바뀌지 않게).
         await notifyTabOpening(tab);
@@ -489,6 +514,7 @@ export const useDocsStore = create<DocsState>()((set, get) => {
 
       // 뷰어가 사라지기 전에 보기 상태를 먼저 읽어 둡니다.
       cancelScheduledSave(tabId);
+      dirtySources.delete(tabId);
       const view = readViewerView(tabId);
 
       const remaining = tabs.filter((item) => item.id !== tabId);
@@ -522,10 +548,16 @@ export const useDocsStore = create<DocsState>()((set, get) => {
       if (next) get().activateTab(next.id);
     },
 
-    setTabDirty: (tabId, dirty) => {
-      set((state) => ({
-        tabs: state.tabs.map((tab) => (tab.id === tabId && tab.dirty !== dirty ? { ...tab, dirty } : tab)),
-      }));
+    setTabDirty: (tabId, dirty, source = 'annots') => {
+      const tab = get().tabs.find((item) => item.id === tabId);
+      if (!tab) return;
+      const sources = dirtySources.get(tabId) ?? new Set<DirtySource>();
+      dirtySources.set(tabId, sources);
+      if (dirty) sources.add(source);
+      else sources.delete(source);
+      const merged = sources.size > 0;
+      if (tab.dirty === merged) return;
+      set((state) => ({ tabs: state.tabs.map((item) => (item.id === tabId ? { ...item, dirty: merged } : item)) }));
     },
 
     refreshTab: async (tabId, info) => {
@@ -696,6 +728,7 @@ export function resetDocsStore(): void {
   noticeTimers.clear();
   saveTimers.clear();
   lastSavedViews.clear();
+  dirtySources.clear();
   recentTouches.clear();
   recentLoaded = false;
   lastGuardError = null;

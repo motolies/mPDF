@@ -228,6 +228,7 @@ fn annotations_survive_edit_extract_split_merge() {
             doc,
             edit(&[(2, 0), (1, 90), (0, 270), (4, 0), (3, 0)]),
             None,
+            None,
         )
         .unwrap();
     let after = remap(&created, &[(2, 0), (1, 1), (0, 2), (4, 3), (3, 4)]);
@@ -319,7 +320,7 @@ fn annotations_survive_blank_page_insertion() {
             height,
         })
         .collect();
-    let info = engine.apply_page_edits(doc, change, None).unwrap();
+    let info = engine.apply_page_edits(doc, change, None, None).unwrap();
     assert_eq!(info.page_count, 8);
     let after = remap(&created, &[(2, 1), (1, 2), (0, 4), (4, 5), (3, 6)]);
     assert_same("빈 쪽 끼운 직후", &after, &list_all(engine, doc));
@@ -347,7 +348,12 @@ fn edit_to_new_file_keeps_original_bytes() {
     let target = f.dir.join("to-target-out.pdf");
     let doc = engine.open_document(&path).unwrap().doc_id;
     let info = engine
-        .apply_page_edits(doc, edit(&[(1, 0), (2, 0), (3, 0), (4, 0)]), Some(&target))
+        .apply_page_edits(
+            doc,
+            edit(&[(1, 0), (2, 0), (3, 0), (4, 0)]),
+            Some(&target),
+            None,
+        )
         .unwrap();
     assert_eq!(info.page_count, 4);
     assert_eq!(fs::read(&path).unwrap(), original);
@@ -538,7 +544,7 @@ fn pdfkit_renders_edited_and_exported_pages() {
     let edited = f.dir.join("pdfkit-edited.pdf");
     let doc = engine.open_document(&baseline).unwrap().doc_id;
     engine
-        .apply_page_edits(doc, edit(&[(2, 0), (1, 90), (0, 270)]), Some(&edited))
+        .apply_page_edits(doc, edit(&[(2, 0), (1, 90), (0, 270)]), Some(&edited), None)
         .unwrap();
     let extracted = f.dir.join("pdfkit-extract.pdf");
     engine

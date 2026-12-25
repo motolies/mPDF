@@ -1,10 +1,12 @@
-//! 저장하지 않은 주석 연산을 남기는 저널 파일입니다.
+//! 저장하지 않은 변경(주석 연산, 문서 상태 묶음)을 남기는 저널 파일입니다.
 //!
 //! 배치: `<data_dir>/journal/<문서 키>.jsonl`. `data_dir` 은 앱 셸이 넘기는 보존되는 앱 데이터 폴더이고
 //! 하위 폴더 `journal/` 은 코어가 붙입니다. 문서 키는 썸네일 캐시와 같은 방식
 //! (정규화한 경로 + 파일 크기 + 수정 시각의 해시)이라 파일이 바뀌면 옛 저널은 자연히 적용되지 않습니다.
 //!
-//! 형식: 한 줄에 연산 하나, `{"v":1,"op":{...}}`. 추가 쓰기 뒤 flush 합니다.
+//! 형식: 한 줄에 변경 하나, 주석 연산은 `{"v":1,"op":{...}}`, 문서 상태 묶음은 `{"v":1,"state":{...}}`.
+//! 추가 쓰기 뒤 flush 합니다. `state` 줄에는 `op` 키를 넣지 않습니다. `op` 만 알던 옛 버전의 앱이 그 줄을
+//! 해석하지 못한 줄로 보고 건너뛰게 하려는 것입니다.
 //! 읽을 때 해석하지 못한 줄(쓰다 끊긴 마지막 줄 등)은 건너뛰고 나머지를 살립니다.
 //!
 //! 한계(fsync): 연산마다 fsync 하면 사용자 동작마다 수 ms~수십 ms 가 들어 flush 만 합니다.
@@ -20,7 +22,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::{Deserialize, Serialize};
 
-use crate::types::AnnotOp;
+use crate::types::{AnnotOp, DocState};
 
 /// 줄 형식 버전입니다. 형식이 바뀌면 올리고, 다른 버전의 줄은 읽지 않습니다.
 const LINE_VERSION: u32 = 1;
@@ -28,11 +30,23 @@ const LINE_VERSION: u32 = 1;
 /// 임시 파일 이름을 겹치지 않게 만드는 일련번호입니다.
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
+/// 미저장 변경 하나입니다. 저널 한 줄이 되며, 변형 이름이 그 줄의 키입니다.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub(crate) enum EditOp {
+    /// 주석 연산
+    #[serde(rename = "op")]
+    Annot(AnnotOp),
+    /// 문서 상태 묶음 전체
+    #[serde(rename = "state")]
+    State(DocState),
+}
+
 /// 저널 한 줄입니다.
 #[derive(Serialize, Deserialize)]
 struct Line {
     v: u32,
-    op: AnnotOp,
+    #[serde(flatten)]
+    edit: EditOp,
 }
 
 /// 저널 파일들이 놓인 폴더입니다.
@@ -59,13 +73,13 @@ impl Journal {
         self.dir.join(format!("{key}.jsonl"))
     }
 
-    /// 저널에 남은 연산을 순서대로 읽습니다. 파일이 없으면 빈 목록이고, 해석하지 못한 줄은 건너뜁니다.
-    pub(crate) fn load(&self, key: &str) -> Vec<AnnotOp> {
+    /// 저널에 남은 변경을 순서대로 읽습니다. 파일이 없으면 빈 목록이고, 해석하지 못한 줄은 건너뜁니다.
+    pub(crate) fn load(&self, key: &str) -> Vec<EditOp> {
         self.load_path(&self.path(key))
     }
 
     /// 저널 파일 경로로 연산을 읽습니다([`Journal::load`] 와 같은 규칙).
-    pub(crate) fn load_path(&self, path: &Path) -> Vec<AnnotOp> {
+    pub(crate) fn load_path(&self, path: &Path) -> Vec<EditOp> {
         let Ok(bytes) = fs::read(path) else {
             return Vec::new();
         };
@@ -73,7 +87,7 @@ impl Journal {
             .split(|&byte| byte == b'\n')
             .filter_map(|line| serde_json::from_slice::<Line>(line).ok())
             .filter(|line| line.v == LINE_VERSION)
-            .map(|line| line.op)
+            .map(|line| line.edit)
             .collect()
     }
 
@@ -81,7 +95,7 @@ impl Journal {
     ///
     /// 이전 실행이 줄 중간에서 끊겨 파일이 줄바꿈으로 끝나지 않으면 줄바꿈을 먼저 넣어,
     /// 새 줄이 깨진 줄에 붙어 함께 버려지지 않게 합니다.
-    pub(crate) fn append(&self, key: &str, ops: &[AnnotOp]) -> io::Result<()> {
+    pub(crate) fn append(&self, key: &str, ops: &[EditOp]) -> io::Result<()> {
         if ops.is_empty() {
             return Ok(());
         }
@@ -95,8 +109,8 @@ impl Journal {
         if !ends_with_newline(&mut file)? {
             buffer.push(b'\n');
         }
-        for op in ops {
-            encode_line(op, &mut buffer)?;
+        for edit in ops {
+            encode_line(edit, &mut buffer)?;
         }
         file.write_all(&buffer)?;
         file.flush()
@@ -105,14 +119,14 @@ impl Journal {
     /// 저널을 주어진 연산들로 통째로 바꿉니다. 연산이 없으면 파일을 지웁니다.
     ///
     /// 같은 폴더의 임시 파일에 쓴 뒤 이름을 바꾸므로 도중에 끊겨도 옛 저널이 남습니다.
-    pub(crate) fn rewrite(&self, key: &str, ops: &[AnnotOp]) -> io::Result<()> {
+    pub(crate) fn rewrite(&self, key: &str, ops: &[EditOp]) -> io::Result<()> {
         if ops.is_empty() {
             return self.remove(key);
         }
         fs::create_dir_all(&self.dir)?;
         let mut buffer = Vec::new();
-        for op in ops {
-            encode_line(op, &mut buffer)?;
+        for edit in ops {
+            encode_line(edit, &mut buffer)?;
         }
         let temp = self.dir.join(format!(
             ".tmp-{}-{}",
@@ -142,12 +156,12 @@ impl Journal {
 }
 
 /// 연산 하나를 저널 한 줄(끝에 줄바꿈)로 덧붙입니다.
-fn encode_line(op: &AnnotOp, buffer: &mut Vec<u8>) -> io::Result<()> {
+fn encode_line(edit: &EditOp, buffer: &mut Vec<u8>) -> io::Result<()> {
     serde_json::to_writer(
         &mut *buffer,
         &Line {
             v: LINE_VERSION,
-            op: op.clone(),
+            edit: edit.clone(),
         },
     )
     .map_err(io::Error::other)?;
@@ -170,11 +184,11 @@ fn ends_with_newline(file: &mut File) -> io::Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::types::{AnnotKind, AnnotStyle, Annotation, PdfRect};
+    use crate::types::{AnnotKind, AnnotStyle, Annotation, Bookmark, PdfRect};
 
     /// 시험용 사각형 주석 생성 연산입니다.
-    fn create(id: &str) -> AnnotOp {
-        AnnotOp::Create {
+    fn create(id: &str) -> EditOp {
+        EditOp::Annot(AnnotOp::Create {
             annotation: Annotation {
                 id: id.into(),
                 page: 0,
@@ -199,7 +213,20 @@ mod tests {
                 modified: "2026-12-24T00:00:00Z".into(),
                 foreign: false,
             },
-        }
+        })
+    }
+
+    /// 0쪽에 책갈피 하나가 있는 시험용 묶음입니다.
+    fn state(label: &str) -> EditOp {
+        EditOp::State(DocState {
+            bookmarks: vec![Bookmark {
+                page: 0,
+                label: label.into(),
+                created_at: 1,
+            }],
+            book_page_start: Some(2),
+            view: None,
+        })
     }
 
     /// 덧붙인 연산을 순서대로 다시 읽고, 다시 쓰기·지우기가 반영되는지 확인합니다.
@@ -212,16 +239,16 @@ mod tests {
         journal
             .append(
                 "k",
-                &[AnnotOp::Delete {
+                &[EditOp::Annot(AnnotOp::Delete {
                     id: "a".into(),
                     page: 0,
-                }],
+                })],
             )
             .unwrap();
         let loaded = journal.load("k");
         assert_eq!(loaded.len(), 3);
         assert_eq!(loaded[0], create("a"));
-        assert!(matches!(&loaded[2], AnnotOp::Delete { id, .. } if id == "a"));
+        assert!(matches!(&loaded[2], EditOp::Annot(AnnotOp::Delete { id, .. }) if id == "a"));
 
         journal.rewrite("k", &[create("c")]).unwrap();
         assert_eq!(journal.load("k"), vec![create("c")]);
@@ -259,5 +286,77 @@ mod tests {
             journal.load("v").is_empty(),
             "다른 버전의 줄은 읽지 않습니다"
         );
+    }
+
+    /// 옛 형식(`op` 줄만) 저널을 그대로 읽고, 묶음이 섞인 저널은 순서대로 읽으며 깨진 묶음 줄만 건너뛰는지
+    /// 확인합니다.
+    #[test]
+    fn old_and_mixed_journals_are_read_in_order() {
+        let dir = tempfile::tempdir().unwrap();
+        let journal = Journal::new(dir.path());
+        fs::create_dir_all(journal.dir()).unwrap();
+        let old = r#"{"v":1,"op":{"type":"delete","id":"a","page":0}}"#;
+        let delete = EditOp::Annot(AnnotOp::Delete {
+            id: "a".into(),
+            page: 0,
+        });
+        fs::write(journal.path("old"), format!("{old}\n")).unwrap();
+        assert_eq!(journal.load("old"), vec![delete.clone()]);
+
+        journal
+            .append("old", &[state("1장"), create("b"), state("2장")])
+            .unwrap();
+        let mut file = OpenOptions::new()
+            .append(true)
+            .open(journal.path("old"))
+            .unwrap();
+        file.write_all(b"{\"v\":1}\n{\"v\":1,\"state\":{\"bookmarks\":[{\"page\":-1}]}}\n{\"v\":1,\"state\":{\"boo")
+            .unwrap();
+        drop(file);
+        journal.append("old", &[state("3장")]).unwrap();
+        assert_eq!(
+            journal.load("old"),
+            vec![
+                delete,
+                state("1장"),
+                create("b"),
+                state("2장"),
+                state("3장")
+            ]
+        );
+    }
+
+    /// 줄 모양이 약속과 같고, `op` 만 알던 옛 버전의 줄 구조체는 묶음 줄을 해석하지 못하는지(= 건너뛰는지)
+    /// 확인합니다.
+    #[test]
+    fn line_format_is_stable_and_old_reader_skips_state() {
+        /// 묶음이 생기기 전 버전의 줄 구조체입니다.
+        #[derive(Deserialize)]
+        struct OldLine {
+            #[allow(dead_code)]
+            v: u32,
+            #[allow(dead_code)]
+            op: AnnotOp,
+        }
+        let line = |edit: &EditOp| {
+            let mut buffer = Vec::new();
+            encode_line(edit, &mut buffer).unwrap();
+            String::from_utf8(buffer).unwrap()
+        };
+        let delete = EditOp::Annot(AnnotOp::Delete {
+            id: "a".into(),
+            page: 0,
+        });
+        assert_eq!(
+            line(&delete),
+            "{\"v\":1,\"op\":{\"type\":\"delete\",\"id\":\"a\",\"page\":0}}\n"
+        );
+        assert_eq!(
+            line(&state("1장")),
+            "{\"v\":1,\"state\":{\"bookmarks\":[{\"page\":0,\"label\":\"1장\",\"createdAt\":1}],\
+             \"bookPageStart\":2,\"view\":null}}\n"
+        );
+        assert!(serde_json::from_str::<OldLine>(&line(&create("a"))).is_ok());
+        assert!(serde_json::from_str::<OldLine>(&line(&state("1장"))).is_err());
     }
 }

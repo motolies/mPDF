@@ -28,6 +28,8 @@ function trackedBackend(overrides: Partial<Backend> = {}) {
 }
 
 const viewA: SavedView = { page: 7, pageOffset: 0.25, zoomMode: 'custom', zoom: 1.5 };
+/** 저장된 보기 상태에는 저장 시각이 붙습니다. */
+const stamped = (view: SavedView) => ({ ...view, savedAt: expect.any(Number) as number });
 
 beforeEach(() => {
   // 설정은 테스트마다 기본값으로 시작합니다.
@@ -188,6 +190,71 @@ describe('문서 열기', () => {
     // 명시한 위치(세션 복원 등)도 "항상 첫 쪽" 설정을 따릅니다.
     const explicit = await docs.openPath('/a.pdf', { initialView: viewA });
     expect(useDocsStore.getState().initialViews[explicit ?? '']).toEqual(defaultInitialView('fit-page'));
+  });
+});
+
+describe('처음 자리 고르기(PDF에 기록된 자리와 앱 데이터)', () => {
+  /** 앱 데이터의 자리(`local`)와 PDF의 자리(쪽 번호 20, 시각 1000)가 있는 문서를 열고 처음 보기를 돌려줍니다. */
+  async function openWith(local: SavedView | null, lastOpened = 1, options?: { initialView?: SavedView | null }) {
+    const mock = createMockBackend();
+    setBackend(
+      trackedBackend({
+        openDocument: async (path) => ({
+          ...(await mock.openDocument(path)),
+          docState: { bookmarks: [], bookPageStart: null, view: { page: 20, pageOffset: 0.5, savedAt: 1000 } },
+        }),
+        recentFiles: async () => (lastOpened ? [{ path: '/a.pdf', name: 'a.pdf', lastOpened, view: local }] : []),
+      }).backend,
+    );
+    const tabId = await useDocsStore.getState().openPath('/a.pdf', options);
+    return useDocsStore.getState().initialViews[tabId ?? ''];
+  }
+
+  it('PDF가 최근이면 그 쪽을 쓰되 배율은 앱 데이터의 값을 씁니다', async () => {
+    expect(await openWith({ ...viewA, savedAt: 999 })).toEqual({ ...viewA, page: 20, pageOffset: 0.5 });
+  });
+
+  it('앱 데이터가 최근이면 앱 데이터의 자리를 씁니다', async () => {
+    expect(await openWith({ ...viewA, savedAt: 1001 })).toEqual(viewA);
+  });
+
+  it('저장 시각이 없는 옛 기록은 마지막으로 연 시각으로 견줍니다', async () => {
+    expect(await openWith(viewA, 2000)).toEqual(viewA);
+    resetDocsStore();
+    expect(await openWith(viewA, 500)).toEqual({ ...viewA, page: 20, pageOffset: 0.5 });
+  });
+
+  it('앱 데이터에 기록이 없으면(다른 PC) PDF의 자리를 설정의 확대 방식으로 엽니다', async () => {
+    expect(await openWith(null, 0)).toEqual({ ...defaultInitialView('fit-width'), page: 20, pageOffset: 0.5 });
+    resetDocsStore();
+    // 자리를 기억하지 못한 기록만 있으면 연 시각이 더 최근이어도 PDF의 자리를 씁니다.
+    expect(await openWith(null, 5000)).toMatchObject({ page: 20 });
+  });
+
+  it('첫 쪽 설정이면 둘 다 무시하고, 명시한 자리가 있으면 그것을 씁니다', async () => {
+    expect(await openWith(viewA, 1, { initialView: { ...viewA, page: 3 } })).toEqual({ ...viewA, page: 3 });
+    resetDocsStore();
+    useSettingsStore.getState().update('view', { openAt: 'first' });
+    expect(await openWith(viewA)).toEqual(defaultInitialView('fit-width'));
+  });
+});
+
+describe('탭의 미저장 표시', () => {
+  it('출처(주석·문서 상태)별로 받아 합치고, 바뀌지 않으면 구독자에게 알리지 않습니다', async () => {
+    setBackend(trackedBackend().backend);
+    const tabId = (await useDocsStore.getState().openPath('/a.pdf')) ?? '';
+    const { setTabDirty } = useDocsStore.getState();
+    const dirty = () => useDocsStore.getState().tabs[0]?.dirty;
+    setTabDirty(tabId, true);
+    const seen = vi.fn();
+    const off = useDocsStore.subscribe(seen);
+    setTabDirty(tabId, true, 'doc-state');
+    setTabDirty(tabId, false, 'annots');
+    expect(dirty()).toBe(true);
+    expect(seen).not.toHaveBeenCalled();
+    setTabDirty(tabId, false, 'doc-state');
+    expect(dirty()).toBe(false);
+    off();
   });
 });
 
@@ -356,7 +423,7 @@ describe('최근 파일과의 순서', () => {
     finishTouch();
     await Promise.all([opening, closing]);
     expect(events).toEqual(['touchRecent:done', 'saveView']);
-    expect((await mock.recentFiles())[0]?.view).toEqual(viewA);
+    expect((await mock.recentFiles())[0]?.view).toEqual(stamped(viewA));
   });
 });
 
@@ -371,10 +438,10 @@ describe('탭 닫기와 보기 위치 저장', () => {
     await useDocsStore.getState().closeTab(tabId);
 
     expect(calls.map((call) => call.name)).toEqual(['saveView', 'closeDocument']);
-    expect(calls[0]?.args).toEqual(['/a.pdf', viewA]);
+    expect(calls[0]?.args).toEqual(['/a.pdf', stamped(viewA)]);
     expect(useDocsStore.getState().tabs).toEqual([]);
     expect(useDocsStore.getState().activeTabId).toBeNull();
-    expect(useDocsStore.getState().recentFiles[0]?.view).toEqual(viewA);
+    expect(useDocsStore.getState().recentFiles[0]?.view).toEqual(stamped(viewA));
   });
 
   it('활성 탭을 닫으면 오른쪽 탭, 없으면 왼쪽 탭이 활성화되고 비활성 탭을 닫으면 그대로입니다', async () => {
@@ -407,13 +474,13 @@ describe('탭 닫기와 보기 위치 저장', () => {
     installViewerHandle(a, handleA);
 
     const b = (await docs.openPath('/b.pdf')) ?? '';
-    expect(calls.filter((call) => call.name === 'saveView').map((call) => call.args)).toEqual([['/a.pdf', viewA]]);
+    expect(calls.filter((call) => call.name === 'saveView').map((call) => call.args)).toEqual([['/a.pdf', stamped(viewA)]]);
 
     const viewB: SavedView = { page: 3, pageOffset: 0, zoomMode: 'fit-page', zoom: 0.8 };
     installViewerHandle(b, createRecordingHandle(viewB));
     docs.activateTab(a);
     await Promise.resolve();
-    expect(calls.filter((call) => call.name === 'saveView').at(-1)?.args).toEqual(['/b.pdf', viewB]);
+    expect(calls.filter((call) => call.name === 'saveView').at(-1)?.args).toEqual(['/b.pdf', stamped(viewB)]);
   });
 
   it('activateRelativeTab 은 양 끝에서 순환합니다', async () => {
@@ -520,7 +587,7 @@ describe('창 닫기와 닫기 전 확인 가드', () => {
     expect(result).toBe(true);
     expect(events.sort()).toEqual(['saved:/a.pdf', 'saved:/b.pdf']);
     const recents = await mock.recentFiles();
-    expect(recents.find((recent) => recent.path === '/a.pdf')?.view).toEqual({ ...viewA, pageOffset: 0.9 });
+    expect(recents.find((recent) => recent.path === '/a.pdf')?.view).toEqual(stamped({ ...viewA, pageOffset: 0.9 }));
     expect(handleA.calls.some((call) => call.method === 'getSavedView')).toBe(true);
   });
 

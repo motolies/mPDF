@@ -22,7 +22,7 @@ use crate::engine::{DocEntry, Engine, lock};
 use crate::pages;
 use crate::queue::{ExportOutput, ExportSource, ExportTask, Job, PageSel, Priority, SaveFailure};
 use crate::thumb_cache::ThumbCache;
-use crate::types::{CacheInfo, DocId, DocumentInfo, PageEdit, PageRange};
+use crate::types::{CacheInfo, DocId, DocState, DocumentInfo, PageEdit, PageRange};
 
 /// 나누기 출력 이름의 일련번호 최소 자릿수입니다(`-001`).
 const SPLIT_NUMBER_WIDTH: usize = 3;
@@ -32,7 +32,7 @@ impl Engine {
     ///
     /// `target` 이 `None` 이면 열린 파일을 바꾸고, 있으면 그 경로에 새로 쓴 뒤 세션이 그 파일을 가리키게 합니다.
     /// 끝나면 보기용 핸들을 다시 열고 쪽 캐시·쪽 크기를 새로 만듭니다. `DocId` 는 그대로입니다.
-    /// 미저장 주석 연산이 남아 있거나, 쪽 목록이 비었거나, 같은 쪽이 두 번 있거나, 범위를 벗어나면
+    /// 미저장 변경(주석 연산·문서 상태 묶음)이 남아 있거나, 쪽 목록이 비었거나, 같은 쪽이 두 번 있거나, 범위를 벗어나면
     /// `CoreError::InvalidArgument` 입니다. 실패하면 파일과 세션은 바뀌지 않습니다.
     ///
     /// 결정을 기다리는 복구 연산(`take_recovered_ops`/`discard_recovered_ops` 전)도 지금 쪽 번호를 가리키므로
@@ -40,24 +40,34 @@ impl Engine {
     /// 결과 범위를 벗어나거나 겹치거나, 크기가 0 이하이거나 14400pt 를 넘어도 `InvalidArgument` 입니다. 대상·외부 변경
     /// 규칙은 `save_as` 와 같습니다(같은 파일이면 제자리, 다른 탭에서 열린 파일은 `TargetOpenElsewhere`,
     /// 제자리인데 다른 프로그램이 파일을 바꿨으면 `FileChanged`). 바꿀 것이 없으면 파일을 쓰지 않습니다.
+    ///
+    /// `doc_state` 는 **편집 뒤** 쪽 번호로 만든 문서 상태 묶음입니다. 쪽 편집과 한 번에 기록하므로 책갈피가 옛
+    /// 쪽 번호로 남는 파일은 생기지 않습니다. 값은 편집 뒤 쪽 수로 검사하고(`InvalidArgument`), `None` 이면
+    /// 파일의 묶음을 건드리지 않습니다. 응답의 `doc_state` 는 쓴 뒤 파일에 든 묶음입니다.
     pub fn apply_page_edits(
         &self,
         doc: DocId,
         edit: PageEdit,
         target: Option<&Path>,
+        doc_state: Option<DocState>,
     ) -> Result<DocumentInfo, CoreError> {
         let save_lock = Arc::clone(&self.entry(doc)?.save_lock);
         let _saving = lock(&save_lock);
         // 앞선 저장·쪽 편집이 문서 정보를 바꿨을 수 있으므로 잠금을 얻은 뒤 다시 읽습니다.
         let entry = self.entry(doc)?;
         pages::validate_edit(entry.page_sizes.len() as u32, &edit)?;
+        if let Some(state) = &doc_state {
+            state
+                .validate((edit.pages.len() + edit.blanks.len()) as u32)
+                .map_err(CoreError::InvalidArgument)?;
+        }
         let mut edits = lock(&entry.edits);
         if edits.closed {
             return Err(CoreError::UnknownDocument(doc));
         }
         if edits.has_unsaved() {
             return Err(CoreError::InvalidArgument(
-                "저장하지 않은 주석 연산(또는 복구를 기다리는 연산)이 있어 쪽을 편집할 수 없습니다. \
+                "저장하지 않은 변경(또는 복구를 기다리는 변경)이 있어 쪽을 편집할 수 없습니다. \
                  먼저 저장하거나 버려 주세요."
                     .into(),
             ));
@@ -72,6 +82,7 @@ impl Engine {
                 doc,
                 edit,
                 target: target.map(Path::to_path_buf),
+                doc_state,
                 reply,
             },
         );
@@ -111,6 +122,7 @@ impl Engine {
             thumb_key: key,
             path: saved.path,
             file_size: saved.opened.file_size,
+            doc_state: saved.opened.doc_state,
             edits: Arc::clone(&entry.edits),
             save_lock: Arc::clone(&entry.save_lock),
         });
@@ -129,6 +141,7 @@ impl Engine {
             page_count: updated.page_sizes.len() as u32,
             file_size: updated.file_size,
             recoverable_ops: 0,
+            doc_state: updated.doc_state.clone(),
         })
     }
 

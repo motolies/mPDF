@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Bookmark } from '../ipc/types';
 import { initialEdit, insertBlank, moveItems, pageMapping, toggleDeleteItems } from './edit-model';
-import { isIdentityMapping, mapBookPageStart, mapPageAfterEdit, remapBookmarks } from './mapping';
+import { mapBookPageStart, mapPageAfterEdit, remapBookmarks } from './mapping';
 
 /** 시험용 책갈피입니다. */
 const bookmark = (page: number, label = ''): Bookmark => ({ page, label, createdAt: page });
@@ -32,12 +32,6 @@ describe('쪽 대응', () => {
     ]);
   });
 
-  it('번호가 하나도 바뀌지 않는 대응을 알아봅니다', () => {
-    expect(isIdentityMapping({ newIndexOf: [0, 1, 2] })).toBe(true);
-    expect(isIdentityMapping({ newIndexOf: [0, 1, -1] })).toBe(false);
-    expect(isIdentityMapping({ newIndexOf: [1, 0] })).toBe(false);
-  });
-
   it('책갈피는 끼운 빈 쪽만큼 밀린 번호로 옮깁니다', () => {
     const size = () => ({ width: 595, height: 842 });
     // 0 1 2 3 → B 0 1 B 2 3 (맨 앞과 1쪽 뒤에 빈 쪽)
@@ -46,7 +40,6 @@ describe('쪽 대응', () => {
     const mapping = pageMapping(state, 4);
     expect(mapping.newIndexOf).toEqual([1, 2, 4, 5]);
     expect(remapBookmarks([bookmark(0), bookmark(2), bookmark(3)], mapping).map((item) => item.page)).toEqual([1, 4, 5]);
-    expect(isIdentityMapping(mapping)).toBe(false);
   });
 
   it('책 쪽 번호 맞춤은 새 번호로 옮기고, 그 쪽이 지워졌으면 뒤쪽의 가장 가까운 남은 쪽, 뒤에 없으면 풉니다', () => {

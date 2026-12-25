@@ -4,7 +4,7 @@ import { CROP_VERSION } from '../viewer/crop-plan';
 import type { Backend } from './backend';
 import { toIpcError } from './errors';
 import { MOCK_RECOGNIZED_TEXT, MOCK_REGION_TEXT, createMockBackend, mockCallsOf } from './mock';
-import { EMPTY_DOC_SETTINGS, type Bitmap, type DocSettings, type RegionRequest, type TileRequest } from './types';
+import { EMPTY_DOC_SETTINGS, type Bitmap, type DocSettings, type DocState, type RegionRequest, type TileRequest } from './types';
 
 /** 약속의 거부값을 잡아 돌려줍니다. 거부되지 않으면 시험을 실패시킵니다. */
 async function rejection(run: Promise<unknown>): Promise<unknown> {
@@ -237,5 +237,40 @@ describe('목 백엔드의 읽기 편의 기능', () => {
     });
     expect(info.pageCount).toBe(4);
     expect((await backend.applyPageEdits(docId, { pages: [{ source: 1, rotateBy: 0 }] })).pageCount).toBe(1);
+  });
+});
+
+describe('목 백엔드의 문서 상태 묶음', () => {
+  const state: DocState = {
+    bookmarks: [{ page: 3, label: '3장', createdAt: 1 }],
+    bookPageStart: 2,
+    view: { page: 5, pageOffset: 0.5, savedAt: 10 },
+  };
+
+  it('처음엔 없고, 미저장 묶음은 저장해야 파일에 남아 다시 열 때 보입니다', async () => {
+    const { backend, docId } = await opened();
+    await backend.setDocState(docId, state);
+    expect((await backend.openDocument('/mock/책.pdf')).docState).toBeNull();
+    await backend.save(docId);
+    expect((await backend.openDocument('/mock/책.pdf')).docState).toEqual(state);
+    expect(toIpcError(await rejection(backend.setDocState(docId, { ...state, bookPageStart: 40 }))).code).toBe('other');
+  });
+
+  it('다른 이름으로 저장하면 미저장 묶음을 새 파일에만 쓰고 응답에 싣습니다', async () => {
+    const { backend, docId } = await opened();
+    await backend.setDocState(docId, state);
+    expect((await backend.saveAs(docId, '/mock/사본.pdf')).docState).toEqual(state);
+    expect((await backend.openDocument('/mock/책.pdf')).docState).toBeNull();
+  });
+
+  it('쪽 편집은 미저장 묶음이 있으면 거절하고, 함께 받은 묶음을 저장본으로 삼아 돌려줍니다', async () => {
+    const { backend, docId } = await opened();
+    const edit = { pages: Array.from({ length: 10 }, (_, source) => ({ source, rotateBy: 0 as const })) };
+    await backend.setDocState(docId, state);
+    expect(toIpcError(await rejection(backend.applyPageEdits(docId, edit))).message).toMatch(/저장하지 않은 변경/);
+    await backend.save(docId);
+    expect((await backend.applyPageEdits(docId, edit)).docState).toEqual(state);
+    const moved = { ...state, bookmarks: [] };
+    expect((await backend.applyPageEdits(docId, edit, undefined, moved)).docState).toEqual(moved);
   });
 });

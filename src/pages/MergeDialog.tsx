@@ -4,6 +4,7 @@ import { Fragment, useEffect, useId, useRef, useState } from 'react';
 
 import { CloseIcon } from '../chrome/icons';
 import { getBackend } from '../ipc';
+import { useAnnotStore } from '../store/annots';
 import { fileNameOf, useDocsStore } from '../store/docs';
 import { dirtyOpenTitles, mergeToFile, type FileJobResult } from './actions';
 import { settlePagesDialog } from './dialogs';
@@ -53,7 +54,7 @@ export function MergeDialog({ requestId }: { requestId: number }) {
   const running = phase.kind === 'running';
   const paths = rows.map((item) => item.path);
   // 선택 함수가 새 배열을 돌려주면 매번 다시 그리게 되므로 문자열로 묶어 비교합니다.
-  const dirtyTitles = useDocsStore(() => dirtyOpenTitles(paths).join('\u0000'));
+  const dirtyTitles = useAnnotStore(() => dirtyOpenTitles(paths).join('\u0000'));
 
   // 줄을 옮기거나 뺀 뒤, 누른 단추(또는 이웃 줄·추가 단추)로 포커스를 되돌립니다.
   useEffect(() => {

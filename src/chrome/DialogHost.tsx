@@ -40,10 +40,10 @@ function RequestDialog({ request }: { request: DialogRequest }) {
         onClose={(value) => settleDialog(request.id, value || 'cancel')}
       >
         {single ? (
-          <p>‘{request.titles[0]}’의 주석 변경을 저장할까요? 저장하지 않으면 변경이 사라집니다.</p>
+          <p>‘{request.titles[0]}’의 주석·책갈피 변경을 저장할까요? 저장하지 않으면 변경이 사라집니다.</p>
         ) : (
           <>
-            <p>다음 문서의 주석 변경을 저장할까요? 저장하지 않으면 변경이 사라집니다.</p>
+            <p>다음 문서의 주석·책갈피 변경을 저장할까요? 저장하지 않으면 변경이 사라집니다.</p>
             <ul className="confirm-dialog__list">
               {request.titles.map((title, index) => (
                 <li key={`${index}-${title}`}>{title}</li>
@@ -89,11 +89,11 @@ function RequestDialog({ request }: { request: DialogRequest }) {
   );
 }
 
-/** 지난 실행에서 저장하지 못한 주석을 되살릴지 묻는 대화상자입니다. Esc 는 되살리기(되돌릴 수 있는 쪽)입니다. */
+/** 지난 실행에서 저장하지 못한 변경(주석·책갈피)을 되살릴지 묻는 대화상자입니다. Esc 는 되살리기(되돌릴 수 있는 쪽)입니다. */
 function RecoveryDialog({ prompt }: { prompt: RecoveryPrompt }) {
   return (
     <ConfirmDialog
-      title="저장하지 않은 주석이 있습니다"
+      title="저장하지 않은 변경이 있습니다"
       actions={[
         { value: 'discard', label: '버리기', tone: 'danger', separate: true },
         { value: 'restore', label: '되살리기', tone: 'primary', autoFocus: true },
@@ -101,7 +101,7 @@ function RecoveryDialog({ prompt }: { prompt: RecoveryPrompt }) {
       onClose={(value) => void useAnnotStore.getState().resolveRecovery(prompt.tabId, value !== 'discard')}
     >
       <p>
-        ‘{prompt.title}’에 지난번에 저장하지 못한 주석 변경 {prompt.count}개가 남아 있습니다. 되살릴까요?
+        ‘{prompt.title}’에 지난번에 저장하지 못한 주석·책갈피 변경 {prompt.count}개가 남아 있습니다. 되살릴까요?
       </p>
     </ConfirmDialog>
   );

@@ -14,8 +14,49 @@ export interface DocumentInfo {
   /**
    * 지난 실행에서 저장하지 못하고 남은 주석 연산 수입니다(비정상 종료 복구용).
    * 0 보다 크면 `takeRecoveredOps` 로 받아 되살리거나 `discardRecoveredOps` 로 버립니다.
+   * 저장하지 못한 문서 상태 묶음(책갈피·책 쪽 번호 맞춤)도 이 수에 들어갑니다.
    */
   recoverableOps: number;
+  /**
+   * 파일(PDF)에 저장돼 있는 문서 상태 묶음입니다. 없으면 null 이고, 값이 빠져 있어도(옛 백엔드·테스트) null 로 봅니다.
+   * `openDocument`·`saveAs`·`applyPageEdits` 의 응답에 실립니다. 미저장 변경은 반영되지 않습니다.
+   */
+  docState?: DocState | null;
+}
+
+/**
+ * PDF 안에 함께 기록하는 마지막 읽던 자리입니다. 배율은 PC마다 다른 값이라 넣지 않습니다.
+ * 미저장 변경으로 치지 않고, 다른 이유로 저장할 때 함께 기록합니다.
+ */
+export interface StateView {
+  /** 쪽 번호(0부터)입니다. */
+  page: number;
+  /** 쪽 높이에 대한 세로 위치 비율(0~1)입니다. */
+  pageOffset: number;
+  /** 기록한 시각(유닉스 밀리초)입니다. 앱 데이터의 `SavedView.savedAt` 과 견줘 최근 것을 씁니다. */
+  savedAt: number;
+}
+
+/**
+ * PDF 파일 안(첨부 파일 `mpdf-state.json`)에 보관하는 문서 상태 묶음입니다. 파일과 함께 다른 PC로 옮겨집니다.
+ * 책갈피와 책 쪽 번호 맞춤은 주석처럼 미저장 변경으로 쌓였다가 저장할 때 파일에 기록됩니다.
+ * 묶음은 언제나 값 전체를 바꿔 씁니다(일부만 고치는 연산은 없음).
+ */
+export interface DocState {
+  /** 쪽 순서의 책갈피입니다(한 쪽에 하나). */
+  bookmarks: Bookmark[];
+  /** 책 쪽 번호 맞춤(책의 1쪽에 해당하는 PDF 쪽 번호, 0부터)입니다. 맞추지 않았으면 null 입니다. */
+  bookPageStart: number | null;
+  /** 마지막 읽던 자리입니다. 기록한 적이 없으면 null 입니다. */
+  view: StateView | null;
+}
+
+/** `takeRecoveredOps` 의 응답입니다. 지난 실행에서 저장하지 못한 변경입니다. */
+export interface RecoveredEdits {
+  /** 주석 연산입니다(적용 순서). */
+  ops: AnnotOp[];
+  /** 저장하지 못한 문서 상태 묶음 가운데 마지막 것입니다. 없으면 null 입니다. */
+  docState: DocState | null;
 }
 
 /** 화면에 보이는 쪽 크기(pt)입니다. 회전과 CropBox 가 이미 반영돼 있습니다. */
@@ -155,8 +196,8 @@ export interface RecentFile {
 }
 
 /**
- * 책갈피 한 건입니다. PDF 파일이 아니라 앱 데이터에 파일 경로별로 보관합니다
- * (파일을 바꾸지 않으므로 저장·미저장 상태와 무관하고, 다른 뷰어에서는 보이지 않습니다).
+ * 책갈피 한 건입니다. PDF 파일 안의 문서 상태 묶음(`DocState`)에 보관합니다(다른 뷰어에서는 보이지 않음).
+ * 앱 데이터에 파일 경로별로 보관하던 옛 책갈피(`Backend.bookmarks`)도 같은 모양입니다.
  */
 export interface Bookmark {
   /** 쪽 번호(0부터)입니다. 한 쪽에 책갈피는 하나입니다. */
@@ -175,6 +216,11 @@ export interface SavedView {
   zoomMode: ZoomMode;
   /** `zoomMode` 가 'custom' 일 때의 배율입니다(1 = 100%). */
   zoom: number;
+  /**
+   * 저장한 시각(유닉스 밀리초)입니다. PDF 안의 `StateView.savedAt` 과 견줘 최근 것을 고르는 데 씁니다.
+   * 이 값을 두기 전에 저장한 기록에는 없습니다.
+   */
+  savedAt?: number;
 }
 
 /** 확대 방식입니다. */

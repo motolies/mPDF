@@ -5,6 +5,7 @@
 
 mod annot;
 mod annot_backend;
+mod doc_state;
 mod document;
 mod engine;
 mod engine_annot;

@@ -356,6 +356,7 @@ export function createTauriBackend(): Backend {
     listAnnotations: (docId, fromPage, pageCount) =>
       call('list_annotations', { docId, fromPage, pageCount }),
     applyAnnotationOps: (docId, ops) => call('apply_annotation_ops', { docId, ops }),
+    setDocState: (docId, state) => call('set_doc_state', { docId, state }),
     takeRecoveredOps: (docId) => call('take_recovered_ops', { docId }),
     discardRecoveredOps: (docId) => call('discard_recovered_ops', { docId }),
     save: (docId) => call('save', { docId }),
@@ -371,8 +372,8 @@ export function createTauriBackend(): Backend {
     },
     textBoxFont: () => call('text_box_font'),
 
-    applyPageEdits: (docId, edit, targetPath) =>
-      call('apply_page_edits', { docId, edit, targetPath: targetPath ?? null }),
+    applyPageEdits: (docId, edit, targetPath, docState) =>
+      call('apply_page_edits', { docId, edit, targetPath: targetPath ?? null, docState: docState ?? null }),
     extractPages: (docId, ranges, targetPath) => call('extract_pages', { docId, ranges, targetPath }),
     splitEvery: (docId, pagesPerFile, targetDir, baseName) =>
       call('split_every', { docId, pagesPerFile, targetDir, baseName }),

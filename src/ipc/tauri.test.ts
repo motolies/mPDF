@@ -16,7 +16,7 @@ import {
   saveFilterFor,
   createTauriBackend,
 } from './tauri';
-import { CANCELLED, type Bookmark, type DocSettings, type RegionRequest, type UpdateInfo } from './types';
+import { CANCELLED, type Bookmark, type DocSettings, type DocState, type RegionRequest, type UpdateInfo } from './types';
 
 // 명령 배선 시험에서만 invoke 를 바꿔 끼웁니다. 나머지 내보내기는 원래 것을 씁니다.
 vi.mock(import('@tauri-apps/api/core'), async (importOriginal) => ({
@@ -314,6 +314,7 @@ describe('createTauriBackend 명령 배선', () => {
   const view = { page: 1, pageOffset: 0.5, zoomMode: 'fit-width' as const, zoom: 1 };
   const point = { x: 1, y: 2 };
   const rect = { left: 10, bottom: 20, right: 110, top: 70 };
+  const docState: DocState = { bookmarks: [mark], bookPageStart: 2, view: { page: 1, pageOffset: 0.5, savedAt: 1798080561916 } };
   const region: RegionRequest = { docId: 1, page: 2, scale: 4, x: 8, y: 16, width: 400, height: 200, rotate: 90 };
   const settings: DocSettings = {
     layoutMode: 'spread',
@@ -361,14 +362,21 @@ describe('createTauriBackend 명령 배선', () => {
       'applyPageEdits(같은 파일)',
       (b) => b.applyPageEdits(1, { pages: [{ source: 2, rotateBy: 90 }] }),
       'apply_page_edits',
-      { docId: 1, edit: { pages: [{ source: 2, rotateBy: 90 }] }, targetPath: null },
+      { docId: 1, edit: { pages: [{ source: 2, rotateBy: 90 }] }, targetPath: null, docState: null },
     ],
     [
       'applyPageEdits(새 파일)',
       (b) => b.applyPageEdits(1, { pages: [{ source: 0, rotateBy: 0 }] }, '/out.pdf'),
       'apply_page_edits',
-      { docId: 1, edit: { pages: [{ source: 0, rotateBy: 0 }] }, targetPath: '/out.pdf' },
+      { docId: 1, edit: { pages: [{ source: 0, rotateBy: 0 }] }, targetPath: '/out.pdf', docState: null },
     ],
+    [
+      'applyPageEdits(문서 상태 묶음과 함께)',
+      (b) => b.applyPageEdits(1, { pages: [{ source: 0, rotateBy: 0 }] }, undefined, docState),
+      'apply_page_edits',
+      { docId: 1, edit: { pages: [{ source: 0, rotateBy: 0 }] }, targetPath: null, docState },
+    ],
+    ['setDocState', (b) => b.setDocState(1, docState), 'set_doc_state', { docId: 1, state: docState }],
     [
       'extractPages',
       (b) => b.extractPages(1, [{ first: 0, last: 2 }], '/part.pdf'),

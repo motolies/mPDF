@@ -1,0 +1,424 @@
+{
+  "rows": [
+    {
+      "existing": 0,
+      "kind": "classic-no-names",
+      "pass": true,
+      "problems": [],
+      "size": 17025,
+      "steps": [
+        {
+          "appended": 1270,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        },
+        {
+          "appended": 1275,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    },
+    {
+      "existing": 0,
+      "kind": "xrefstm-only",
+      "pass": true,
+      "problems": [],
+      "size": 16508,
+      "steps": [
+        {
+          "appended": 1233,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        },
+        {
+          "appended": 1237,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    },
+    {
+      "existing": 0,
+      "kind": "xrefstm-objstm",
+      "pass": true,
+      "problems": [],
+      "size": 16444,
+      "steps": [
+        {
+          "appended": 1233,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        },
+        {
+          "appended": 1237,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    },
+    {
+      "existing": 0,
+      "kind": "xrefstm-flate-predictor",
+      "pass": true,
+      "problems": [],
+      "size": 16415,
+      "steps": [
+        {
+          "appended": 1232,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        },
+        {
+          "appended": 1237,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    },
+    {
+      "existing": 0,
+      "kind": "linearized",
+      "pass": true,
+      "problems": [],
+      "size": 1535,
+      "steps": [
+        {
+          "appended": 1206,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        },
+        {
+          "appended": 1212,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    },
+    {
+      "existing": 0,
+      "kind": "multi-increment-classic",
+      "pass": true,
+      "problems": [],
+      "size": 17346,
+      "steps": [
+        {
+          "appended": 1284,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        },
+        {
+          "appended": 1288,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    },
+    {
+      "existing": 0,
+      "kind": "encrypted-rc4-128",
+      "pass": true,
+      "problems": [],
+      "size": 16984,
+      "steps": [
+        {
+          "appended": 1412,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        },
+        {
+          "appended": 1417,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    },
+    {
+      "existing": 0,
+      "kind": "encrypted-aes-128",
+      "pass": true,
+      "problems": [],
+      "size": 17454,
+      "steps": [
+        {
+          "appended": 1674,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        },
+        {
+          "appended": 1684,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    },
+    {
+      "existing": 0,
+      "kind": "encrypted-aes-256",
+      "pass": true,
+      "problems": [],
+      "size": 17598,
+      "steps": [
+        {
+          "appended": 1820,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        },
+        {
+          "appended": 1824,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    },
+    {
+      "existing": 0,
+      "kind": "names-without-embeddedfiles",
+      "pass": true,
+      "problems": [],
+      "size": 1281,
+      "steps": [
+        {
+          "appended": 1234,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        },
+        {
+          "appended": 1240,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    },
+    {
+      "existing": 2,
+      "kind": "attached-flat",
+      "pass": true,
+      "problems": [],
+      "size": 61741,
+      "steps": [
+        {
+          "appended": 1411,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        },
+        {
+          "appended": 1313,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    },
+    {
+      "existing": 2,
+      "kind": "attached-kids",
+      "pass": true,
+      "problems": [],
+      "size": 61932,
+      "steps": [
+        {
+          "appended": 1601,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        },
+        {
+          "appended": 1503,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    },
+    {
+      "existing": 2,
+      "kind": "attached-inline-filespec",
+      "pass": true,
+      "problems": [],
+      "size": 61655,
+      "steps": [
+        {
+          "appended": 1312,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        },
+        {
+          "appended": 1317,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    },
+    {
+      "existing": 2,
+      "kind": "attached-xrefstm-objstm",
+      "pass": true,
+      "problems": [],
+      "size": 61489,
+      "steps": [
+        {
+          "appended": 1366,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        },
+        {
+          "appended": 1280,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    },
+    {
+      "existing": 2,
+      "kind": "attached-rc4-128",
+      "pass": true,
+      "problems": [],
+      "size": 61800,
+      "steps": [
+        {
+          "appended": 1571,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        },
+        {
+          "appended": 1472,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    },
+    {
+      "existing": 2,
+      "kind": "attached-aes-128",
+      "pass": true,
+      "problems": [],
+      "size": 62131,
+      "steps": [
+        {
+          "appended": 1960,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        },
+        {
+          "appended": 1817,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    },
+    {
+      "existing": 2,
+      "kind": "attached-aes-256",
+      "pass": true,
+      "problems": [],
+      "size": 62269,
+      "steps": [
+        {
+          "appended": 2102,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        },
+        {
+          "appended": 1955,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    },
+    {
+      "existing": 0,
+      "kind": "hybrid-xrefstm",
+      "pass": true,
+      "problems": [],
+      "size": 17266,
+      "steps": [
+        {
+          "appended": 0,
+          "foreignStreamRewritten": false,
+          "fullReason": "혼합형(/XRefStm) 파일입니다",
+          "mode": "Full"
+        },
+        {
+          "appended": 1275,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    },
+    {
+      "existing": 0,
+      "kind": "broken-startxref",
+      "pass": true,
+      "problems": [],
+      "size": 17025,
+      "steps": [
+        {
+          "appended": 0,
+          "foreignStreamRewritten": false,
+          "fullReason": "원본 교차 참조를 읽지 못했습니다: 16465 위치가 교차 참조 구간이 아닙니다",
+          "mode": "Full"
+        },
+        {
+          "appended": 1275,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    },
+    {
+      "existing": 2,
+      "kind": "attached-broken-startxref",
+      "pass": true,
+      "problems": [],
+      "size": 61741,
+      "steps": [
+        {
+          "appended": 0,
+          "foreignStreamRewritten": false,
+          "fullReason": "원본 교차 참조를 읽지 못했습니다: 61337 위치가 교차 참조 구간이 아닙니다",
+          "mode": "Full"
+        },
+        {
+          "appended": 1311,
+          "foreignStreamRewritten": false,
+          "fullReason": null,
+          "mode": "Incremental"
+        }
+      ]
+    }
+  ]
+}

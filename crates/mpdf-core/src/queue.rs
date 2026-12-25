@@ -15,9 +15,9 @@ use std::time::SystemTime;
 use crate::CoreError;
 use crate::document::FileSnapshot;
 use crate::types::{
-    AnnotOp, Annotation, AnnotationChunk, Bitmap, DocId, OutlineNode, PageEdit, PageInfo, PageLink,
-    PageSize, PdfPoint, PdfRect, SaveMode, SearchChunk, SearchHit, TextBoxFont, TextSelection,
-    TileRequest,
+    AnnotOp, Annotation, AnnotationChunk, Bitmap, DocId, DocState, OutlineNode, PageEdit, PageInfo,
+    PageLink, PageSize, PdfPoint, PdfRect, SaveMode, SearchChunk, SearchHit, TextBoxFont,
+    TextSelection, TileRequest,
 };
 
 /// 요청 하나의 응답 채널입니다. 용량 1 이라 워커의 응답은 막히지 않습니다.
@@ -42,6 +42,8 @@ pub(crate) struct Opened {
     pub page_sizes: Vec<PageSize>,
     pub file_size: u64,
     pub modified: Option<std::time::SystemTime>,
+    /// 파일에 저장돼 있는 문서 상태 묶음(쪽 수에 맞춰 정리한 값)
+    pub doc_state: Option<DocState>,
 }
 
 /// 쪽 단위로 이어서 처리하는 검색 묶음의 진행 상태입니다.
@@ -84,7 +86,7 @@ pub(crate) struct Saved {
     pub mode: SaveMode,
     /// 세션이 이제 가리키는 파일(제자리 저장이면 원래 경로)
     pub path: PathBuf,
-    /// 다시 연 보기용 핸들의 쪽 크기·파일 크기·수정 시각
+    /// 다시 연 보기용 핸들의 쪽 크기·파일 크기·수정 시각·문서 상태 묶음
     pub opened: Opened,
 }
 
@@ -228,21 +230,25 @@ pub(crate) enum Job {
         rect: PdfRect,
         reply: Reply<String>,
     },
-    /// 미저장 연산을 `target`(없으면 지금 경로)에 기록하고 보기용 핸들을 다시 엽니다.
+    /// 미저장 주석 연산과 문서 상태 묶음(있으면)을 `target`(없으면 지금 경로)에 한 번에 기록하고 보기용
+    /// 핸들을 다시 엽니다.
     Save {
         doc: DocId,
         ops: Vec<AnnotOp>,
+        doc_state: Option<DocState>,
         target: Option<PathBuf>,
         reply: SyncSender<Result<Saved, SaveFailure>>,
     },
     TextBoxFont {
         reply: Reply<TextBoxFont>,
     },
-    /// 쪽 편집을 `target`(없으면 지금 경로)에 기록하고 보기용 핸들을 다시 엽니다(M3).
+    /// 쪽 편집과 새 쪽 번호의 문서 상태 묶음(있으면)을 `target`(없으면 지금 경로)에 한 번에 기록하고
+    /// 보기용 핸들을 다시 엽니다(M3).
     EditPages {
         doc: DocId,
         edit: PageEdit,
         target: Option<PathBuf>,
+        doc_state: Option<DocState>,
         reply: SyncSender<Result<Saved, SaveFailure>>,
     },
     /// 쪽을 새 파일로 내보냅니다(M3). 묶음 하나를 처리할 때마다 큐에 양보합니다.

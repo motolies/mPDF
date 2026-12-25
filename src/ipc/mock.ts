@@ -13,6 +13,7 @@ import {
   type Bitmap,
   type Bookmark,
   type DocSettings,
+  type DocState,
   type DocumentInfo,
   type PageLink,
   type PageSize,
@@ -257,6 +258,9 @@ export function createMockBackend(): Backend {
   /** 문서별로 "파일에 저장된" 주석과 미저장 연산입니다. */
   const saved = new Map<number, Annotation[]>();
   const pending = new Map<number, AnnotOp[]>();
+  /** 파일 경로별로 "파일에 저장된" 문서 상태 묶음과, 문서별 미저장 묶음(마지막 것)입니다. */
+  const savedStates = new Map<string, DocState>();
+  const pendingStates = new Map<number, DocState>();
   /** 파일 경로별 보기 설정입니다. */
   const docSettings = new Map<string, DocSettings>();
   let fullscreen = false;
@@ -286,6 +290,22 @@ export function createMockBackend(): Backend {
     return info;
   }
 
+  /** 묶음에 쪽 수를 넘는 값이 있으면 Rust 처럼 거절합니다. */
+  function checkState(state: DocState, pageCount: number): void {
+    const pages = [...state.bookmarks.map((bookmark) => bookmark.page), state.bookPageStart ?? 0, state.view?.page ?? 0];
+    if (pages.some((page) => page < 0 || page >= pageCount)) throw new IpcFailure('other', '문서에 없는 쪽이 들어 있습니다');
+  }
+
+  /** 미저장 묶음을 `path` 파일의 저장본으로 삼습니다. 없으면 그대로 둡니다. */
+  function flushState(docId: number, path: string): void {
+    const state = pendingStates.get(docId);
+    if (state) savedStates.set(path, state);
+    pendingStates.delete(docId);
+  }
+
+  /** 파일에 저장된 묶음의 사본입니다. 없으면 null 입니다. */
+  const savedState = (path: string): DocState | null => structuredClone(savedStates.get(path) ?? null);
+
   const backend: Backend = {
     pdfiumVersion: async () => ({ apiVersion: 'mock', libraryPath: '(mock)' }),
 
@@ -298,6 +318,7 @@ export function createMockBackend(): Backend {
         pageCount: MOCK_PAGE_COUNT,
         fileSize: 0,
         recoverableOps: 0,
+        docState: savedState(path),
       };
       saved.set(info.docId, sampleAnnotations());
       pending.set(info.docId, []);
@@ -307,6 +328,7 @@ export function createMockBackend(): Backend {
     },
     closeDocument: async (docId) => {
       docs.delete(docId);
+      pendingStates.delete(docId);
     },
 
     pageSizes: async () => Array.from({ length: MOCK_PAGE_COUNT }, () => ({ ...A4 })),
@@ -396,12 +418,18 @@ export function createMockBackend(): Backend {
     applyAnnotationOps: async (docId, ops) => {
       pending.get(docId)?.push(...ops);
     },
-    takeRecoveredOps: async () => [],
+    setDocState: async (docId, state) => {
+      checkState(state, requireDoc(docId).pageCount);
+      pendingStates.set(docId, structuredClone(state));
+    },
+    takeRecoveredOps: async () => ({ ops: [], docState: null }),
     discardRecoveredOps: async () => {},
     save: async (docId) => {
       const ops = pending.get(docId) ?? [];
       saved.set(docId, applyOps(saved.get(docId) ?? [], ops));
       pending.set(docId, []);
+      const info = docs.get(docId);
+      if (info) flushState(docId, info.path);
       return { fileSize: 0, mode: 'incremental', appliedOps: ops.length };
     },
     saveAs: async (docId, path) => {
@@ -410,7 +438,12 @@ export function createMockBackend(): Backend {
       const ops = pending.get(docId) ?? [];
       saved.set(docId, applyOps(saved.get(docId) ?? [], ops));
       pending.set(docId, []);
-      const next = { ...info, path };
+      // 새 파일은 원본의 사본이므로 원본에 저장된 묶음도 따라가고, 미저장 묶음이 있으면 새 파일에만 씁니다.
+      const original = savedState(info.path);
+      if (original) savedStates.set(path, original);
+      else savedStates.delete(path);
+      flushState(docId, path);
+      const next = { ...info, path, docState: savedState(path) };
       docs.set(docId, next);
       return next;
     },
@@ -418,14 +451,21 @@ export function createMockBackend(): Backend {
     textBoxFont: async () => ({ family: 'sans-serif', lineHeight: 1.3 }),
 
     // 목은 쪽 그림·크기를 고정해 두므로 쪽 편집은 받은 값만 확인하고, 결과 쪽 수(남긴 쪽 + 끼운 빈 쪽)와
-    // 경로만 바꾼 문서 정보를 돌려줍니다.
-    applyPageEdits: async (docId, edit, targetPath) => {
+    // 경로, 함께 받은 문서 상태 묶음만 바꾼 문서 정보를 돌려줍니다.
+    applyPageEdits: async (docId, edit, targetPath, docState) => {
       const info = docs.get(docId);
       if (!info) throw unknownDocument(docId);
       if (edit.pages.length === 0) throw new IpcFailure('other', '모든 쪽을 지울 수는 없습니다');
-      if ((pending.get(docId) ?? []).length > 0) throw new IpcFailure('other', '저장하지 않은 주석이 있습니다');
+      if ((pending.get(docId) ?? []).length > 0 || pendingStates.has(docId)) {
+        throw new IpcFailure('other', '저장하지 않은 변경이 있습니다');
+      }
       const pageCount = edit.pages.length + (edit.blanks?.length ?? 0);
-      const next = { ...info, path: targetPath ?? info.path, pageCount };
+      if (docState) checkState(docState, pageCount);
+      const path = targetPath ?? info.path;
+      const written = docState ? structuredClone(docState) : savedState(info.path);
+      if (written) savedStates.set(path, written);
+      else savedStates.delete(path);
+      const next = { ...info, path, pageCount, docState: savedState(path) };
       docs.set(docId, next);
       return next;
     },

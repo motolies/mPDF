@@ -41,6 +41,8 @@ export function AnnotationTools() {
   const setTool = useAnnotStore((state) => state.setTool);
   const setSticky = useAnnotStore((state) => state.setToolSticky);
   const tab = useAnnotStore((state) => (activeTabId ? state.tabs.get(activeTabId) : undefined));
+  // 저장 단추는 주석뿐 아니라 책갈피·책 쪽 번호 맞춤의 변경에도 켜집니다.
+  const unsaved = useDocsStore((state) => state.tabs.find((item) => item.id === activeTabId)?.dirty ?? false);
   const hasDoc = activeTabId !== null;
   const toolsDisabled = !hasDoc || overviewOpen;
 
@@ -121,9 +123,9 @@ export function AnnotationTools() {
               label="저장"
               shortcut="Mod+S"
               hint={tab?.saving ? '— 저장하는 중입니다' : undefined}
-              disabled={!tab?.dirty || tab.saving}
+              disabled={!unsaved || tab?.saving}
               onClick={() => runCommand('save', 'ui')}
-              className={tab?.dirty ? 'tool-button--attention' : undefined}
+              className={unsaved ? 'tool-button--attention' : undefined}
             >
               <SaveIcon />
             </ToolButton>

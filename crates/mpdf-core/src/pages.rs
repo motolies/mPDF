@@ -49,10 +49,10 @@ use pdfium_render::prelude::{
 };
 
 use crate::CoreError;
-use crate::annot_backend::SaveDocument;
+use crate::annot_backend::{SaveDocument, WriteState};
 use crate::document::{Document, FileSnapshot};
 use crate::queue::{ExportOutput, ExportProgress, PageSel};
-use crate::types::{BlankPage, PageEdit, PageEditEntry, PageSize, SaveMode};
+use crate::types::{BlankPage, DocState, PageEdit, PageEditEntry, PageSize, SaveMode};
 
 /// 한 번의 저장 단계에서 불러올 쪽 수의 기본 상한입니다(실제 스캔 책에서 약 40MB).
 ///
@@ -385,7 +385,8 @@ impl Drop for LoadedPage<'_> {
 /// 호출자가 지웁니다. 모든 단계가 증분 저장이었으면 `Incremental` 입니다.
 ///
 /// 불러올 쪽을 `pass_loads` 개씩 나눠 단계마다 저장하고, 마지막 단계에서 삭제·옮기기와 크기 검사를
-/// 합니다. 끝나면 옮긴 쪽의 지문을 새 핸들로 다시 확인합니다.
+/// 합니다. `state`(쓰는 함수, 새 쪽 번호의 문서 상태 묶음)가 있으면 그 뒤에 같은 단계에서 기록합니다.
+/// 끝나면 옮긴 쪽의 지문을 새 핸들로 다시 확인합니다.
 pub(crate) fn write_edit(
     pdfium: &Pdfium,
     save: SaveDocument,
@@ -393,6 +394,7 @@ pub(crate) fn write_edit(
     temp: &Path,
     plan: &EditPlan,
     pass_loads: usize,
+    state: Option<(WriteState, &DocState)>,
 ) -> Result<SaveMode, CoreError> {
     let mut signatures: HashMap<u32, Signature> = HashMap::new();
     let batches: Vec<&[PageLoad]> = if plan.loads.is_empty() {
@@ -410,6 +412,9 @@ pub(crate) fn write_edit(
             }
             if index == last {
                 restructure(b, raw, plan)?;
+                if let Some((write_state, state)) = state {
+                    write_state(b, raw, state)?;
+                }
             }
             Ok(())
         };

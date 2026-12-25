@@ -33,8 +33,8 @@ use crate::render::{self, MAX_RENDER_SIDE, MAX_TILE_PIXELS};
 use crate::text;
 use crate::thumb_cache::ThumbCache;
 use crate::types::{
-    Bitmap, DocId, DocumentInfo, OutlineNode, PageInfo, PageLink, PageSize, PdfPoint, PdfRect,
-    SearchChunk, SearchOptions, TextSelection, TileRequest,
+    Bitmap, DocId, DocState, DocumentInfo, OutlineNode, PageInfo, PageLink, PageSize, PdfPoint,
+    PdfRect, SearchChunk, SearchOptions, TextSelection, TileRequest,
 };
 use crate::worker::{self, Tuning};
 
@@ -51,6 +51,8 @@ pub(crate) struct DocEntry {
     /// 세션이 가리키는 파일입니다(다른 이름으로 저장하면 바뀝니다).
     pub(crate) path: PathBuf,
     pub(crate) file_size: u64,
+    /// 그 파일에 저장돼 있는 문서 상태 묶음입니다(미저장 변경은 반영하지 않습니다).
+    pub(crate) doc_state: Option<DocState>,
     /// 미저장 연산·복구 대기 연산·저널 키입니다. 저널 파일 쓰기도 이 잠금 안에서만 합니다.
     pub(crate) edits: Arc<Mutex<EditState>>,
     /// 같은 문서의 저장을 한 번에 하나씩만 하게 합니다.
@@ -135,7 +137,8 @@ impl Engine {
     /// 경로로 문서를 열고 세션을 만듭니다. 파일 전체를 메모리에 올리지 않습니다.
     ///
     /// 열면서 모든 쪽의 표시 크기를 읽어 두므로 이후 `page_sizes` 는 워커를 거치지 않습니다.
-    /// 이 파일(같은 경로·크기·수정 시각)의 저널이 남아 있으면 그 연산 수를 `recoverable_ops` 로 알립니다.
+    /// 이 파일(같은 경로·크기·수정 시각)의 저널이 남아 있으면 그 변경 수(주석 연산과 문서 상태
+    /// 묶음 항목)를 `recoverable_ops` 로 알립니다. 파일에 든 문서 상태 묶음은 `doc_state` 로 돌려줍니다.
     pub fn open_document(&self, path: &Path) -> Result<DocumentInfo, CoreError> {
         let opened = self.call(Priority::Control, None, None, |reply| Job::Open {
             path: path.to_path_buf(),
@@ -151,6 +154,7 @@ impl Engine {
             thumb_key: key,
             path: path.to_path_buf(),
             file_size: opened.file_size,
+            doc_state: opened.doc_state.clone(),
             page_sizes: opened.page_sizes,
         };
         self.docs
@@ -163,12 +167,13 @@ impl Engine {
             page_count,
             file_size: opened.file_size,
             recoverable_ops,
+            doc_state: opened.doc_state,
         })
     }
 
     /// 세션을 닫고 쪽 캐시와 대기 중인 요청을 정리합니다.
     ///
-    /// 미저장 주석 연산이 남아 있으면 버리는 것으로 보고 저널도 지웁니다(계약, `src/ipc/backend.ts`).
+    /// 미저장 변경(주석 연산·문서 상태 묶음)이 남아 있으면 버리는 것으로 보고 저널도 지웁니다(계약, `src/ipc/backend.ts`).
     ///
     /// 이 문서의 대기 요청은 `Cancelled` 로 응답하고, 이미 처리 중인 요청은 끝난 뒤 닫습니다.
     /// 정상적으로 닫는 것은 미저장 연산을 버리기로 한 것이므로 저널도 지웁니다.

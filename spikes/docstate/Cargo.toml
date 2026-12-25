@@ -1,0 +1,32 @@
+[package]
+name = "docstate-spike"
+version = "0.0.0"
+# 포함하는 저장 모듈(crates/mpdf-core/src/save)이 2024 판 문법(let 사슬)을 씁니다.
+edition = "2024"
+publish = false
+
+# 저장소 루트 워크스페이스와 떨어진 독립 프로젝트로 빌드합니다.
+[workspace]
+
+[[bin]]
+name = "docstate"
+path = "src/main.rs"
+
+# 500MB 급 합성 스캔 문서 생성기(spikes/synth)를 그대로 빌드합니다.
+[[bin]]
+name = "synth"
+path = "../synth/src/main.rs"
+
+[dependencies]
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+libc = "0.2"
+lopdf = "0.48"
+miniz_oxide = "0.8"
+# 이름만 mpdf-core 인 대역 크레이트입니다(shim/src/lib.rs 머리 주석).
+mpdf-core = { path = "shim" }
+pdfium-render = "0.9.8"
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+debug = false

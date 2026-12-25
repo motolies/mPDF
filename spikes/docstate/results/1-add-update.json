@@ -1,0 +1,117 @@
+{
+  "edge": {
+    "attachmentCountAfterUpdate": 3,
+    "emptyWriteRejected": true,
+    "limits": {
+      "atMaxLen": {
+        "appended": 1897,
+        "payload": 1048576,
+        "problems": []
+      },
+      "manyAttachments": {
+        "appended": 28576,
+        "existing": 200,
+        "mutateMs": 0.722959,
+        "problems": []
+      },
+      "writeTwiceInOneSave": {
+        "abandonedStreamInFile": true,
+        "appended": 1885,
+        "problems": []
+      }
+    },
+    "maxLenExceededIsNone": true,
+    "missingNameIsNone": true,
+    "otherTreeKeySameFileName": {
+      "count": 1,
+      "mode": "Incremental",
+      "problems": []
+    },
+    "treeKeyTakenByOtherFileName": "Err(\"첨부 mpdf-state.json 을 더하지 못했습니다\")"
+  },
+  "negativeControl": {
+    "brokenStartxref": [
+      "구조 검사: 62851 위치가 교차 참조 구간이 아닙니다"
+    ],
+    "missingOther": [
+      "PDFium 첨부가 다름: [\"a-report.bin\", \"mpdf-state.json\", \"z-memo.txt\"]",
+      "PDFKit 첨부가 다름: {\"annotations\":[],\"attachments\":[\"a-report.bin\",\"mpdf-state.json\",\"z-memo.txt\"],\"locked\":false,\"open\":true,\"pages\":3}"
+    ],
+    "wrongContent": [
+      "PDFium 첨부가 다름: [\"a-report.bin\", \"mpdf-state.json\", \"z-memo.txt\"]",
+      "read_attachment 결과가 다름",
+      "PDFKit 첨부가 다름: {\"annotations\":[],\"attachments\":[\"a-report.bin\",\"mpdf-state.json\",\"z-memo.txt\"],\"locked\":false,\"open\":true,\"pages\":3}"
+    ]
+  },
+  "rows": [
+    {
+      "addAppended": 1411,
+      "fullReason": null,
+      "method": "overwrite",
+      "mode": "Incremental",
+      "newObjects": [
+        "1: dict[Names,Pages,Type]",
+        "2: dict[Count,Kids,Type]",
+        "11: dict[EF,F,Type,UF]",
+        "14: dict[EmbeddedFiles]",
+        "15: dict[EF,F,Type,UF]",
+        "17: stream 420B"
+      ],
+      "oldStreamRewritten": false,
+      "pass": true,
+      "payload": 1994,
+      "problems": [
+        [],
+        []
+      ],
+      "updateAppended": 1313
+    },
+    {
+      "addAppended": 1411,
+      "fullReason": null,
+      "method": "delete-add",
+      "mode": "Incremental",
+      "newObjects": [
+        "1: dict[Names,Pages,Type]",
+        "2: dict[Count,Kids,Type]",
+        "11: dict[EF,F,Type,UF]",
+        "13: dict[EF,F,Type,UF]",
+        "14: dict[EmbeddedFiles]",
+        "15: dict[EF,F,Type,UF]",
+        "17: dict[EF,F,Type,UF]",
+        "18: stream 420B"
+      ],
+      "oldStreamRewritten": false,
+      "pass": true,
+      "payload": 1994,
+      "problems": [
+        [],
+        []
+      ],
+      "updateAppended": 1529
+    },
+    {
+      "addAppended": 1411,
+      "fullReason": null,
+      "method": "read-then-overwrite",
+      "mode": "Incremental",
+      "newObjects": [
+        "1: dict[Names,Pages,Type]",
+        "2: dict[Count,Kids,Type]",
+        "11: dict[EF,F,Type,UF]",
+        "14: dict[EmbeddedFiles]",
+        "15: dict[EF,F,Type,UF]",
+        "16: stream 420B",
+        "17: stream 420B"
+      ],
+      "oldStreamRewritten": true,
+      "pass": true,
+      "payload": 1994,
+      "problems": [
+        [],
+        []
+      ],
+      "updateAppended": 1923
+    }
+  ]
+}

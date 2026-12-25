@@ -4,7 +4,7 @@ vi.mock('../viewer', () => import('../chrome/testing/viewer-double'));
 
 import { setBackend, type Backend, type Bookmark } from '../ipc';
 import { createMockBackend } from '../ipc/mock';
-import { bookmarkLabel, normalizeBookmarks, resetBookmarkStore, useBookmarkStore } from './bookmarks';
+import { bookmarkLabel, clearLegacyBookmarks, normalizeBookmarks, resetBookmarkStore, useBookmarkStore } from './bookmarks';
 import { resetDocsStore, useDocsStore } from './docs';
 
 /** 책갈피 호출을 기록하는 목 백엔드를 끼웁니다. `initial` 은 경로별 처음 책갈피입니다. */
@@ -76,10 +76,12 @@ describe('책갈피 읽기와 쓰기', () => {
     ]);
   });
 
-  it('켜고 끄고 이름을 바꾸고 지울 때마다 쪽 순서 목록 전체를 그 경로에 씁니다', async () => {
+  it('켜고 끄고 이름을 바꾸고 지우면 쪽 순서 목록이 바뀌고, 앱 데이터에는 쓰지 않습니다', async () => {
     const env = bookmarkBackend();
     const tabId = await openTab('/a.pdf');
     const store = useBookmarkStore.getState();
+    const seen: Array<string[] | undefined> = [];
+    const off = useBookmarkStore.subscribe((state) => seen.push(state.tabs.get(tabId)?.list.map((b) => `${b.page}:${b.label}`)));
 
     await store.toggle(tabId, 7);
     await store.toggle(tabId, 3);
@@ -87,14 +89,9 @@ describe('책갈피 읽기와 쓰기', () => {
     await store.toggle(tabId, 3);
     await store.remove(tabId, 7);
 
-    expect(env.writes.map((write) => [write.path, write.list.map((b) => `${b.page}:${b.label}`)])).toEqual([
-      ['/a.pdf', ['7:']],
-      ['/a.pdf', ['3:', '7:']],
-      ['/a.pdf', ['3:', '7:부록']],
-      ['/a.pdf', ['7:부록']],
-      ['/a.pdf', []],
-    ]);
-    expect(pagesOf(tabId)).toEqual([]);
+    off();
+    expect(seen).toEqual([['7:'], ['3:', '7:'], ['3:', '7:부록'], ['7:부록'], []]);
+    expect(env.writes).toEqual([]);
   });
 
   it('읽기가 끝나기 전에 바꾸면 읽은 목록 위에 반영합니다', async () => {
@@ -113,40 +110,36 @@ describe('책갈피 읽기와 쓰기', () => {
     ]);
   });
 
-  it('다른 이름으로 저장해 경로가 바뀌면 지금 목록을 새 경로에도 쓰고, 원래 경로의 책갈피는 그대로 둡니다', async () => {
-    const env = bookmarkBackend({ '/a.pdf': [{ page: 4, label: '표', createdAt: 1 }] });
+  it('파일에 묶음이 있으면 그 책갈피를 바로 쓰고 앱 데이터의 옛 책갈피는 읽지 않습니다', async () => {
+    const env = bookmarkBackend({ '/a.pdf': [{ page: 1, label: '옛것', createdAt: 1 }] });
+    const reads = vi.spyOn(env.backend, 'bookmarks');
+    env.backend.openDocument = async (path) => ({
+      ...(await env.mock.openDocument(path)),
+      docState: { bookmarks: [{ page: 4, label: '표', createdAt: 1 }], bookPageStart: null, view: null },
+    });
     const tabId = await openTab('/a.pdf');
-    const tab = useDocsStore.getState().tabs[0];
-    if (!tab) throw new Error('탭이 없습니다');
-
-    await useDocsStore.getState().replaceTabDoc(tabId, { ...tab.doc, path: '/copy.pdf' });
-    await vi.waitFor(() => expect(env.writes.some((write) => write.path === '/copy.pdf')).toBe(true));
-
-    expect(await env.mock.bookmarks('/copy.pdf')).toEqual([{ page: 4, label: '표', createdAt: 1 }]);
-    expect(await env.mock.bookmarks('/a.pdf')).toEqual([{ page: 4, label: '표', createdAt: 1 }]);
-
-    await useBookmarkStore.getState().toggle(tabId, 8);
-    expect(env.writes.at(-1)?.path).toBe('/copy.pdf');
+    expect(pagesOf(tabId)).toEqual([[4, '표']]);
+    expect(reads).not.toHaveBeenCalled();
   });
 
-  it('읽기·쓰기에 실패하면 알림을 남기고 화면 상태는 유지합니다', async () => {
+  it('옛 책갈피를 읽지 못하면 알림을 남기고, 지우라고 해도 지우지 않습니다', async () => {
     const env = bookmarkBackend();
     env.backend.bookmarks = async () => {
       throw new Error('앱 데이터를 읽을 수 없습니다');
     };
     const tabId = await openTab('/a.pdf');
     expect(pagesOf(tabId)).toEqual([]);
-    expect(useDocsStore.getState().notices[0]?.message).toBe('책갈피를 읽지 못했습니다.');
+    expect(useDocsStore.getState().notices[0]?.message).toBe(
+      '책갈피를 읽지 못했습니다. 이 문서에서는 책갈피·책 쪽 번호 변경이 저장되지 않습니다. 문서를 닫았다가 다시 열어 주세요.',
+    );
 
-    env.backend.setBookmarks = async () => {
-      throw new Error('디스크가 가득 찼습니다');
-    };
     await useBookmarkStore.getState().toggle(tabId, 2);
     expect(pagesOf(tabId)).toEqual([[2, '']]);
-    expect(useDocsStore.getState().notices.map((notice) => notice.message)).toContain('책갈피를 저장하지 못했습니다.');
+    await clearLegacyBookmarks(tabId);
+    expect(env.writes).toEqual([]);
   });
 
-  it('replaceAll 은 목록 전체를 바꿔 쓰고(쪽 순 정렬), 늦게 끝난 처음 읽기가 덮어쓰지 않습니다', async () => {
+  it('replaceAll 은 목록 전체를 바꾸고(쪽 순 정렬), 늦게 끝난 처음 읽기가 덮어쓰지 않습니다', async () => {
     const env = bookmarkBackend({ '/a.pdf': [{ page: 1, label: '옛 쪽', createdAt: 1 }] });
     const release = env.holdNextRead();
     const tabId = (await useDocsStore.getState().openPath('/a.pdf')) ?? '';
@@ -159,7 +152,6 @@ describe('책갈피 읽기와 쓰기', () => {
     release();
     await replacing;
     // 붙잡았던 읽기가 끝난 뒤에도 바꾼 목록이 남습니다.
-    await vi.waitFor(() => expect(env.writes).toHaveLength(1));
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(pagesOf(tabId)).toEqual([
@@ -167,13 +159,7 @@ describe('책갈피 읽기와 쓰기', () => {
       [6, '옮긴 쪽'],
     ]);
     expect(useBookmarkStore.getState().tabs.get(tabId)?.loaded).toBe(true);
-    expect(env.writes[0]).toEqual({
-      path: '/a.pdf',
-      list: [
-        { page: 0, label: '', createdAt: 2 },
-        { page: 6, label: '옮긴 쪽', createdAt: 1 },
-      ],
-    });
+    expect(env.writes).toEqual([]);
 
     // 이어서 켜고 끄면 바꾼 목록 위에 반영합니다.
     await useBookmarkStore.getState().toggle(tabId, 0);
@@ -181,9 +167,9 @@ describe('책갈피 읽기와 쓰기', () => {
   });
 
   it('replaceAll 은 없는 탭이면 아무것도 하지 않습니다', async () => {
-    const env = bookmarkBackend();
+    bookmarkBackend();
     await useBookmarkStore.getState().replaceAll('없는-탭', [{ page: 1, label: '', createdAt: 1 }]);
-    expect(env.writes).toEqual([]);
+    expect(useBookmarkStore.getState().tabs.size).toBe(0);
   });
 
   it('탭이 닫히면 그 탭의 책갈피 상태를 지웁니다', async () => {
@@ -246,7 +232,7 @@ describe('책갈피 이름 고치기', () => {
   });
 
   it('빈 채 확정하거나 취소하면 이름 없이(N쪽) 두고, 확정한 이름은 줄바꿈 없이 저장합니다', async () => {
-    const env = bookmarkBackend();
+    bookmarkBackend();
     const tabId = await openTab('/a.pdf');
     const store = () => useBookmarkStore.getState();
 
@@ -263,14 +249,13 @@ describe('책갈피 이름 고치기', () => {
     store().startRename(tabId, 2);
     store().finishRename('  아주 긴\n두 줄 이름  ');
     await vi.waitFor(() => expect(pagesOf(tabId)).toEqual([[2, '아주 긴 두 줄 이름']]));
-    expect(env.writes.at(-1)?.list.map((bookmark) => bookmark.label)).toEqual(['아주 긴 두 줄 이름']);
   });
 
-  it('이름이 그대로면 쓰지 않고, 없는 책갈피는 고치기를 시작하지 않으며, 고치는 중이 아니면 끝내기는 null 입니다', async () => {
-    const env = bookmarkBackend({ '/a.pdf': [{ page: 1, label: '부록', createdAt: 1 }] });
+  it('이름이 그대로면 목록을 바꾸지 않고, 없는 책갈피는 고치기를 시작하지 않으며, 고치는 중이 아니면 끝내기는 null 입니다', async () => {
+    bookmarkBackend({ '/a.pdf': [{ page: 1, label: '부록', createdAt: 1 }] });
     const tabId = await openTab('/a.pdf');
     const store = () => useBookmarkStore.getState();
-    const writes = env.writes.length;
+    const before = store().tabs.get(tabId);
 
     store().startRename(tabId, 1);
     store().finishRename(' 부록 ');
@@ -278,7 +263,7 @@ describe('책갈피 이름 고치기', () => {
     expect(store().renaming).toBeNull();
     expect(store().finishRename('무엇')).toBeNull();
     await Promise.resolve();
-    expect(env.writes.length).toBe(writes);
+    expect(store().tabs.get(tabId)).toBe(before);
   });
 
   it('탭이 닫히면 그 탭의 이름 고치기를 풉니다', async () => {
