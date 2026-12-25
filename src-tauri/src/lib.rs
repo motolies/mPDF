@@ -18,6 +18,8 @@ mod recent;
 mod region;
 mod runtime_profile;
 mod sessions;
+mod update_store;
+mod updater;
 mod window;
 
 /// 코어의 시험용 PDF 작성기입니다(글자 인식 시험이 엔진으로 그릴 문서). 크레이트의 다른 항목에 의존하지
@@ -37,9 +39,12 @@ use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 ///   있어 대기 목록은 여기서 등록합니다).
 /// - `setup`: PDFium 엔진을 한 번 시작하고 최근 파일·책갈피·책별 보기 설정 저장소를 준비합니다. 실패해도
 ///   앱은 뜨고 명령이 오류 메시지를 돌려줍니다.
+/// - 인앱 업데이트(`updater`): 공식 릴리스 빌드에서만 켜지고, 자동 확인은 시작 뒤 배경에서 돕니다. 시작할 때 지난
+///   업데이트가 남긴 폴더를 지우고, 준비해 둔 새 버전은 앱이 끝날 때 적용합니다. 업데이트로
+///   다시 시작했으면 그때 열려 있던 파일을 대기 목록에 넣어 다시 열고, 준비가 끝나면 창을 앞으로 가져옵니다.
 /// - 바깥 주소 열기(`open_external`)는 opener 플러그인의 Rust 함수만 부르므로 플러그인을 등록하지 않습니다
 ///   (화면에 여는 권한이 생기지 않습니다).
-/// - 실행 루프: macOS 파일 연결로 들어온 경로를 프런트로 전달합니다.
+/// - 실행 루프: macOS 파일 연결로 들어온 경로를 프런트로 전달하고, 업데이트 재시작 뒤 창을 앞으로 가져옵니다.
 /// - macOS 메뉴: Quit(Cmd+Q) 이 프런트 닫기 처리기를 거치게 하고, 탭 닫기·저장·실행 취소 같은 단축키를
 ///   메뉴 명령으로 프런트에 보냅니다(`menu` 모듈).
 /// - 창 닫기 감시: 닫기 요청에 프런트가 응답하지 않으면 창을 강제로 닫습니다(`close_watch` 모듈).
@@ -84,6 +89,19 @@ pub fn run() {
             app.manage(recent::RecentState::init(app.handle()));
             app.manage(bookmarks::BookmarkState::init(app.handle()));
             app.manage(doc_settings::DocSettingsState::init(app.handle()));
+            let update_store = update_store::UpdateStoreState::init(app.handle());
+            let reopen = update_store
+                .store()
+                .ok()
+                .and_then(|store| store.take_reopen());
+            app.manage(update_store::RestartedByUpdate::new(reopen.is_some()));
+            open_requests::deliver(app.handle(), reopen.unwrap_or_default());
+            app.manage(update_store);
+            let updater =
+                updater::AppUpdater::detect(&app.state::<runtime_profile::RuntimeProfile>());
+            updater.clean_leftovers();
+            app.manage(updater);
+            updater::spawn_auto_check(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -132,6 +150,11 @@ pub fn run() {
             commands::set_fullscreen,
             commands::is_fullscreen,
             commands::set_document_title,
+            commands::update_status,
+            commands::update_check,
+            commands::update_auto_get,
+            commands::update_auto_set,
+            commands::update_restart,
         ])
         .build(context)
         .expect("mPDF 를 구성하는 중 오류가 발생했습니다");
@@ -139,15 +162,30 @@ pub fn run() {
     app.run(handle_run_event);
 }
 
-/// macOS 에서 Finder 더블클릭·"다음으로 열기"로 넘어온 PDF 를 프런트로 전달합니다.
-/// 앱이 이 요청으로 처음 뜬 경우에도 같은 이벤트가 오며, 그때는 대기 목록에 보관됩니다.
-#[cfg(target_os = "macos")]
+/// 실행 루프의 이벤트를 처리합니다.
+///
+/// - 준비 완료: 업데이트로 다시 시작한 실행이면 메인 창을 앞으로 가져옵니다. Tauri 2.13 의 재시작은 macOS 에서
+///   `open -g` 로 새 앱을 뒤에 띄우기 때문입니다. `setup` 은 이 이벤트보다 먼저 끝납니다.
+/// - 종료: 준비해 둔 업데이트가 있으면 설치된 번들을 바꿉니다. 창 닫기·Cmd+Q·Dock 종료·로그아웃이 모두 이 이벤트를
+///   거칩니다. 다시 시작하는 경우에는 새 앱을 띄우기 전에 옵니다.
+/// - macOS 열기 요청: Finder 더블클릭·"다음으로 열기"로 넘어온 PDF 를 프런트로 전달합니다. 앱이 이 요청으로
+///   처음 뜬 경우에도 같은 이벤트가 오며, 그때는 대기 목록에 보관됩니다. 다른 OS 는 명령줄 인자·단일 인스턴스로
+///   받습니다.
 fn handle_run_event(app: &AppHandle, event: RunEvent) {
-    if let RunEvent::Opened { urls } = event {
-        open_requests::deliver(app, open_requests::pdf_paths_from_urls(&urls));
+    match event {
+        RunEvent::Ready => {
+            let restarted = app
+                .try_state::<update_store::RestartedByUpdate>()
+                .is_some_and(|state| state.take());
+            if restarted {
+                open_requests::focus_main_window(app);
+            }
+        }
+        RunEvent::Exit => updater::apply_on_exit(app),
+        #[cfg(target_os = "macos")]
+        RunEvent::Opened { urls } => {
+            open_requests::deliver(app, open_requests::pdf_paths_from_urls(&urls));
+        }
+        _ => {}
     }
 }
-
-/// macOS 외에는 실행 루프에서 처리할 열기 요청이 없습니다(명령줄 인자·단일 인스턴스로 받습니다).
-#[cfg(not(target_os = "macos"))]
-fn handle_run_event(_app: &AppHandle, _event: RunEvent) {}

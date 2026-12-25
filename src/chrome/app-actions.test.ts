@@ -4,7 +4,7 @@ vi.mock('../viewer', () => import('./testing/viewer-double'));
 
 import { getBackend, setBackend, type Backend } from '../ipc';
 import { createMockBackend } from '../ipc/mock';
-import { createMemoryStorage, resetDocsStore, setPrefStorage, useDocsStore, useSearchStore, useUiStore } from '../store';
+import { createMemoryStorage, resetDocsStore, resetUpdateStore, setPrefStorage, useDocsStore, useSearchStore, useUiStore } from '../store';
 import {
   FOCUS_SHORTCUT,
   FULLSCREEN_SYNC_DELAY_MS,
@@ -48,6 +48,7 @@ beforeEach(() => {
   setPrefStorage(createMemoryStorage());
   resetCommands();
   resetDocsStore();
+  resetUpdateStore();
   resetViewerDouble();
   setBackend(createMockBackend());
   useUiStore.setState({ overviewOpen: false, focusMode: false, settingsOpen: false, readingFullscreen: false });
@@ -89,6 +90,17 @@ describe('앱 메뉴 명령', () => {
     expect(runCommand('overview', 'menu')).toBe(true);
     expect(useUiStore.getState().overviewOpen).toBe(true);
     expect(runCommand('print', 'menu')).toBe(true);
+  });
+
+  it('check-update 명령은 지금 확인하고 결과를 알립니다', async () => {
+    offs.push(registerAppActionCommands());
+    const checked = vi.spyOn(getBackend(), 'updateCheck');
+
+    expect(runCommand('check-update', 'menu')).toBe(true);
+    await vi.waitFor(() =>
+      expect(useDocsStore.getState().notices.map((notice) => notice.message)).toEqual(['이 빌드는 스스로 업데이트하지 않습니다.']),
+    );
+    expect(checked).toHaveBeenCalledTimes(1);
   });
 });
 

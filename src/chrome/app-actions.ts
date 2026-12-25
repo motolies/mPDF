@@ -1,9 +1,9 @@
-// 도구 막대·메뉴·단축키가 함께 부르는 앱 동작입니다(M3): 설정 열기, 쪽 개요, 집중 모드, 전체 화면으로 읽기, 인쇄·나누기·합치기.
-// 메뉴 명령(settings, print, overview, focus-mode, reading-fullscreen)과 화면 단축키·도구 막대 단추가 같은 명령 표를 거칩니다.
+// 도구 막대·메뉴·단축키가 함께 부르는 앱 동작입니다(M3): 설정 열기, 쪽 개요, 집중 모드, 전체 화면으로 읽기, 인쇄·나누기·합치기, 업데이트 확인.
+// 메뉴 명령(settings, print, overview, focus-mode, reading-fullscreen, check-update)과 화면 단축키·도구 막대 단추가 같은 명령 표를 거칩니다.
 // 쪽 개요가 떠 있는 동안에는 쪽 작업 화면이 'overview' 명령을 덮어 받아 적용하지 않은 편집을 확인합니다.
 import { getBackend, type Backend } from '../ipc';
 import { openMergeDialog, openSplitDialog, printDocument } from '../pages';
-import { useDocsStore, useSearchStore, useUiStore } from '../store';
+import { useDocsStore, useSearchStore, useUiStore, useUpdateStore } from '../store';
 import { registerCommand, runCommand } from './commands';
 import { getShortcutManager, isMacPlatform, isModalOpen, type ShortcutManager } from './shortcuts';
 
@@ -145,7 +145,12 @@ export function mergeDocuments(): void {
   openMergeDialog();
 }
 
-/** 앱 메뉴 명령(settings·print·overview·focus-mode·reading-fullscreen)을 명령 표에 등록하고, 해제 함수를 돌려줍니다. */
+/** 새 버전이 있는지 지금 확인합니다(앱 메뉴, 설정의 '지금 확인'). 결과는 알림으로 알립니다. */
+export function checkForUpdate(): void {
+  void useUpdateStore.getState().check();
+}
+
+/** 앱 메뉴 명령(settings·print·overview·focus-mode·reading-fullscreen·check-update)을 명령 표에 등록하고, 해제 함수를 돌려줍니다. */
 export function registerAppActionCommands(): () => void {
   const guard = (action: () => void) => () => {
     if (!isModalOpen()) action();
@@ -156,6 +161,8 @@ export function registerAppActionCommands(): () => void {
     registerCommand('overview', guard(toggleOverview)),
     registerCommand('focus-mode', guard(toggleFocusMode)),
     registerCommand('reading-fullscreen', guard(toggleReadingFullscreen)),
+    // 설정 창(모달)의 단추도 이 명령을 부르고, 확인은 화면을 바꾸지 않으므로 모달이 열려 있어도 받습니다.
+    registerCommand('check-update', checkForUpdate),
   ];
   return () => offs.forEach((off) => off());
 }

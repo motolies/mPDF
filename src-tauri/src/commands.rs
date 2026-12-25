@@ -14,6 +14,7 @@
 //!   `close_document` 는 지웁니다(`sessions`). 인쇄가 세션의 현재 파일을 찾는 데 씁니다.
 //! - 쪽 영역 명령(`copy_image`, `recognize_text`)은 블로킹 풀 스레드에서 엔진에 그림을 받은 뒤 같은
 //!   스레드에서 클립보드·글자 인식을 부릅니다. PDFium 워커는 그리는 동안만 씁니다.
+//! - 업데이트 명령(`update_*`)의 확인·준비 실패는 오류가 아니라 상태(`failed`)로 돌려줍니다(`updater`).
 //! - 창 명령(전체 화면, 제목)은 부른 창에 적용합니다. Rust 명령이라 화면에 창 권한을 더 주지 않습니다.
 
 use std::path::{Path, PathBuf};
@@ -27,7 +28,7 @@ use mpdf_core::types::{
 use mpdf_core::{CoreError, Engine};
 use serde::Serialize;
 use tauri::ipc::Response;
-use tauri::{State, WebviewWindow};
+use tauri::{AppHandle, State, WebviewWindow};
 
 use crate::bookmarks::{Bookmark, BookmarkState};
 use crate::close_watch::CloseWatch;
@@ -39,6 +40,8 @@ use crate::recent::{RecentFile, RecentState, SavedView};
 use crate::region::RegionRequest;
 use crate::runtime_profile::RuntimeProfile;
 use crate::sessions::SessionPaths;
+use crate::update_store::UpdateStoreState;
+use crate::updater::{self, UpdateInfo};
 
 /// `pdfium_version` 명령의 응답입니다. 프런트의 `PdfiumVersion` 타입과 짝을 이룹니다.
 #[derive(Serialize)]
@@ -599,4 +602,69 @@ pub async fn set_document_title(
 #[tauri::command]
 pub fn take_pending_files(pending: State<'_, PendingFiles>) -> Vec<String> {
     pending.take()
+}
+
+/// 업데이트 상태를 받습니다. 네트워크를 쓰지 않습니다.
+#[tauri::command]
+pub async fn update_status(app: AppHandle) -> Result<UpdateInfo, CommandError> {
+    run_blocking(move || Ok(updater::update_info(&app))).await
+}
+
+/// 지금 확인하고 새 버전이면 받아 준비해 둔 뒤 결과를 돌려줍니다. 실패도 상태(`failed`)로 돌려줍니다.
+#[tauri::command]
+pub async fn update_check(app: AppHandle) -> Result<UpdateInfo, CommandError> {
+    Ok(updater::check_and_stage(&app).await)
+}
+
+/// 업데이트 자동 확인 설정을 받습니다. 저장한 적이 없으면 실행 환경의 기본값입니다.
+#[tauri::command]
+pub async fn update_auto_get(
+    state: State<'_, UpdateStoreState>,
+    profile: State<'_, RuntimeProfile>,
+) -> Result<bool, CommandError> {
+    let default = profile.update_auto_check_default();
+    run_store(state.store(), move |store| Ok(store.auto_check(default))).await
+}
+
+/// 업데이트 자동 확인 설정을 저장합니다. 다음 확인 시각부터 따릅니다.
+#[tauri::command]
+pub async fn update_auto_set(
+    state: State<'_, UpdateStoreState>,
+    enabled: bool,
+) -> Result<(), CommandError> {
+    run_store(state.store(), move |store| {
+        store
+            .set_auto_check(enabled)
+            .map_err(|error| CommandError::io("업데이트 설정을 저장하지 못했습니다", &error))
+    })
+    .await
+}
+
+/// 준비해 둔 새 버전으로 설치된 번들을 바꾸고 앱을 다시 시작합니다. 성공하면 돌아오지 않고, 바꾸지 못하면 다시
+/// 시작하지 않고 오류를 돌려줍니다.
+///
+/// Tauri 의 재시작은 창 닫기 요청을 거치지 않으므로, 창 닫기와 같은 저장 확인을 마친 화면만 부릅니다.
+/// `reopen` 은 다음 시작 때 다시 열 파일 경로입니다. 비어 있어도 적어, 다시 뜬 앱이 창을 앞으로 가져올 표시로
+/// 씁니다. 화면은 이미 문서 세션을 닫았으므로, 이 목록을 적지 못해도 기록만 남기고 다시 시작합니다.
+#[tauri::command]
+pub async fn update_restart(
+    app: AppHandle,
+    state: State<'_, UpdateStoreState>,
+    reopen: Vec<String>,
+) -> Result<(), CommandError> {
+    let handle = app.clone();
+    run_blocking(move || updater::apply_for_restart(&handle)).await?;
+    let written = run_store(state.store(), move |store| {
+        store
+            .write_reopen(reopen)
+            .map_err(|error| CommandError::io("다시 열 파일 목록을 쓰지 못했습니다", &error))
+    })
+    .await;
+    if let Err(error) = written {
+        eprintln!(
+            "[mpdf] 다시 시작한 뒤 파일을 다시 열거나 창을 앞으로 가져올 수 없습니다: {}",
+            error.message
+        );
+    }
+    app.restart()
 }

@@ -213,6 +213,16 @@ describe('목 백엔드의 읽기 편의 기능', () => {
     expect(await backend.isFullscreen()).toBe(true);
   });
 
+  it('업데이트는 늘 꺼진 상태이고, 자동 확인 값은 기억하며, 다시 시작은 거부합니다', async () => {
+    const backend = createMockBackend();
+    expect(await backend.updateStatus()).toEqual({ currentVersion: '0.0.0', status: { type: 'disabled' }, autoCheck: false });
+    await backend.updateAutoSet(true);
+    expect(await backend.updateAutoGet()).toBe(true);
+    expect(await backend.updateCheck()).toMatchObject({ status: { type: 'disabled' }, autoCheck: true });
+    expect(toIpcError(await rejection(backend.updateRestart(['/a.pdf']))).code).toBe('other');
+    expect(await backend.onUpdateChanged(() => {})).toBeTypeOf('function');
+  });
+
   it('쪽 편집 결과의 쪽 수에 끼운 빈 쪽을 더합니다', async () => {
     const { backend, docId } = await opened();
     const info = await backend.applyPageEdits(docId, {

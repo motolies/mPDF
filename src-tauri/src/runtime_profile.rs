@@ -55,9 +55,8 @@ pub struct RuntimeProfile {
 impl RuntimeProfile {
     /// 빌드 종류와 런처 설정을 함께 검사해 실행 환경을 정합니다.
     ///
-    /// 개발 실행이면 checkout 자체에서 워크트리 ID 를 계산하고 앱 디렉터리를 미리 만듭니다. 런처가
-    /// `MPDF_CHECKOUT_ROOT` 를 넘겼는데 이 바이너리를 빌드한 checkout 과 다르면 오류입니다(다른 워크트리의
-    /// 바이너리가 이 워크트리의 데이터를 쓰지 않게 합니다).
+    /// 개발 실행이면 checkout 자체에서 워크트리 ID 를 계산하고 앱 디렉터리를 미리 만듭니다. checkout 은
+    /// 바이너리에 넣어 둔 경로와 런처가 넘긴 `MPDF_CHECKOUT_ROOT` 로 정합니다(`select_checkout`).
     pub fn detect() -> Result<Self, String> {
         let requested = std::env::var("MPDF_RUNTIME_MODE").unwrap_or_default();
         let kind = select_kind(
@@ -69,20 +68,15 @@ impl RuntimeProfile {
         if kind == RuntimeKind::Production {
             return Ok(Self::production());
         }
-        let checkout = dunce::canonicalize(build_checkout())
+        let built = build_checkout()
+            .map(dunce::canonicalize)
+            .transpose()
             .map_err(|error| format!("작업 사본 경로를 확인하지 못했습니다: {error}"))?;
-        if let Some(expected) = std::env::var_os("MPDF_CHECKOUT_ROOT") {
-            let expected = dunce::canonicalize(&expected).map_err(|error| {
-                format!("MPDF_CHECKOUT_ROOT 경로를 확인하지 못했습니다: {error}")
-            })?;
-            if expected != checkout {
-                return Err(format!(
-                    "런처({})와 빌드({})가 서로 다른 작업 사본을 씁니다",
-                    expected.display(),
-                    checkout.display()
-                ));
-            }
-        }
+        let launcher = std::env::var_os("MPDF_CHECKOUT_ROOT")
+            .map(dunce::canonicalize)
+            .transpose()
+            .map_err(|error| format!("MPDF_CHECKOUT_ROOT 경로를 확인하지 못했습니다: {error}"))?;
+        let checkout = select_checkout(built, launcher)?;
         let profile = Self::development(&checkout)?;
         if let Some(root) = &profile.root {
             std::fs::create_dir_all(root)
@@ -151,11 +145,40 @@ impl RuntimeProfile {
             window.profile_identifier = self.data_store_identifier;
         }
     }
+
+    /// 업데이트 자동 확인의 기본값입니다. 배포만 켜고, 개발 실행은 켜기 전에는 스스로 확인하지 않습니다.
+    pub fn update_auto_check_default(&self) -> bool {
+        self.info.kind == RuntimeKind::Production
+    }
 }
 
 /// 이 바이너리를 빌드한 checkout 입니다(`src-tauri` 가 저장소 루트 바로 아래에 있습니다).
-fn build_checkout() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
+///
+/// 개발용 빌드에만 있습니다. 배포 빌드에는 빌드한 컴퓨터의 경로를 넣지 않습니다(`build.rs`).
+fn build_checkout() -> Option<PathBuf> {
+    #[cfg(mpdf_embed_checkout)]
+    return Some(Path::new(env!("CARGO_MANIFEST_DIR")).join(".."));
+    #[cfg(not(mpdf_embed_checkout))]
+    return None;
+}
+
+/// 개발 실행이 쓸 checkout 을 고릅니다. 두 경로 모두 정규화한 값이어야 합니다.
+///
+/// 둘 다 있는데 다르면 오류입니다(다른 워크트리의 바이너리가 이 워크트리의 데이터를 쓰지 않게 합니다).
+/// 배포 빌드를 개발 모드로 실행하면 넣어 둔 경로가 없으므로 런처가 준 경로를 씁니다.
+fn select_checkout(built: Option<PathBuf>, launcher: Option<PathBuf>) -> Result<PathBuf, String> {
+    match (built, launcher) {
+        (Some(built), Some(launcher)) if built != launcher => Err(format!(
+            "런처({})와 빌드({})가 서로 다른 작업 사본을 씁니다",
+            launcher.display(),
+            built.display()
+        )),
+        (Some(checkout), _) | (None, Some(checkout)) => Ok(checkout),
+        (None, None) => Err(
+            "이 빌드에는 작업 사본 경로가 없습니다. MPDF_CHECKOUT_ROOT 에 저장소 루트 경로를 넣어 실행하세요"
+                .into(),
+        ),
+    }
 }
 
 /// checkout 경로 문자열로 워크트리 ID(SHA-256 16진수 앞 16자 = 앞 8바이트)를 만듭니다.
@@ -207,6 +230,32 @@ fn select_kind(
 mod tests {
     use super::*;
 
+    /// 시험을 컴파일한 checkout 입니다. 릴리스 프로필의 시험에서도 있어야 해서 `build_checkout` 을 쓰지 않습니다.
+    fn test_checkout() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
+    }
+
+    /// 넣어 둔 경로가 없으면 런처의 경로를 쓰고, 둘이 다르거나 둘 다 없으면 오류입니다.
+    #[test]
+    fn checkout_falls_back_to_launcher_and_rejects_mismatch() {
+        let a = || Some(PathBuf::from("/work/a"));
+        let b = || Some(PathBuf::from("/work/b"));
+        assert_eq!(select_checkout(a(), None), Ok("/work/a".into()));
+        assert_eq!(select_checkout(None, b()), Ok("/work/b".into()));
+        assert_eq!(select_checkout(a(), a()), Ok("/work/a".into()));
+        let mismatch = select_checkout(a(), b()).unwrap_err();
+        assert!(mismatch.contains("/work/a") && mismatch.contains("/work/b"));
+        let missing = select_checkout(None, None).unwrap_err();
+        assert!(missing.contains("MPDF_CHECKOUT_ROOT"));
+    }
+
+    /// 디버그 빌드에는 이 checkout 의 경로가 들어 있습니다.
+    #[cfg(debug_assertions)]
+    #[test]
+    fn debug_build_embeds_its_checkout() {
+        assert_eq!(build_checkout(), Some(test_checkout()));
+    }
+
     /// 직접 실행과 최적화한 개발 빌드가 배포로 분류되지 않고, 모르는 요청 값은 거부합니다.
     #[test]
     fn development_detection_cannot_be_downgraded() {
@@ -247,7 +296,7 @@ mod tests {
         RuntimeProfile::production().configure(&mut config);
         assert_eq!(serde_json::to_value(&config).unwrap(), original);
 
-        let dev = RuntimeProfile::development(&build_checkout()).unwrap();
+        let dev = RuntimeProfile::development(&test_checkout()).unwrap();
         dev.configure(&mut config);
         assert_eq!(config.identifier, dev.identifier);
         assert_eq!(
@@ -271,7 +320,7 @@ mod tests {
     /// 같은 checkout 은 경로 표기가 달라도 같은 자원을, 다른 checkout 은 다른 자원을 씁니다.
     #[test]
     fn resources_are_stable_and_isolated() {
-        let checkout = build_checkout();
+        let checkout = test_checkout();
         let dev = RuntimeProfile::development(&checkout).unwrap();
         let again = RuntimeProfile::development(&checkout.join("src-tauri/..")).unwrap();
         let other = RuntimeProfile::development(&checkout.join("src-tauri")).unwrap();
@@ -292,6 +341,8 @@ mod tests {
         assert!(dev.info.title.starts_with("mPDF Dev · "));
         assert_eq!(RuntimeProfile::production().identifier, PRODUCTION_ID);
         assert_eq!(RuntimeProfile::production().root, None);
+        assert!(!dev.update_auto_check_default());
+        assert!(RuntimeProfile::production().update_auto_check_default());
     }
 
     /// `scripts/dev-runtime.mjs` 가 같은 입력에서 계산한 값과 같습니다(한글·공백 경로의 UTF-8 해시 포함).

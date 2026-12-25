@@ -8,6 +8,7 @@
 // - bookmarks   : 책갈피(앱 데이터에 파일 경로별 보관)
 // - doc-view    : 탭별 보기 상태(책마다 기억하는 보기 방식·표지·여백 잘라 보기·책 쪽 번호, 보기 회전)
 // - nav-history : 이동 기록(뒤로·앞으로)
+// - update      : 인앱 업데이트 상태(확인·자동 확인 설정·다시 시작)
 import { useAnnotStore as annotStoreForRefresh } from './annots';
 import { onTabRefreshed as subscribeTabRefresh } from './docs';
 
@@ -129,6 +130,7 @@ export {
   type BookmarkState,
   type TabBookmarks,
 } from './bookmarks';
+export { resetUpdateStore, useUpdateStore, type UpdateState } from './update';
 
 // 쪽 편집 뒤 탭 갱신(refreshTab) 때 주석 스토어가 그 탭의 저장본·쪽별 주석·선택·실행 취소 기록을 다시 읽게 잇습니다.
 // docs ↔ annots 를 서로 직접 import 하면 모듈 평가 순서가 꼬이므로 두 모듈을 모두 읽은 이 진입점에서 연결합니다.

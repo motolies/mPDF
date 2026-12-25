@@ -1,11 +1,11 @@
 // 설정 대화상자입니다(Cmd+, · 메뉴 'settings' · 도구 막대 더보기 메뉴).
-// 왼쪽 세로 탭(보기 / 화면 / 주석 / 저장 공간)과 오른쪽 내용으로 나눕니다. 값은 바꾸는 즉시 적용·기억하고,
-// 묶음마다 '기본값으로 되돌리기' 가 있습니다. 모달은 `showModal()` 로 열어 포커스 가두기·Esc 닫기를 브라우저에 맡깁니다.
+// 왼쪽 세로 탭(보기 / 화면 / 주석 / 저장 공간 / 업데이트)과 오른쪽 내용으로 나눕니다. 값은 바꾸는 즉시 적용·기억하고,
+// 보기·화면·주석 묶음에는 '기본값으로 되돌리기' 가 있습니다. 모달은 `showModal()` 로 열어 포커스 가두기·Esc 닫기를 브라우저에 맡깁니다.
 // 보기 방식·두 쪽 보기의 첫 쪽·여백 잘라 보기는 기본값이고, 책마다 따로 바꾼 값이 있으면 그것이 우선합니다.
 // 내용 칸이 넘치면 위·아래 가장자리에 그림자를 보여 더 있음을 알립니다(chrome.css 의 .settings-panel).
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
-import { getBackend, toIpcError, type AnnotKind, type AnnotStyle } from '../ipc';
+import { getBackend, toIpcError, type AnnotKind, type AnnotStyle, type UpdateInfo } from '../ipc';
 import type { PaperTone, TurnSensitivity } from '../viewer/contract';
 import {
   ALL_KINDS,
@@ -14,12 +14,14 @@ import {
   useDocsStore,
   useSettingsStore,
   useUiStore,
+  useUpdateStore,
   type AnnotationSettings,
   type AppearanceSettings,
   type ThemeSetting,
   type ViewSettings,
 } from '../store';
 import { KIND_LABELS } from './annot-meta';
+import { runCommand } from './commands';
 import { askConfirm } from './dialogs';
 import { describeError } from './error-messages';
 import { nextIndexForKey } from './roving';
@@ -27,13 +29,14 @@ import { defaultStyleFor, resetToolStyles } from './settings-sync';
 import { setTheme } from './theme';
 import { LAYOUT_LABELS, LAYOUT_MODES, resetViewSettings, setDefaultLayoutMode } from './view-commands';
 
-type SectionId = 'view' | 'appearance' | 'annotation' | 'storage';
+type SectionId = 'view' | 'appearance' | 'annotation' | 'storage' | 'update';
 
 const SECTIONS: ReadonlyArray<{ id: SectionId; label: string }> = [
   { id: 'view', label: '보기' },
   { id: 'appearance', label: '화면' },
   { id: 'annotation', label: '주석' },
   { id: 'storage', label: '저장 공간' },
+  { id: 'update', label: '업데이트' },
 ];
 
 /** 기본 도구 선택지입니다. 읽기(손)와 주석 편집(선택) 중 하나입니다. */
@@ -96,6 +99,31 @@ export function failureText(head: string, error: unknown): string {
 /** 툴팁 지연을 초 단위 글자로 바꿉니다. */
 export function formatDelay(ms: number): string {
   return ms === 0 ? '바로' : `${(ms / 1000).toFixed(1)}초`;
+}
+
+/**
+ * 업데이트 구획의 상태 글자입니다. 설정 창(모달) 뒤의 알림은 누를 수 없으므로 확인 결과를 여기에도 보입니다.
+ * 실패의 원문은 넣지 않습니다(알림의 '자세히'에서 봄).
+ */
+export function updateStatusText(info: UpdateInfo | null, checking: boolean): string {
+  if (!info) return '업데이트 상태를 아직 읽지 못했습니다.';
+  const { status } = info;
+  if (status.type === 'disabled') return '이 빌드는 스스로 업데이트하지 않습니다.';
+  if (checking) return '확인하는 중입니다. 새 버전이 있으면 받아 둡니다.';
+  switch (status.type) {
+    case 'idle':
+      return '';
+    case 'checking':
+      return '확인하는 중입니다.';
+    case 'downloading':
+      return `${status.version} 버전을 받는 중입니다.`;
+    case 'ready':
+      return `${status.version} 버전을 받아 두었습니다. 앱을 다시 시작하거나 종료하면 적용됩니다.`;
+    case 'blocked':
+      return `${status.version} 버전이 있지만 앱이 있는 폴더에 쓸 수 없습니다. 새 버전을 직접 설치해 주세요.`;
+    case 'failed':
+      return status.message;
+  }
 }
 
 /** 설정 대화상자 자리입니다. 열려 있을 때만 그립니다. */
@@ -176,6 +204,7 @@ function SettingsDialogBody() {
           {section === 'appearance' ? <AppearanceSection /> : null}
           {section === 'annotation' ? <AnnotationSection /> : null}
           {section === 'storage' ? <StorageSection /> : null}
+          {section === 'update' ? <UpdateSection /> : null}
         </div>
       </div>
       <form method="dialog" className="settings-dialog__actions">
@@ -548,6 +577,71 @@ function StorageSection() {
   );
 }
 
+// ----- 업데이트 -----
+
+/** 업데이트 묶음입니다. 지금 버전과 지금 확인하기, 자동 확인 켜고 끄기. 스스로 업데이트하지 않는 빌드면 조작을 끕니다. */
+export function UpdateSection() {
+  const info = useUpdateStore((state) => state.info);
+  const checking = useUpdateStore((state) => state.checking);
+  const [checked, setChecked] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const disabled = info === null || info.status.type === 'disabled';
+
+  // 자동 확인은 화면에 보이지 않게 돌므로, 열 때 지금 상태를 다시 읽습니다.
+  useEffect(() => {
+    void useUpdateStore.getState().load();
+  }, []);
+
+  /** 자동 확인 설정을 저장합니다. */
+  const saveAutoCheck = async (enabled: boolean) => {
+    try {
+      await useUpdateStore.getState().setAutoCheck(enabled);
+      setSaveError('');
+    } catch (error) {
+      setSaveError(failureText('업데이트 설정을 저장하지 못했습니다.', error));
+    }
+  };
+
+  /** 앱 메뉴와 같은 명령으로 지금 확인합니다. */
+  const checkNow = () => {
+    setSaveError('');
+    setChecked(true);
+    runCommand('check-update', 'ui');
+  };
+
+  const upToDate = checked && !checking && info?.status.type === 'idle';
+  return (
+    <section className="settings-group" aria-label="업데이트">
+      <dl className="settings-storage">
+        <div className="settings-storage__row">
+          <dt>지금 버전</dt>
+          <dd>{info?.currentVersion ?? '확인하는 중…'}</dd>
+          <dd>
+            <button
+              type="button"
+              className="dialog-button"
+              aria-disabled={disabled || checking || undefined}
+              onClick={disabled || checking ? undefined : checkNow}
+            >
+              지금 확인
+            </button>
+          </dd>
+        </div>
+      </dl>
+      <CheckField
+        label="업데이트 자동 확인"
+        hint="앱을 켠 뒤와 6시간마다 새 버전을 확인해 받아 둡니다. 앱을 다시 시작하거나 종료할 때 적용됩니다."
+        checked={info?.autoCheck ?? false}
+        disabled={disabled}
+        onChange={(enabled) => void saveAutoCheck(enabled)}
+      />
+      <p role="status" className="settings-field__status">
+        {saveError || (upToDate ? '최신 버전입니다.' : updateStatusText(info, checking))}
+      </p>
+    </section>
+  );
+}
+
 // ----- 공용 항목 -----
 
 /** 설정 묶음 틀입니다. 아래에 '기본값으로 되돌리기' 단추가 붙습니다. */
@@ -565,7 +659,19 @@ function SettingsGroup({ title, onReset, children }: { title: string; onReset: (
 }
 
 /** 켜고 끄는 항목입니다. */
-function CheckField({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (value: boolean) => void }) {
+function CheckField({
+  label,
+  hint,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (value: boolean) => void;
+}) {
   const id = useId();
   const hintId = useId();
   return (
@@ -574,6 +680,7 @@ function CheckField({ label, hint, checked, onChange }: { label: string; hint?: 
         id={id}
         type="checkbox"
         checked={checked}
+        disabled={disabled}
         aria-describedby={hint ? hintId : undefined}
         onChange={(event) => onChange(event.currentTarget.checked)}
       />

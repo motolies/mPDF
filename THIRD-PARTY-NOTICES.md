@@ -4,7 +4,7 @@ mPDF 자신은 MIT 라이선스입니다([`LICENSE`](LICENSE)).
 
 mPDF는 아래 제3자 구성 요소를 포함해 배포합니다. 각 구성 요소의 저작권은 해당 저작권자에게 있으며, 각 구성 요소는 자기 라이선스를 따릅니다. 이 파일은 배포 앱의 `Contents/Resources/THIRD-PARTY-NOTICES.md`에도 같은 내용으로 들어갑니다.
 
-- 기준: 2026-12-25, mPDF 0.1.0
+- 기준: 2026-12-25, mPDF 0.1.3에 인앱 업데이트를 더한 소스
 - 대상: macOS Apple Silicon(`aarch64-apple-darwin`) 배포판입니다. Windows 판은 배포하지 않으므로 Windows에서만 쓰는 구성 요소는 적지 않았습니다.
 - 글꼴: 앱은 글꼴 파일을 싣지 않습니다. 텍스트 박스 주석을 저장할 때 그 컴퓨터에 설치된 시스템 글꼴을 읽어, 쓰인 글자만 담은 부분 글꼴(서브셋)을 사용자의 PDF에 넣습니다.
 
@@ -217,7 +217,7 @@ SOFTWARE.
 
 ## 3. Rust crate
 
-앱 실행 파일(`Contents/MacOS/mpdf`)에 컴파일되어 들어가는 crate입니다. 아래 명령으로 모은 일반(normal) 의존성이며, 개발(dev)·빌드 스크립트(build) 의존성과 mPDF 자신의 crate(`mpdf`, `mpdf-core`)는 뺐습니다.
+앱 실행 파일(`Contents/MacOS/mpdf`)에 컴파일되어 들어가는 crate입니다. 아래 명령으로 모은 일반(normal) 의존성이며, 개발(dev)·빌드 스크립트(build) 의존성과 mPDF 자신의 crate(`mpdf`, `mpdf-core`, `mpdf-update`)는 뺐습니다.
 
 ```bash
 cargo tree -e normal -p mpdf --target aarch64-apple-darwin --prefix none --no-dedupe -f '{p}|{l}'
@@ -228,7 +228,7 @@ cargo tree -e normal -p mpdf --target aarch64-apple-darwin --prefix none --no-de
 - 모든 crate는 crates.io에서 받은 그대로 쓰며 고치지 않았습니다(루트 `Cargo.toml`에 `[patch]`가 없음). 각 crate의 저작권 문구와 라이선스 전문은 crates.io의 해당 판 소스 묶음(`https://crates.io/crates/<이름>/<판>`)에 들어 있습니다. MPL-2.0 crate의 소스도 같은 곳에서 받을 수 있습니다.
 
 <!-- BEGIN GENERATED: rust-crates -->
-총 241개입니다(절차적 매크로 18개 포함).
+총 288개입니다(절차적 매크로 20개 포함).
 
 | crate                                       | 판               | 라이선스                            |
 | ------------------------------------------- | ---------------- | ----------------------------------- |
@@ -238,6 +238,9 @@ cargo tree -e normal -p mpdf --target aarch64-apple-darwin --prefix none --no-de
 | `alloc-stdlib`                              | 0.3.0            | BSD-3-Clause                        |
 | `anyhow`                                    | 1.0.105          | MIT OR Apache-2.0                   |
 | `arboard`                                   | 3.7.0            | MIT OR Apache-2.0                   |
+| `atomic-waker`                              | 1.1.2            | Apache-2.0 OR MIT                   |
+| `aws-lc-rs`                                 | 1.20.0           | ISC AND (Apache-2.0 OR ISC)         |
+| `aws-lc-sys`                                | 0.48.0           | ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0) |
 | `base64`                                    | 0.21.7           | MIT OR Apache-2.0                   |
 | `base64`                                    | 0.23.1           | MIT OR Apache-2.0                   |
 | `bit-set`                                   | 0.11.1           | Apache-2.0 OR MIT                   |
@@ -289,8 +292,10 @@ cargo tree -e normal -p mpdf --target aarch64-apple-darwin --prefix none --no-de
 | `dyn-clone`                                 | 1.0.20           | MIT OR Apache-2.0                   |
 | `either`                                    | 1.19.0           | MIT OR Apache-2.0                   |
 | `embed_plist`                               | 1.2.2            | MIT OR Apache-2.0                   |
+| `encoding_rs`                               | 0.8.44           | (Apache-2.0 OR MIT) AND BSD-3-Clause |
 | `equivalent`                                | 1.0.3            | Apache-2.0 OR MIT                   |
 | `erased-serde`                              | 0.4.12           | MIT OR Apache-2.0                   |
+| `errno`                                     | 0.3.15           | MIT OR Apache-2.0                   |
 | `fastrand`                                  | 2.5.0            | Apache-2.0 OR MIT                   |
 | `fax`                                       | 0.2.7            | MIT                                 |
 | `fdeflate`                                  | 0.3.7            | MIT OR Apache-2.0                   |
@@ -301,16 +306,28 @@ cargo tree -e normal -p mpdf --target aarch64-apple-darwin --prefix none --no-de
 | `foreign-types-macros` (proc-macro)                      | 0.2.4            | MIT/Apache-2.0                      |
 | `foreign-types-shared`                      | 0.3.1            | MIT/Apache-2.0                      |
 | `form_urlencoded`                           | 1.2.3            | MIT OR Apache-2.0                   |
+| `futures-channel`                           | 0.3.34           | MIT OR Apache-2.0                   |
+| `futures-core`                              | 0.3.34           | MIT OR Apache-2.0                   |
+| `futures-sink`                              | 0.3.34           | MIT OR Apache-2.0                   |
+| `futures-task`                              | 0.3.34           | MIT OR Apache-2.0                   |
+| `futures-util`                              | 0.3.34           | MIT OR Apache-2.0                   |
 | `getrandom`                                 | 0.3.4            | MIT OR Apache-2.0                   |
 | `getrandom`                                 | 0.4.4            | MIT OR Apache-2.0                   |
 | `glob`                                      | 0.3.4            | MIT OR Apache-2.0                   |
+| `h2`                                        | 0.4.21           | MIT                                 |
 | `half`                                      | 2.7.1            | MIT OR Apache-2.0                   |
 | `hashbrown`                                 | 0.12.3           | MIT OR Apache-2.0                   |
 | `hashbrown`                                 | 0.17.2           | MIT OR Apache-2.0                   |
 | `heck`                                      | 0.5.0            | MIT OR Apache-2.0                   |
 | `html5ever`                                 | 0.40.1           | MIT OR Apache-2.0                   |
 | `http`                                      | 1.6.0            | MIT OR Apache-2.0                   |
+| `http-body`                                 | 1.1.0            | MIT                                 |
+| `http-body-util`                            | 0.1.5            | MIT                                 |
+| `httparse`                                  | 1.10.1           | MIT OR Apache-2.0                   |
 | `hybrid-array`                              | 0.4.16           | MIT OR Apache-2.0                   |
+| `hyper`                                     | 1.13.1           | MIT                                 |
+| `hyper-rustls`                              | 0.27.11          | Apache-2.0 OR ISC OR MIT            |
+| `hyper-util`                                | 0.1.22           | MIT                                 |
 | `ico`                                       | 0.6.0            | MIT                                 |
 | `icu_collections`                           | 2.4.0            | Unicode-3.0                         |
 | `icu_locale_core`                           | 2.4.0            | Unicode-3.0                         |
@@ -326,6 +343,7 @@ cargo tree -e normal -p mpdf --target aarch64-apple-darwin --prefix none --no-de
 | `indexmap`                                  | 1.9.3            | Apache-2.0 OR MIT                   |
 | `indexmap`                                  | 2.15.0           | Apache-2.0 OR MIT                   |
 | `infer`                                     | 0.22.0           | MIT                                 |
+| `ipnet`                                     | 2.12.3           | MIT OR Apache-2.0                   |
 | `itertools`                                 | 0.16.0           | MIT OR Apache-2.0                   |
 | `itoa`                                      | 1.0.19           | MIT OR Apache-2.0                   |
 | `json-patch`                                | 5.0.0            | MIT/Apache-2.0                      |
@@ -342,8 +360,10 @@ cargo tree -e normal -p mpdf --target aarch64-apple-darwin --prefix none --no-de
 | `mime`                                      | 0.3.18           | MIT OR Apache-2.0                   |
 | `miniz_oxide`                               | 0.8.9            | MIT OR Zlib OR Apache-2.0           |
 | `miniz_oxide`                               | 0.9.1            | MIT OR Zlib OR Apache-2.0           |
+| `mio`                                       | 1.2.6            | MIT                                 |
 | `moxcms`                                    | 0.8.2            | BSD-3-Clause OR Apache-2.0          |
 | `muda`                                      | 0.22.3           | Apache-2.0 OR MIT                   |
+| `multiversion_no_op` (proc-macro)                        | 1.0.0            | Apache-2.0 OR MIT                   |
 | `new_debug_unreachable`                     | 1.0.6            | MIT                                 |
 | `num-conv`                                  | 0.2.2            | MIT OR Apache-2.0                   |
 | `num-traits`                                | 0.2.19           | MIT OR Apache-2.0                   |
@@ -386,12 +406,20 @@ cargo tree -e normal -p mpdf --target aarch64-apple-darwin --prefix none --no-de
 | `regex`                                     | 1.13.2           | MIT OR Apache-2.0                   |
 | `regex-automata`                            | 0.4.19           | MIT OR Apache-2.0                   |
 | `regex-syntax`                              | 0.8.12           | MIT OR Apache-2.0                   |
+| `reqwest`                                   | 0.13.5           | MIT OR Apache-2.0                   |
 | `rfd`                                       | 0.18.0           | MIT                                 |
 | `rustc-hash`                                | 2.1.5            | Apache-2.0 OR MIT                   |
+| `rustix`                                    | 1.1.7            | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
+| `rustls`                                    | 0.23.49          | Apache-2.0 OR ISC OR MIT            |
+| `rustls-pki-types`                          | 1.16.0           | MIT OR Apache-2.0                   |
+| `rustls-platform-verifier`                  | 0.7.1            | MIT OR Apache-2.0                   |
+| `rustls-webpki`                             | 0.103.17         | ISC                                 |
 | `same-file`                                 | 1.0.6            | Unlicense/MIT                       |
 | `schemars`                                  | 0.8.22           | MIT                                 |
 | `schemars_derive` (proc-macro)                           | 0.8.22           | MIT                                 |
 | `scopeguard`                                | 1.2.0            | MIT OR Apache-2.0                   |
+| `security-framework`                        | 3.7.0            | MIT OR Apache-2.0                   |
+| `security-framework-sys`                    | 2.17.0           | MIT OR Apache-2.0                   |
 | `selectors`                                 | 0.41.0           | MPL-2.0                             |
 | `semver`                                    | 1.0.28           | MIT OR Apache-2.0                   |
 | `serde`                                     | 1.0.230          | MIT OR Apache-2.0                   |
@@ -409,15 +437,20 @@ cargo tree -e normal -p mpdf --target aarch64-apple-darwin --prefix none --no-de
 | `servo_arc`                                 | 0.5.0            | MIT OR Apache-2.0                   |
 | `sha2`                                      | 0.11.3           | MIT OR Apache-2.0                   |
 | `simd-adler32`                              | 0.3.10           | MIT                                 |
+| `simdutf8`                                  | 0.1.5            | MIT OR Apache-2.0                   |
 | `siphasher`                                 | 1.0.5            | MIT OR Apache-2.0                   |
+| `slab`                                      | 0.4.12           | MIT                                 |
 | `smallvec`                                  | 1.16.7           | MIT OR Apache-2.0                   |
+| `socket2`                                   | 0.6.7            | MIT OR Apache-2.0                   |
 | `stable_deref_trait`                        | 1.2.1            | MIT OR Apache-2.0                   |
 | `string_cache`                              | 0.11.0           | MIT OR Apache-2.0                   |
 | `strsim`                                    | 0.11.1           | MIT                                 |
 | `subsetter`                                 | 0.2.6            | MIT OR Apache-2.0                   |
+| `subtle`                                    | 2.6.1            | BSD-3-Clause                        |
 | `swift-rs`                                  | 1.0.9            | MIT OR Apache-2.0                   |
 | `syn`                                       | 2.0.119          | MIT OR Apache-2.0                   |
 | `syn`                                       | 3.0.10           | MIT OR Apache-2.0                   |
+| `sync_wrapper`                              | 1.0.3            | Apache-2.0                          |
 | `synstructure`                              | 0.14.0           | MIT                                 |
 | `tao`                                       | 0.38.0           | Apache-2.0                          |
 | `tauri`                                     | 2.13.1           | Apache-2.0 OR MIT                   |
@@ -429,6 +462,7 @@ cargo tree -e normal -p mpdf --target aarch64-apple-darwin --prefix none --no-de
 | `tauri-runtime`                             | 2.13.1           | Apache-2.0 OR MIT                   |
 | `tauri-runtime-wry`                         | 2.14.0           | Apache-2.0 OR MIT                   |
 | `tauri-utils`                               | 2.11.1           | Apache-2.0 OR MIT                   |
+| `tempfile`                                  | 3.27.0           | MIT OR Apache-2.0                   |
 | `tendril`                                   | 0.5.1            | MIT OR Apache-2.0                   |
 | `thiserror`                                 | 2.0.24           | MIT OR Apache-2.0                   |
 | `thiserror-impl` (proc-macro)                            | 2.0.24           | MIT OR Apache-2.0                   |
@@ -438,14 +472,25 @@ cargo tree -e normal -p mpdf --target aarch64-apple-darwin --prefix none --no-de
 | `time-macros` (proc-macro)                               | 0.2.32           | MIT OR Apache-2.0                   |
 | `tinystr`                                   | 0.8.5            | Unicode-3.0                         |
 | `tokio`                                     | 1.55.0           | MIT                                 |
+| `tokio-rustls`                              | 0.26.6           | MIT OR Apache-2.0                   |
+| `tokio-util`                                | 0.7.20           | MIT                                 |
 | `toml`                                      | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0                   |
 | `toml_datetime`                             | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0                   |
 | `toml_parser`                               | 1.1.7+spec-1.1.0 | MIT OR Apache-2.0                   |
 | `toml_writer`                               | 1.2.0+spec-1.1.0 | MIT OR Apache-2.0                   |
+| `tower`                                     | 0.5.3            | MIT                                 |
+| `tower-http`                                | 0.6.11           | MIT                                 |
+| `tower-layer`                               | 0.3.3            | MIT                                 |
+| `tower-service`                             | 0.3.3            | MIT                                 |
+| `tracing`                                   | 0.1.45           | MIT                                 |
+| `tracing-attributes` (proc-macro)                        | 0.1.32           | MIT                                 |
+| `tracing-core`                              | 0.1.37           | MIT                                 |
+| `try-lock`                                  | 0.2.5            | MIT                                 |
 | `ttf-parser`                                | 0.25.1           | MIT OR Apache-2.0                   |
 | `typeid`                                    | 1.0.3            | MIT OR Apache-2.0                   |
 | `typenum`                                   | 1.20.1           | MIT OR Apache-2.0                   |
 | `unicode-ident`                             | 1.0.27           | (MIT OR Apache-2.0) AND Unicode-3.0 |
+| `untrusted`                                 | 0.9.0            | ISC                                 |
 | `url`                                       | 2.5.9            | MIT OR Apache-2.0                   |
 | `urlpattern`                                | 0.6.0            | MIT                                 |
 | `utf_types`                                 | 1.0.0            | Apache-2.0 OR MIT                   |
@@ -454,6 +499,7 @@ cargo tree -e normal -p mpdf --target aarch64-apple-darwin --prefix none --no-de
 | `uuid`                                      | 1.30.0           | Apache-2.0 OR MIT                   |
 | `vecmath`                                   | 1.0.0            | MIT                                 |
 | `walkdir`                                   | 2.5.1            | Unlicense/MIT                       |
+| `want`                                      | 0.3.2            | MIT                                 |
 | `web_atoms`                                 | 0.3.0            | MIT OR Apache-2.0                   |
 | `web-time`                                  | 1.1.0            | MIT OR Apache-2.0                   |
 | `weezl`                                     | 0.1.12           | MIT OR Apache-2.0                   |
@@ -467,6 +513,7 @@ cargo tree -e normal -p mpdf --target aarch64-apple-darwin --prefix none --no-de
 | `zerocopy-derive` (proc-macro)                           | 0.8.66           | BSD-2-Clause OR Apache-2.0 OR MIT   |
 | `zerofrom`                                  | 0.1.8            | Unicode-3.0                         |
 | `zerofrom-derive` (proc-macro)                           | 0.1.8            | Unicode-3.0                         |
+| `zeroize`                                   | 1.9.2            | Apache-2.0 OR MIT                   |
 | `zerotrie`                                  | 0.2.5            | Unicode-3.0                         |
 | `zerovec`                                   | 0.11.9           | Unicode-3.0                         |
 | `zerovec-derive` (proc-macro)                            | 0.11.7           | Unicode-3.0                         |

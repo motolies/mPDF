@@ -20,6 +20,7 @@ import {
   type RegionRequest,
   type SavedView,
   type TileRequest,
+  type UpdateInfo,
   type ViewRotation,
 } from './types';
 
@@ -259,6 +260,9 @@ export function createMockBackend(): Backend {
   /** 파일 경로별 보기 설정입니다. */
   const docSettings = new Map<string, DocSettings>();
   let fullscreen = false;
+  let autoCheck = false;
+  /** 목 환경의 업데이트 정보입니다(늘 꺼진 상태). */
+  const updateInfo = (): UpdateInfo => ({ currentVersion: '0.0.0', status: { type: 'disabled' }, autoCheck });
   const calls: MockCalls = {
     copiedText: null,
     copiedImage: null,
@@ -371,6 +375,18 @@ export function createMockBackend(): Backend {
     onOpenRequest: async () => () => {},
     onCloseRequested: async () => () => {},
     onMenuCommand: async () => () => {},
+
+    // 브라우저에는 바꿀 앱이 없으므로 늘 꺼진 상태입니다. 자동 확인 값만 기억합니다.
+    updateStatus: async () => updateInfo(),
+    updateCheck: async () => updateInfo(),
+    updateAutoGet: async () => autoCheck,
+    updateAutoSet: async (enabled) => {
+      autoCheck = enabled;
+    },
+    updateRestart: async () => {
+      throw new IpcFailure('other', '다시 시작해서 적용할 업데이트가 없습니다');
+    },
+    onUpdateChanged: async () => () => {},
 
     listAnnotations: async (docId, fromPage, pageCount) => {
       const end = Math.min(MOCK_PAGE_COUNT, fromPage + pageCount);

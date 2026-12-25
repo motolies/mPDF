@@ -29,6 +29,7 @@ test('정확한 CN·지문, 암호 길이, 비공개 권한과 덮어쓰기 거�
   const result = run('self-test');
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /^PASS:/);
+  assert.match(result.stdout, /\(CN=motolies\)/);
   assert.match(result.stdout, /키체인·키 생성 없음/);
 });
 

@@ -28,6 +28,7 @@ import type {
   TextBoxFont,
   TextSelection,
   TileRequest,
+  UpdateInfo,
 } from './types';
 
 /** 백엔드가 제공하는 기능 전체입니다. 메서드 이름은 Rust 명령 이름의 camelCase 입니다. */
@@ -106,6 +107,28 @@ export interface Backend {
    * 메뉴가 없는 환경(브라우저, 목)에서는 아무 명령도 오지 않으므로 화면 단축키도 함께 둡니다.
    */
   onMenuCommand(handler: (command: MenuCommand) => void): Promise<() => void>;
+
+  // ----- 앱 업데이트 -----
+
+  /** 업데이트 상태를 받습니다. 네트워크를 쓰지 않습니다. */
+  updateStatus(): Promise<UpdateInfo>;
+  /**
+   * 지금 확인하고 새 버전이면 받아서 준비해 둔 뒤 결과를 돌려줍니다(몇 분 걸릴 수 있음).
+   * 확인·준비의 실패는 거부가 아니라 `failed` 상태로 옵니다.
+   */
+  updateCheck(): Promise<UpdateInfo>;
+  /** 새 버전을 자동으로 확인하는지 받습니다. */
+  updateAutoGet(): Promise<boolean>;
+  /** 새 버전을 자동으로 확인할지 저장합니다. 다음 확인 시각부터 따릅니다. */
+  updateAutoSet(enabled: boolean): Promise<void>;
+  /**
+   * 준비해 둔 새 버전을 적용하고 앱을 다시 시작합니다. 성공하면 풀리지 않고, 적용하지 못하면 다시 시작하지 않고 거부합니다.
+   * `paths` 는 다시 시작한 뒤 열 파일입니다.
+   * 셸의 재시작은 `onCloseRequested` 를 거치지 않으므로, 창 닫기와 같은 저장 확인을 마친 뒤에만 부릅니다.
+   */
+  updateRestart(paths: string[]): Promise<void>;
+  /** 화면에 보일 업데이트 상태(받아 둠·직접 설치 필요)가 바뀔 때를 구독합니다. 반환값을 호출하면 구독을 끊습니다. */
+  onUpdateChanged(handler: (info: UpdateInfo) => void): Promise<() => void>;
 
   // ----- 주석 (M2) -----
 

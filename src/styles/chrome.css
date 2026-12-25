@@ -255,6 +255,36 @@
   color: var(--color-danger);
 }
 
+/* 업데이트 배지입니다. 다시 시작 단추와 직접 설치 안내가 같은 알약 모양을 씁니다. */
+.update-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-inline-start: var(--space-1);
+}
+
+.update-status__pill {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: transparent;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.update-status__pill--action {
+  border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+@media (hover: hover) {
+  .update-status__pill--action:hover {
+    border-color: var(--color-accent);
+  }
+}
+
 /* ── 탭 막대 ───────────────────────────────────────── */
 .tabbar {
   block-size: var(--tabbar-height);

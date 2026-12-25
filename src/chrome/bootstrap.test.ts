@@ -2,15 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../viewer', () => import('./testing/viewer-double'));
 
-import { setBackend, type Backend, type MenuCommand } from '../ipc';
+import { setBackend, type Backend, type MenuCommand, type UpdateInfo } from '../ipc';
 import { createMockBackend } from '../ipc/mock';
-import { registerCloseGuard, resetCloseGuards, resetDocsStore, useDocsStore } from '../store';
-import { bindDocumentTitle, registerAppCommands, registerWindowCloseHandler, subscribeMenuCommands } from './bootstrap';
+import { registerCloseGuard, resetCloseGuards, resetDocsStore, resetUpdateStore, useDocsStore, useUpdateStore } from '../store';
+import { bindDocumentTitle, connectUpdates, registerAppCommands, registerWindowCloseHandler, subscribeMenuCommands } from './bootstrap';
 import { resetCommands, runCommand } from './commands';
 import { createRecordingHandle, installViewerHandle, resetViewerDouble } from './testing/viewer-double';
 
 beforeEach(() => {
   resetDocsStore();
+  resetUpdateStore();
   resetCommands();
   resetCloseGuards();
   resetViewerDouble();
@@ -201,5 +202,62 @@ describe('bindDocumentTitle', () => {
     await vi.waitFor(() => expect(warn).toHaveBeenCalled());
     expect(useDocsStore.getState().notices).toEqual([]);
     off();
+  });
+});
+
+describe('connectUpdates', () => {
+  const info = (type: 'idle' | 'disabled'): UpdateInfo => ({ currentVersion: '1.0.0', status: { type }, autoCheck: true });
+  const ready: UpdateInfo = { currentVersion: '1.0.0', status: { type: 'ready', version: '1.1.0', notes: '' }, autoCheck: true };
+
+  it('구독한 뒤 지금 상태를 읽고, 알려 온 변화를 반영하며, 해제하면 구독을 끊습니다', async () => {
+    const order: string[] = [];
+    let emit: ((next: UpdateInfo) => void) | null = null;
+    const off = vi.fn();
+    setBackend({
+      ...createMockBackend(),
+      updateStatus: async () => {
+        order.push('status');
+        return info('idle');
+      },
+      onUpdateChanged: async (handler) => {
+        order.push('subscribe');
+        emit = handler;
+        return off;
+      },
+    });
+
+    const disconnect = connectUpdates();
+    await vi.waitFor(() => expect(useUpdateStore.getState().info).toEqual(info('idle')));
+    expect(order).toEqual(['subscribe', 'status']);
+    emit!(ready);
+    expect(useUpdateStore.getState().info).toEqual(ready);
+    disconnect();
+    expect(off).toHaveBeenCalledTimes(1);
+  });
+
+  it('구독이나 읽기에 실패해도 알림 없이 경고만 남깁니다', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    setBackend({
+      ...createMockBackend(),
+      updateStatus: async () => {
+        throw new Error('no status');
+      },
+      onUpdateChanged: async () => {
+        throw new Error('no events');
+      },
+    });
+    connectUpdates();
+    await vi.waitFor(() => expect(warn).toHaveBeenCalledTimes(2));
+    expect(useDocsStore.getState().notices).toEqual([]);
+  });
+
+  it('구독이 끝나기 전에 해제하면 바로 끊고 상태를 읽지 않습니다', async () => {
+    const off = vi.fn();
+    const status = vi.fn(async () => info('idle'));
+    setBackend({ ...createMockBackend(), updateStatus: status, onUpdateChanged: async () => off });
+    connectUpdates()();
+    await vi.waitFor(() => expect(off).toHaveBeenCalledTimes(1));
+    await Promise.resolve();
+    expect(status).not.toHaveBeenCalled();
   });
 });

@@ -86,6 +86,7 @@ export {
 } from './shortcuts';
 export { Sidebar, type SidebarPanelDef, type SidebarProps } from './Sidebar';
 export { TabBar } from './TabBar';
+export { UpdateBadge } from './UpdateBadge';
 export { applyTheme, bindThemeToDocument, currentTheme, cycleTheme, setTheme } from './theme';
 export { ToolButton, type ToolButtonProps } from './ToolButton';
 export { Toolbar, type ToolbarProps } from './Toolbar';

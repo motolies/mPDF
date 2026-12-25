@@ -7,13 +7,16 @@ import { open, save as saveDialog } from '@tauri-apps/plugin-dialog';
 
 import type { Backend } from './backend';
 import { IpcFailure, toIpcError } from './errors';
-import type { Bitmap, MenuCommand } from './types';
+import type { Bitmap, MenuCommand, UpdateInfo } from './types';
 
 /** Rust 가 실행 중에 "이 파일을 열어 달라"고 알릴 때 쓰는 이벤트 이름입니다. `open_requests.rs` 와 같아야 합니다. */
 export const OPEN_FILES_EVENT = 'mpdf://open-files';
 
 /** Rust 앱 메뉴가 명령을 보낼 때 쓰는 이벤트 이름입니다. `menu.rs` 의 `MENU_COMMAND_EVENT` 와 같아야 합니다. */
 export const MENU_COMMAND_EVENT = 'mpdf://menu-command';
+
+/** Rust 가 보이는 업데이트 상태의 변화를 알릴 때 쓰는 이벤트 이름입니다. `updater.rs` 의 `UPDATE_CHANGED_EVENT` 와 같아야 합니다. */
+export const UPDATE_CHANGED_EVENT = 'mpdf://update-changed';
 
 /** 픽셀 응답 앞머리(너비·높이 u32 LE) 길이입니다. */
 const WIRE_HEADER_BYTES = 8;
@@ -70,6 +73,7 @@ const MENU_COMMANDS: Record<MenuCommand, true> = {
   'layout-single': true,
   'layout-spread': true,
   'crop-margins': true,
+  'check-update': true,
 };
 
 /** 이벤트로 받은 값이 알려진 메뉴 명령인지 확인합니다. */
@@ -399,6 +403,19 @@ export function createTauriBackend(): Backend {
     setFullscreen: (on) => call('set_fullscreen', { on }),
     isFullscreen: () => call('is_fullscreen'),
     setDocumentTitle: (name, dirty) => call('set_document_title', { name, dirty }),
+
+    updateStatus: () => call('update_status'),
+    updateCheck: () => call('update_check'),
+    updateAutoGet: () => call('update_auto_get'),
+    updateAutoSet: (enabled) => call('update_auto_set', { enabled }),
+    updateRestart: (paths) => call('update_restart', { reopen: paths }),
+    onUpdateChanged: async (handler) => {
+      try {
+        return await listen<UpdateInfo>(UPDATE_CHANGED_EVENT, (event) => handler(event.payload));
+      } catch (error) {
+        throw toError(error);
+      }
+    },
 
     onMenuCommand: async (handler) => {
       // 메뉴 명령은 화면이 뜬 뒤 사용자가 누르는 것이라 구독 전 도착분은 보관하지 않습니다.

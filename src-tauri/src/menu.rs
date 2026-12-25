@@ -9,6 +9,7 @@
 //!   옮기고 닫기 요청으로 처리합니다.
 //!
 //! 메뉴 명령(프런트로 [`MENU_COMMAND_EVENT`] 전달): [`COMMANDS`] 표 한 곳에서 정합니다.
+//! - 앱 메뉴: "정보" 아래에 "업데이트 확인…"(단축키 없음)과 "설정…"(Cmd+,)을 넣습니다.
 //! - File: "탭 닫기"(Cmd+W, 기본 Close Window 자리), "저장"(Cmd+S), "다른 이름으로 저장…"(Shift+Cmd+S)
 //! - Edit: 기본 Undo/Redo 자리를 "실행 취소"(Cmd+Z)·"다시 실행"(Shift+Cmd+Z)으로 바꿉니다. 메뉴는 포커스를
 //!   알 수 없으므로 항상 `undo`·`redo` 명령을 보내고, 입력란에 포커스가 있으면 프런트가
@@ -50,8 +51,8 @@ struct CommandEntry {
     command: &'static str,
     /// 메뉴에 보일 이름입니다.
     label: &'static str,
-    /// 단축키(Tauri 가속기 표기)입니다.
-    accelerator: &'static str,
+    /// 단축키(Tauri 가속기 표기)입니다. 단축키 없는 명령이면 `None` 입니다.
+    accelerator: Option<&'static str>,
     /// 메뉴에서 놓을 자리입니다.
     slot: Slot,
     /// 항목 앞뒤에 넣을 구분선입니다(묶음의 시작·끝).
@@ -68,7 +69,8 @@ enum Target {
 }
 
 /// 명령 항목을 놓을 자리입니다. `item` 은 기본 항목의 영어 이름 접두어입니다.
-/// 같은 자리를 가리키는 줄은 표 순서대로 놓입니다.
+/// 같은 자리를 가리키는 줄은 표 순서대로 놓입니다. 단 `After` 는 늘 기준 항목 바로 뒤에 넣으므로 뒤에 온
+/// 줄이 위에 놓입니다.
 enum Slot {
     /// 기본 항목을 같은 자리에서 바꿉니다.
     Replace { submenu: Target, item: &'static str },
@@ -116,17 +118,28 @@ const COMMANDS: &[CommandEntry] = &[
     CommandEntry {
         command: "settings",
         label: "설정…",
-        accelerator: "CmdOrCtrl+Comma",
+        accelerator: Some("CmdOrCtrl+Comma"),
         slot: Slot::After {
             submenu: Target::App,
             item: "About",
         },
         separator: Separator::Before,
     },
+    // "설정…"보다 뒤에 두어 "정보" 바로 아래, 설정 앞의 구분선 위에 놓이게 합니다(`Slot` 설명).
+    CommandEntry {
+        command: "check-update",
+        label: "업데이트 확인…",
+        accelerator: None,
+        slot: Slot::After {
+            submenu: Target::App,
+            item: "About",
+        },
+        separator: Separator::None,
+    },
     CommandEntry {
         command: "close-tab",
         label: "탭 닫기",
-        accelerator: "CmdOrCtrl+W",
+        accelerator: Some("CmdOrCtrl+W"),
         slot: Slot::Replace {
             submenu: Target::Titled("File"),
             item: "Close Window",
@@ -136,7 +149,7 @@ const COMMANDS: &[CommandEntry] = &[
     CommandEntry {
         command: "save",
         label: "저장",
-        accelerator: "CmdOrCtrl+S",
+        accelerator: Some("CmdOrCtrl+S"),
         slot: Slot::Append {
             submenu: Target::Titled("File"),
         },
@@ -145,7 +158,7 @@ const COMMANDS: &[CommandEntry] = &[
     CommandEntry {
         command: "save-as",
         label: "다른 이름으로 저장…",
-        accelerator: "CmdOrCtrl+Shift+S",
+        accelerator: Some("CmdOrCtrl+Shift+S"),
         slot: Slot::Append {
             submenu: Target::Titled("File"),
         },
@@ -154,7 +167,7 @@ const COMMANDS: &[CommandEntry] = &[
     CommandEntry {
         command: "print",
         label: "인쇄…",
-        accelerator: "CmdOrCtrl+P",
+        accelerator: Some("CmdOrCtrl+P"),
         slot: Slot::Append {
             submenu: Target::Titled("File"),
         },
@@ -163,7 +176,7 @@ const COMMANDS: &[CommandEntry] = &[
     CommandEntry {
         command: "undo",
         label: "실행 취소",
-        accelerator: "CmdOrCtrl+Z",
+        accelerator: Some("CmdOrCtrl+Z"),
         slot: Slot::Replace {
             submenu: Target::Titled("Edit"),
             item: "Undo",
@@ -173,7 +186,7 @@ const COMMANDS: &[CommandEntry] = &[
     CommandEntry {
         command: "redo",
         label: "다시 실행",
-        accelerator: "CmdOrCtrl+Shift+Z",
+        accelerator: Some("CmdOrCtrl+Shift+Z"),
         slot: Slot::Replace {
             submenu: Target::Titled("Edit"),
             item: "Redo",
@@ -183,7 +196,7 @@ const COMMANDS: &[CommandEntry] = &[
     CommandEntry {
         command: "overview",
         label: "쪽 개요",
-        accelerator: "CmdOrCtrl+Shift+O",
+        accelerator: Some("CmdOrCtrl+Shift+O"),
         slot: Slot::Before {
             submenu: Target::Titled("View"),
             item: FULL_SCREEN,
@@ -193,7 +206,7 @@ const COMMANDS: &[CommandEntry] = &[
     CommandEntry {
         command: "focus-mode",
         label: "집중 모드",
-        accelerator: "CmdOrCtrl+Shift+F",
+        accelerator: Some("CmdOrCtrl+Shift+F"),
         slot: Slot::Before {
             submenu: Target::Titled("View"),
             item: FULL_SCREEN,
@@ -203,7 +216,7 @@ const COMMANDS: &[CommandEntry] = &[
     CommandEntry {
         command: "layout-continuous",
         label: "연속 보기",
-        accelerator: "CmdOrCtrl+1",
+        accelerator: Some("CmdOrCtrl+1"),
         slot: Slot::Before {
             submenu: Target::Titled("View"),
             item: FULL_SCREEN,
@@ -213,7 +226,7 @@ const COMMANDS: &[CommandEntry] = &[
     CommandEntry {
         command: "layout-single",
         label: "한 쪽씩 보기",
-        accelerator: "CmdOrCtrl+2",
+        accelerator: Some("CmdOrCtrl+2"),
         slot: Slot::Before {
             submenu: Target::Titled("View"),
             item: FULL_SCREEN,
@@ -223,7 +236,7 @@ const COMMANDS: &[CommandEntry] = &[
     CommandEntry {
         command: "layout-spread",
         label: "두 쪽 펼쳐 보기",
-        accelerator: "CmdOrCtrl+3",
+        accelerator: Some("CmdOrCtrl+3"),
         slot: Slot::Before {
             submenu: Target::Titled("View"),
             item: FULL_SCREEN,
@@ -235,7 +248,7 @@ const COMMANDS: &[CommandEntry] = &[
     CommandEntry {
         command: "crop-margins",
         label: "여백 잘라 보기",
-        accelerator: "CmdOrCtrl+K",
+        accelerator: Some("CmdOrCtrl+K"),
         slot: Slot::Before {
             submenu: Target::Titled("View"),
             item: FULL_SCREEN,
@@ -246,7 +259,7 @@ const COMMANDS: &[CommandEntry] = &[
     CommandEntry {
         command: "reading-fullscreen",
         label: "전체 화면으로 읽기",
-        accelerator: "CmdOrCtrl+Ctrl+F",
+        accelerator: Some("CmdOrCtrl+Ctrl+F"),
         slot: Slot::Replace {
             submenu: Target::Titled("View"),
             item: FULL_SCREEN,
@@ -355,7 +368,7 @@ fn place_command<R: Runtime>(
             command_menu_id(entry.command),
             entry.label,
             true,
-            Some(entry.accelerator),
+            entry.accelerator,
         )
     };
     let target = match entry.slot.target() {
@@ -598,7 +611,7 @@ mod tests {
             COMMANDS
                 .iter()
                 .find(|entry| entry.command == command)
-                .map(|entry| entry.accelerator)
+                .and_then(|entry| entry.accelerator)
         };
         assert_eq!(shortcut("settings"), Some("CmdOrCtrl+Comma"));
         assert_eq!(shortcut("print"), Some("CmdOrCtrl+P"));
@@ -615,10 +628,24 @@ mod tests {
         assert_eq!(shortcut("redo"), Some("CmdOrCtrl+Shift+Z"));
         assert_eq!(shortcut("reading-fullscreen"), Some("CmdOrCtrl+Ctrl+F"));
 
-        let mut accelerators: Vec<_> = COMMANDS.iter().map(|entry| entry.accelerator).collect();
+        let without: Vec<_> = COMMANDS
+            .iter()
+            .filter(|entry| entry.accelerator.is_none())
+            .map(|entry| entry.command)
+            .collect();
+        assert_eq!(without, ["check-update"]);
+
+        let mut accelerators: Vec<_> = COMMANDS
+            .iter()
+            .filter_map(|entry| entry.accelerator)
+            .collect();
         accelerators.sort_unstable();
         accelerators.dedup();
-        assert_eq!(accelerators.len(), COMMANDS.len(), "단축키가 겹칩니다");
+        assert_eq!(
+            accelerators.len() + without.len(),
+            COMMANDS.len(),
+            "단축키가 겹칩니다"
+        );
     }
 
     /// 표의 단축키는 프런트 화면 단축키·macOS 기본 단축키와 겹치지 않습니다(Mod+W·K 는 탭 닫기·여백 잘라
@@ -651,11 +678,13 @@ mod tests {
             "CmdOrCtrl+Shift+L", // 서비스 "Google로 검색"(macOS)
         ];
         for entry in COMMANDS {
+            let Some(accelerator) = entry.accelerator else {
+                continue;
+            };
             assert!(
-                !taken.contains(&entry.accelerator),
-                "{} 의 단축키 {} 가 다른 기능과 겹칩니다",
-                entry.command,
-                entry.accelerator
+                !taken.contains(&accelerator),
+                "{} 의 단축키 {accelerator} 가 다른 기능과 겹칩니다",
+                entry.command
             );
         }
     }
@@ -665,14 +694,15 @@ mod tests {
     #[test]
     fn command_accelerators_parse() {
         for entry in COMMANDS {
+            let Some(accelerator) = entry.accelerator else {
+                continue;
+            };
             assert!(
-                entry
-                    .accelerator
+                accelerator
                     .parse::<muda::accelerator::Accelerator>()
                     .is_ok(),
-                "{} 의 단축키 {} 를 해석할 수 없습니다",
-                entry.command,
-                entry.accelerator
+                "{} 의 단축키 {accelerator} 를 해석할 수 없습니다",
+                entry.command
             );
         }
         for fixed in ["CmdOrCtrl+Q", "CmdOrCtrl+Shift+W"] {
@@ -716,12 +746,15 @@ mod tests {
             .unwrap_or_else(|| panic!("'{prefix}' 항목을 찾지 못했습니다"))
     }
 
-    /// 기본 항목이 `initial` 인 하위 메뉴 `title` 에 표의 줄을 `build` 와 같은 순서·규칙
+    /// 기본 항목이 `initial` 인 하위 메뉴(`belongs` 가 참인 자리)에 표의 줄을 `build` 와 같은 순서·규칙
     /// (`place_command`·`insert_with_separator`)으로 놓아 최종 모양을 돌려줍니다. 구분선은 "-" 입니다.
-    fn simulate_submenu(title: &str, initial: &[&'static str]) -> Vec<&'static str> {
+    fn simulate_submenu(
+        belongs: impl Fn(Target) -> bool,
+        initial: &[&'static str],
+    ) -> Vec<&'static str> {
         let mut rows: Vec<Row> = initial.iter().copied().map(Row::Default).collect();
         for entry in COMMANDS {
-            if !matches!(entry.slot.target(), Target::Titled(name) if name == title) {
+            if !belongs(entry.slot.target()) {
                 continue;
             }
             let index = match entry.slot {
@@ -760,7 +793,10 @@ mod tests {
     #[test]
     fn view_menu_groups_items_with_single_separators() {
         assert_eq!(
-            simulate_submenu("View", &[FULL_SCREEN]),
+            simulate_submenu(
+                |target| matches!(target, Target::Titled("View")),
+                &[FULL_SCREEN]
+            ),
             [
                 "쪽 개요",
                 "집중 모드",
@@ -772,6 +808,26 @@ mod tests {
                 "여백 잘라 보기",
                 "-",
                 "전체 화면으로 읽기",
+            ]
+        );
+    }
+
+    /// 앱 메뉴는 정보·업데이트 확인, 설정, 기본 항목 순서이고 묶음 사이에 구분선이 한 줄씩만 있습니다.
+    /// 시작 모양은 macOS 기본 앱 메뉴의 앞부분입니다(Tauri `Menu::default`).
+    #[test]
+    fn app_menu_puts_update_check_under_about() {
+        assert_eq!(
+            simulate_submenu(
+                |target| matches!(target, Target::App),
+                &["About mPDF", "-", "Services"]
+            ),
+            [
+                "About mPDF",
+                "업데이트 확인…",
+                "-",
+                "설정…",
+                "-",
+                "Services"
             ]
         );
     }

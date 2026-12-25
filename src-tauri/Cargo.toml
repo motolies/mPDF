@@ -18,12 +18,17 @@ arboard.workspace = true
 # 개발 실행 격리(`src/runtime_profile.rs`): checkout 경로 정규화와 워크트리 ID 해시
 dunce.workspace = true
 mpdf-core.workspace = true
+# 인앱 업데이트(`src/updater.rs`): 확인·받기·코드 서명 검증·교체
+mpdf-update.workspace = true
+semver.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 tauri.workspace = true
 tauri-plugin-dialog.workspace = true
 tauri-plugin-opener.workspace = true
+# 업데이트의 자동 확인 간격(time)과 한 번에 하나만 돌리는 잠금(sync)
+tokio = { workspace = true, features = ["sync", "time"] }
 
 # 인쇄(macOS): PDFKit 인쇄 작업을 메인 창에 붙는 시트로 띄웁니다(`src/print.rs`).
 # tao·wry 가 이미 쓰는 objc2 0.6 계열과 같은 판이라 새로 받는 크레이트는 objc2-pdf-kit 하나입니다.

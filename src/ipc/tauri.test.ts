@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,12 +16,16 @@ import {
   saveFilterFor,
   createTauriBackend,
 } from './tauri';
-import { CANCELLED, type Bookmark, type DocSettings, type RegionRequest } from './types';
+import { CANCELLED, type Bookmark, type DocSettings, type RegionRequest, type UpdateInfo } from './types';
 
 // 명령 배선 시험에서만 invoke 를 바꿔 끼웁니다. 나머지 내보내기는 원래 것을 씁니다.
 vi.mock(import('@tauri-apps/api/core'), async (importOriginal) => ({
   ...(await importOriginal()),
   invoke: vi.fn(),
+}));
+vi.mock(import('@tauri-apps/api/event'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  listen: vi.fn(),
 }));
 // 대화상자 플러그인은 node_modules 에서 그대로 실행돼 그 안의 invoke 목이 닿지 않으므로 직접 바꿉니다.
 vi.mock(import('@tauri-apps/plugin-dialog'), async (importOriginal) => ({
@@ -229,6 +234,7 @@ describe('isMenuCommand', () => {
       'layout-continuous',
       'layout-single',
       'layout-spread',
+      'check-update',
     ]) {
       expect(isMenuCommand(command)).toBe(true);
     }
@@ -408,12 +414,32 @@ describe('createTauriBackend 명령 배선', () => {
       'set_document_title',
       { name: null, dirty: false },
     ],
+    ['updateStatus', (b) => b.updateStatus(), 'update_status', undefined],
+    ['updateCheck', (b) => b.updateCheck(), 'update_check', undefined],
+    ['updateAutoGet', (b) => b.updateAutoGet(), 'update_auto_get', undefined],
+    ['updateAutoSet', (b) => b.updateAutoSet(false), 'update_auto_set', { enabled: false }],
+    ['updateRestart', (b) => b.updateRestart(['/a.pdf', '/책.pdf']), 'update_restart', { reopen: ['/a.pdf', '/책.pdf'] }],
   ];
 
   it.each(cases)('%s 는 Rust 명령으로 이어집니다', async (_name, run, command, args) => {
     await run(createTauriBackend());
     expect(invoke).toHaveBeenCalledTimes(1);
     expect(invoke).toHaveBeenCalledWith(command, args);
+  });
+
+  it('onUpdateChanged 는 Rust 이벤트의 내용을 그대로 넘기고, 구독 해제 함수를 돌려줍니다', async () => {
+    const off = vi.fn();
+    vi.mocked(listen).mockResolvedValueOnce(off);
+    const received: UpdateInfo[] = [];
+    const unsubscribe = await createTauriBackend().onUpdateChanged((info) => received.push(info));
+
+    const [event, handler] = vi.mocked(listen).mock.lastCall!;
+    expect(event).toBe('mpdf://update-changed');
+    const payload: UpdateInfo = { currentVersion: '1.0.0', status: { type: 'ready', version: '1.1.0', notes: '' }, autoCheck: true };
+    handler({ event, id: 1, payload });
+    expect(received).toEqual([payload]);
+    unsubscribe();
+    expect(off).toHaveBeenCalledTimes(1);
   });
 
   it('pickSavePath 는 제안 이름의 확장자로 필터를 고르고, 빠진 확장자를 붙입니다', async () => {

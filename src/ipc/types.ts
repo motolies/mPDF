@@ -262,7 +262,33 @@ export type MenuCommand =
   | 'layout-single'
   | 'layout-spread'
   /** 활성 탭의 여백 잘라 보기를 켜거나 끕니다(보기 메뉴, `Cmd/Ctrl+K`). */
-  | 'crop-margins';
+  | 'crop-margins'
+  /** 새 버전이 있는지 지금 확인합니다(앱 메뉴 "업데이트 확인…", 설정의 "지금 확인"). 단축키는 없습니다. */
+  | 'check-update';
+
+/** 업데이트 상태입니다. Rust `updater.rs` 의 `UpdateStatus` 와 짝을 이룹니다. */
+export type UpdateStatus =
+  /** 이 실행은 스스로 업데이트하지 않습니다(공식 릴리스 빌드가 아니거나 앱 번들 밖에서 실행). */
+  | { type: 'disabled' }
+  /** 확인 전이거나 최신입니다. */
+  | { type: 'idle' }
+  | { type: 'checking' }
+  | { type: 'downloading'; version: string }
+  /** 새 버전을 받아 준비해 두었습니다. 다시 시작하거나 종료하면 적용돼 `version` 이 됩니다. `notes` 는 변경 안내이고 없으면 비어 있습니다. */
+  | { type: 'ready'; version: string; notes: string }
+  /** 새 버전이 있지만 설치 폴더에 쓸 수 없어 사용자가 직접 설치해야 합니다. */
+  | { type: 'blocked'; version: string }
+  /** 확인·준비·적용에 실패했습니다. `message` 는 화면 문구, `detail` 은 원문입니다('자세히'로만 보임). */
+  | { type: 'failed'; message: string; detail: string };
+
+/** 업데이트 정보입니다. */
+export interface UpdateInfo {
+  /** 지금 실행 중인 버전입니다. */
+  currentVersion: string;
+  status: UpdateStatus;
+  /** 새 버전을 자동으로 확인하는지입니다. */
+  autoCheck: boolean;
+}
 
 /** 취소된 렌더 요청이 거부될 때의 오류 메시지입니다. Rust 의 `CoreError::Cancelled` 와 같습니다. */
 export const CANCELLED = 'cancelled';

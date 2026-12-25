@@ -122,10 +122,11 @@ fn is_pdf_path(path: &Path) -> bool {
         .is_some_and(|ext| ext.eq_ignore_ascii_case("pdf"))
 }
 
-/// 다른 프로세스가 열기 요청을 넘겼을 때 메인 창을 앞으로 가져옵니다(Windows 단일 인스턴스).
-#[cfg(windows)]
+/// 메인 창을 앞으로 가져옵니다. 다른 프로세스가 열기 요청을 넘겼을 때(Windows 단일 인스턴스)와 업데이트로
+/// 다시 시작한 앱이 준비됐을 때 씁니다. 실패하면 기록만 남깁니다.
 pub fn focus_main_window<R: Runtime>(app: &AppHandle<R>) {
     let Some(window) = app.get_webview_window("main") else {
+        eprintln!("[mpdf] 메인 창이 없어 앞으로 가져오지 못했습니다");
         return;
     };
     if let Err(error) = window.unminimize().and_then(|()| window.set_focus()) {

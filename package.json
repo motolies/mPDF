@@ -19,6 +19,7 @@
     "release:check": "node scripts/release.mjs check",
     "release:tag": "node scripts/release.mjs tag",
     "release:macos": "node scripts/release.mjs macos",
+    "release:publish": "node scripts/release.mjs publish",
     "signing:setup": "swift -suppress-warnings scripts/signing-identity.swift create",
     "signing:status": "swift -suppress-warnings scripts/signing-identity.swift status",
     "signing:export": "swift -suppress-warnings scripts/signing-identity.swift export",

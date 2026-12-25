@@ -2,18 +2,19 @@
 // - 테마를 문서에 반영, 최근 파일 읽기, 시작 시 넘어온 파일 열기, 실행 중 열기 요청(파일 연결·끌어다 놓기) 구독
 // - 창 닫기 요청(Backend.onCloseRequested)에서 닫기 전 확인 후 모든 탭의 보기 위치 저장
 // - 창을 숨기거나 내리기 직전에도 보기 위치 저장(보조)
-// - 앱 명령 표에 기본 명령(close-tab, settings, print, overview, focus-mode, reading-fullscreen, layout-*, crop-margins) 등록,
+// - 앱 명령 표에 기본 명령(close-tab, settings, print, overview, focus-mode, reading-fullscreen, check-update, layout-*, crop-margins) 등록,
 //   앱 메뉴 명령(Backend.onMenuCommand) 구독
 // - 뷰어 몫의 전역 단축키 등록, 보기 단축키(보기 방식·책갈피·맞춤·회전·잘라 보기·돋보기 등)·앱 동작 단축키 등록,
 //   웹뷰 기본 우클릭 메뉴 차단
 // - 쪽 넘김 키(←/→/↑/↓·PageUp/PageDown·Space·Home/End)를 포커스 위치와 무관하게 받는 전역 단축키 등록
 // - 포커스가 들어올 때의 입력 종류(포인터·키보드) 기록, 대화상자가 닫힌 뒤 포커스를 문서로 돌려주기
 // - 설정의 도구 유지·기본 도구 값과 주석 스토어 연결
+// - 업데이트 상태 읽기와 상태 변화(Backend.onUpdateChanged) 구독
 // - 창 제목을 활성 문서 이름·저장 안 됨 표시에 맞추기, 창 폭(사이드바 겹침 판단)·OS 쪽 전체 화면 상태 따라가기
 import { useEffect } from 'react';
 
 import { getBackend, type Backend } from '../ipc';
-import { NARROW_WINDOW_QUERY, selectActiveTab, useDocsStore, useSearchStore, useUiStore } from '../store';
+import { NARROW_WINDOW_QUERY, selectActiveTab, useDocsStore, useSearchStore, useUiStore, useUpdateStore } from '../store';
 import { getViewer } from '../viewer';
 import { registerAnnotCommands, registerAnnotShortcuts } from './annot-commands';
 import { bindReadingFullscreenSync, registerAppActionCommands, registerAppActionShortcuts } from './app-actions';
@@ -56,6 +57,7 @@ export function useAppBootstrap(): void {
   useEffect(() => bindAnnotationSettings(), []);
   useEffect(() => registerAnnotCloseHandling(), []);
   useEffect(() => connectBackendEvents(), []);
+  useEffect(() => connectUpdates(), []);
   useEffect(() => connectWindowLifecycle(), []);
   useEffect(() => blockNativeContextMenu(), []);
   useEffect(() => bindDocumentTitle(), []);
@@ -159,6 +161,30 @@ function connectBackendEvents(): () => void {
     disposed = true;
     unsubscribe?.();
     offTabs();
+  };
+}
+
+/**
+ * 업데이트 상태의 변화를 구독한 뒤 지금 상태를 읽습니다(사이에 바뀐 상태를 놓치지 않는 순서). 해제 함수를 돌려줍니다.
+ * 구독하지 못해도 문서를 읽는 데는 지장이 없으므로 경고만 남기고, 상태는 그대로 읽습니다.
+ */
+export function connectUpdates(backend: Pick<Backend, 'onUpdateChanged'> = getBackend()): () => void {
+  let disposed = false;
+  let unsubscribe: (() => void) | null = null;
+  void backend
+    .onUpdateChanged((info) => useUpdateStore.getState().receive(info))
+    .then(
+      (off) => {
+        // 구독이 끝나기 전에 정리됐으면(StrictMode 등) 바로 끊습니다.
+        if (disposed) off();
+        else unsubscribe = off;
+      },
+      (error: unknown) => console.warn('업데이트 상태의 변화를 받을 수 없습니다', error),
+    )
+    .then(() => (disposed ? undefined : useUpdateStore.getState().load()));
+  return () => {
+    disposed = true;
+    unsubscribe?.();
   };
 }
 

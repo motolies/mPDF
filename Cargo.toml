@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["src-tauri", "crates/mpdf-core"]
+members = ["src-tauri", "crates/mpdf-core", "crates/mpdf-update"]
 # 스파이크 프로젝트는 각자 독립적으로 빌드합니다.
 exclude = ["spikes"]
 
@@ -12,6 +12,7 @@ publish = false
 
 [workspace.dependencies]
 mpdf-core = { path = "crates/mpdf-core" }
+mpdf-update = { path = "crates/mpdf-update" }
 # 개발 실행 격리(src-tauri `runtime_profile`): checkout 경로를 정규화하고(Windows 에서 `\\?\` 접두어 없이)
 # 그 SHA-256 으로 워크트리 ID 를 만듭니다. 둘 다 Tauri·lopdf 가 이미 끌어오는 판이라 새로 받는 크레이트는 없습니다.
 dunce = "1"
@@ -41,6 +42,14 @@ tauri-plugin-opener = "2.7"
 tauri-plugin-single-instance = "2.5"
 # 꺼내기 도구의 글자·그림 복사(src-tauri `clipboard`). 그림을 넣으려면 기본 기능(image-data)이 필요합니다.
 arboard = "3.7"
+# 인앱 업데이트(mpdf-update)의 안내 파일·묶음 받기. TLS 는 rustls 로 하고 쓰지 않는 기본 기능은 끕니다.
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "charset", "http2"] }
+# 업데이트의 버전 비교(mpdf-update, src-tauri `updater`). 문자열이 아니라 우선순위로 견줍니다. Tauri 가 이미 끌어옵니다.
+semver = { version = "1", features = ["serde"] }
+# 업데이트 받기(mpdf-update)와 자동 확인 간격·겹침 방지(src-tauri `updater`). Tauri 의 비동기 실행기와 같은 판입니다.
+tokio = "1"
+# mpdf-update 가 설치를 막지 않는 실패(번들 시각 고치기)를 남깁니다. Tauri 가 이미 끌어옵니다.
+tracing = "0.1"
 tempfile = "3"
 thiserror = "2"
 
