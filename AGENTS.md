@@ -21,9 +21,9 @@
 
 # 서명 키
 
-- 릴리스는 여러 앱이 함께 쓰는 통일 인증서 `motolies`로 서명합니다. **이 저장소에서 `pnpm signing:setup` 으로 새 인증서를 만들지 않습니다.** 새로 만들면 통일이 깨집니다. 키체인에 없으면 백업을 `pnpm signing:import --bundle` 로 가져옵니다([패키징 1절](agent-docs/패키징.md#1-처음-한-번)).
+- 릴리스는 여러 앱이 함께 쓰는 통일 인증서 `motolies`로 서명합니다. **이 저장소에서 `pnpm signing:setup` 으로 새 인증서를 만들지 않습니다.** 새로 만들면 통일이 깨집니다. 키체인에 없으면 저장소 밖 보관 위치의 백업을 `pnpm signing:import --bundle ~/.ssh/motolies-apps` 로 가져옵니다([패키징 1절](agent-docs/패키징.md#1-처음-한-번)).
 - `pnpm signing:setup`·`signing:import`·`signing:export` 는 로그인 키체인을 바꾸거나 읽으며 macOS 확인 창을 띄울 수 있습니다. 사용자가 요청한 때에만 실행합니다. 상태 확인(`pnpm signing:status`)과 `pnpm test:signing` 은 키체인을 바꾸지 않습니다.
-- `signing/` 의 개인 키 백업은 열거나 출력하지 않고 Git 에 넣지 않습니다. 공개 지문 `packaging/signing-identity.json` 만 커밋합니다.
+- 개인 키 백업은 저장소 밖 `~/.ssh/motolies-apps/` 에 보관합니다. 이 폴더와, 도구가 새 백업을 만드는 `signing/` 의 내용은 열거나 출력하지 않고 Git 에 넣지 않습니다. 저장소 안에 백업 사본을 두지 않습니다. 공개 지문 `packaging/signing-identity.json` 만 커밋합니다.
 
 # 인앱 업데이트
 
