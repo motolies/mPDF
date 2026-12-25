@@ -2520,7 +2520,7 @@ dependencies = [
 
 [[package]]
 name = "mpdf"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "arboard",
  "dunce",
@@ -2550,7 +2550,7 @@ dependencies = [
 
 [[package]]
 name = "mpdf-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "image",
  "libc",
@@ -2567,7 +2567,7 @@ dependencies = [
 
 [[package]]
 name = "mpdf-update"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "httpmock",
  "reqwest",
