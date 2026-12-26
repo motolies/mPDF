@@ -314,7 +314,67 @@ export type MenuCommand =
   /** 활성 탭의 여백 잘라 보기를 켜거나 끕니다(보기 메뉴, `Cmd/Ctrl+K`). */
   | 'crop-margins'
   /** 새 버전이 있는지 지금 확인합니다(앱 메뉴 "업데이트 확인…", 설정의 "지금 확인"). 단축키는 없습니다. */
-  | 'check-update';
+  | 'check-update'
+  /** 새 창을 엽니다(더보기 메뉴, 메뉴가 없는 환경의 `Ctrl+N`). macOS 메뉴의 '새 창'은 Rust 가 직접 처리해 이 통로로 오지 않습니다. */
+  | 'new-window'
+  /** 활성 탭을 새 창으로 분리합니다(윈도우 메뉴, 더보기 메뉴). */
+  | 'detach-tab'
+  /** 다른 창의 탭을 모두 이 창으로 모읍니다(윈도우 메뉴, 더보기 메뉴). */
+  | 'merge-windows';
+
+/** 살아 있는 창 하나의 정보입니다. */
+export interface WindowInfo {
+  /** 창 이름입니다(`main`, `doc-<번호>`). */
+  label: string;
+  /** 창 제목 전체입니다. 앱 이름과 저장 안 됨 표시가 붙어 있으므로 문서 이름으로 쓰지 않습니다(`document` 를 씀). */
+  title: string;
+  /** 그 창이 지금 보이는 문서의 이름입니다. 시작 화면이면 null 입니다. */
+  document: string | null;
+  /** 목록을 부른 창이면 true 입니다. */
+  current: boolean;
+}
+
+/** 화면의 한 점에 있는 창입니다. */
+export interface WindowAtPoint {
+  label: string;
+  /** 부른 창이면 true 입니다. */
+  current: boolean;
+}
+
+/** 포인터의 지금 상태입니다. */
+export interface PointerState {
+  /** 마우스 단추가 눌려 있는지입니다. */
+  pressed: boolean;
+  /** 화면 논리 좌표입니다(`windowAt` 과 같은 좌표계). */
+  x: number;
+  y: number;
+  /** 부른 창의 웹뷰 왼쪽 위에서 잰 위치입니다(뷰포트 좌표와 같음). 창 밖이면 범위를 벗어난 값입니다. */
+  local: { x: number; y: number };
+  /** 부른 창의 바깥 왼쪽 위에서 웹뷰 왼쪽 위까지의 거리입니다. `y` 가 제목 막대 높이입니다. */
+  inset: { x: number; y: number };
+}
+
+/** 탭을 옮길 곳입니다. 새 창이면 놓을 자리(화면 논리 픽셀, 없으면 부른 창에서 비껴 놓음), 있는 창이면 이름과 탭 자리입니다. */
+export type TransferTarget = { kind: 'new'; x?: number; y?: number } | { kind: 'window'; label: string; index?: number };
+
+/** 이동을 맡긴 결과입니다. `label` 은 받을 창의 이름입니다. */
+export interface TransferTicket {
+  token: string;
+  label: string;
+}
+
+/** 받을 탭입니다. `payload` 는 보낸 창이 만든 JSON 문자열이고, `index` 는 넣을 자리(없으면 맨 뒤)입니다. */
+export interface IncomingTransfer {
+  docId: DocId;
+  payload: string;
+  index: number | null;
+}
+
+/**
+ * 창 사이에 함께 쓰는 값의 묶음입니다. 바꾼 창이 알리면 다른 창이 저장소에서 다시 읽습니다.
+ * - settings: 설정(localStorage), recents: 최근 파일·즐겨찾기(백엔드), annot-styles: 도구별 마지막 모양(localStorage)
+ */
+export type SharedTopic = 'settings' | 'recents' | 'annot-styles';
 
 /** 업데이트 상태입니다. Rust `updater.rs` 의 `UpdateStatus` 와 짝을 이룹니다. */
 export type UpdateStatus =
@@ -522,6 +582,10 @@ export type ErrorCode =
   | 'file-structure-changed'
   /** 저장 대상이 다른 탭에서 열려 있습니다. */
   | 'target-open-elsewhere'
+  /** 이미 앱의 어느 창에 열려 있는 파일입니다(열기). 셸이 그 창을 앞으로 가져오므로 오류로 보이지 않습니다. */
+  | 'already-open'
+  /** 다른 창을 닫다가 사용자가 취소해 멈췄습니다(오류로 보이지 않습니다). */
+  | 'close-declined'
   /** 요청이 취소됐습니다(오류로 보이지 않습니다). */
   | 'cancelled'
   /** PDF 엔진을 쓸 수 없습니다(라이브러리 없음·워커 종료 등). */

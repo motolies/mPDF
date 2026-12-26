@@ -26,6 +26,7 @@ use std::thread::JoinHandle;
 
 use crate::CoreError;
 use crate::annot_backend::AnnotBackend;
+use crate::document::same_file;
 use crate::engine_annot::{EditState, sanitize_recovered};
 use crate::journal::Journal;
 use crate::queue::{Job, Priority, Queue, Reply, SearchTask};
@@ -169,6 +170,25 @@ impl Engine {
             recoverable_ops,
             doc_state: opened.doc_state,
         })
+    }
+
+    /// `path` 와 같은 파일을 연 세션을 찾습니다. 판정은 다른 이름으로 저장의 대상 검사와 같습니다
+    /// ([`same_file`]: 유닉스는 장치·inode). 여럿이면 가장 나중에 연 세션입니다.
+    ///
+    /// 워커를 거치지 않지만 열린 파일마다 메타데이터를 읽으므로 UI 스레드에서 부르지 않습니다.
+    pub fn find_open_document(&self, path: &Path) -> Option<DocId> {
+        // 파일 시스템이 느려도 다른 요청을 막지 않게 목록만 복사하고 잠금을 풉니다.
+        let open: Vec<(DocId, Arc<DocEntry>)> = self
+            .docs
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .iter()
+            .map(|(&doc, entry)| (doc, Arc::clone(entry)))
+            .collect();
+        open.into_iter()
+            .filter(|(_, entry)| same_file(&entry.path, path))
+            .map(|(doc, _)| doc)
+            .max()
     }
 
     /// 세션을 닫고 쪽 캐시와 대기 중인 요청을 정리합니다.

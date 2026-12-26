@@ -151,7 +151,8 @@ const PREVIEW_SCALE_KEY = 'preview';
 const FULL_FRACTION = { left: 0, top: 0, width: 1, height: 1 } as const;
 const EMPTY_HITS: ReadonlyMap<number, readonly PageHit[]> = new Map();
 
-let lastRequestId = 0;
+/** 창마다 다른 수에서 시작합니다. 탭을 옮기는 동안 두 창이 같은 문서를 그려도 한 창의 취소가 다른 창의 요청에 닿지 않게 합니다. */
+let lastRequestId = Math.floor(Math.random() * 2 ** 40);
 
 /**
  * 렌더 요청 번호를 발급합니다. 앱 전체에서 하나씩 늘리므로 문서 안에서도 유일합니다.

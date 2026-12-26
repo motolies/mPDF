@@ -10,6 +10,7 @@ import type { PaperTone, TurnSensitivity } from '../viewer/contract';
 import {
   ALL_KINDS,
   TOOLTIP_DELAY_RANGE,
+  announceSharedChange,
   useAnnotStore,
   useDocsStore,
   useSettingsStore,
@@ -531,6 +532,7 @@ function StorageSection() {
     setBusy(true);
     try {
       await getBackend().clearRecent();
+      announceSharedChange('recents');
       await useDocsStore.getState().loadRecent();
       setStatus('최근 파일 기록을 지웠습니다.');
     } catch (error) {

@@ -34,6 +34,36 @@ export function OpenIcon(props: IconProps) {
   );
 }
 
+/** 새 창(창틀 안의 더하기) 아이콘입니다. */
+export function NewWindowIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.25" />
+      <path d="M1.75 5.5h12.5M8 7.25v4M6 9.25h4" />
+    </Icon>
+  );
+}
+
+/** 탭을 새 창으로 분리(창 밖으로 나가는 화살표) 아이콘입니다. */
+export function DetachTabIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M7 3.25H3a1.25 1.25 0 0 0-1.25 1.25v7.25A1.25 1.25 0 0 0 3 13h8.5a1.25 1.25 0 0 0 1.25-1.25V9" />
+      <path d="M9.75 2.25h4v4M13.5 2.5 8 8" />
+    </Icon>
+  );
+}
+
+/** 모든 창 합치기(겹친 두 창) 아이콘입니다. */
+export function MergeWindowsIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="1.75" y="5.25" width="9" height="8" rx="1.25" />
+      <path d="M5.25 5V4c0-.7.55-1.25 1.25-1.25H13c.7 0 1.25.55 1.25 1.25v5.5c0 .7-.55 1.25-1.25 1.25h-2" />
+    </Icon>
+  );
+}
+
 /** 사이드바 열고 닫기 아이콘입니다. */
 export function SidebarIcon(props: IconProps) {
   return (

@@ -98,10 +98,15 @@ describe('자동 확인 설정', () => {
 
 describe('다시 시작', () => {
   /** 문서 둘을 연 상태와, 부른 순서를 기록하는 백엔드입니다. */
-  async function setup(updateRestart: Backend['updateRestart'] = async () => {}, after: UpdateInfo = info(READY)) {
+  async function setup(
+    updateRestart: Backend['updateRestart'] = async () => {},
+    after: UpdateInfo = info(READY),
+    closeOtherWindows: Backend['closeOtherWindows'] = async () => [],
+  ) {
     const calls: string[] = [];
     const mock = createMockBackend();
     install({
+      closeOtherWindows,
       openDocument: mock.openDocument,
       pageSizes: mock.pageSizes,
       // 재시작에 실패한 뒤 읽는 상태입니다.
@@ -128,6 +133,37 @@ describe('다시 시작', () => {
     });
     await useUpdateStore.getState().restart();
     expect(calls).toEqual(['guard', 'close', 'close', 'restart /a.pdf /b.pdf']);
+  });
+
+  it('다른 창을 먼저 모두 닫고, 모은 경로 뒤에 이 창의 경로를 붙여 다시 시작합니다', async () => {
+    const order: string[] = [];
+    const calls = await setup(undefined, undefined, async () => {
+      order.push('others');
+      return ['/c.pdf'];
+    });
+    registerCloseGuard(async () => {
+      order.push('guard');
+      return true;
+    });
+    await useUpdateStore.getState().restart();
+    expect(order).toEqual(['others', 'guard']);
+    expect(calls.at(-1)).toBe('restart /c.pdf /a.pdf /b.pdf');
+  });
+
+  it('다른 창에서 취소하면 이 창은 그대로 두고 조용히 끝내며, 다시 누를 수 있습니다', async () => {
+    const closeOthers = vi.fn(async (): Promise<string[]> => {
+      throw new IpcFailure('close-declined', '창이 닫기를 거절했습니다');
+    });
+    const calls = await setup(undefined, undefined, closeOthers);
+    const guard = vi.fn(async () => true);
+    registerCloseGuard(guard);
+    await useUpdateStore.getState().restart();
+    await useUpdateStore.getState().restart();
+    expect(closeOthers).toHaveBeenCalledTimes(2);
+    expect(guard).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
+    expect(useDocsStore.getState().notices).toEqual([]);
+    expect(useDocsStore.getState().tabs).toHaveLength(2);
   });
 
   it('저장 확인에서 취소하면 아무 일도 하지 않고, 다시 누를 수 있습니다', async () => {

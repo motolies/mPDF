@@ -2,7 +2,7 @@
 // 지금 확인하기, 자동 확인 설정, 저장 확인을 거친 다시 시작을 맡습니다.
 import { create } from 'zustand';
 
-import { getBackend, type UpdateInfo } from '../ipc';
+import { getBackend, toIpcError, type UpdateInfo } from '../ipc';
 import { useDocsStore, type NoticeContext } from './docs';
 
 /** 수동 확인의 알림을 묶는 이름입니다. '확인하는 중' 안내를 결과가 바꿔 끼웁니다. */
@@ -23,8 +23,9 @@ export interface UpdateState {
   /** 자동 확인 설정을 저장합니다. 실패하면 값을 그대로 두고 오류를 던집니다(설정 화면이 문구로 바꿈). */
   setAutoCheck(enabled: boolean): Promise<void>;
   /**
-   * 준비해 둔 새 버전을 적용하고 앱을 다시 시작합니다. 창 닫기와 같은 준비(저장 확인 → 읽던 위치 저장 → 세션 닫기)를 통과해야만
-   * 다시 시작하고, 사용자가 취소하면 아무 일도 하지 않습니다. 열려 있던 파일은 다시 시작한 뒤 다시 열립니다.
+   * 준비해 둔 새 버전을 적용하고 앱을 다시 시작합니다. 다른 창을 모두 닫은 뒤 이 창도 창 닫기와 같은 준비
+   * (저장 확인 → 읽던 위치 저장 → 세션 닫기)를 통과해야만 다시 시작하고, 어느 창에서든 사용자가 취소하면 다시 시작하지 않습니다
+   * (이미 닫힌 창은 닫힌 채). 모든 창에 열려 있던 파일은 다시 시작한 뒤 한 창에 다시 열립니다.
    */
   restart(): Promise<void>;
 }
@@ -108,11 +109,16 @@ export const useUpdateStore = create<UpdateState>()((set, get) => ({
     if (restarting || get().info?.status.type !== 'ready') return;
     restarting = true;
     try {
+      const others = await getBackend().closeOtherWindows();
+      // 다른 창을 닫는 동안 이 창의 탭이 바뀌었을 수 있어 그 뒤에 읽습니다.
       const docs = useDocsStore.getState();
       const paths = docs.tabs.map((tab) => tab.doc.path);
       if (!(await docs.prepareWindowClose())) return;
-      await getBackend().updateRestart(paths);
+      // 이 창의 파일을 뒤에 두어, 다시 연 뒤 보고 있던 창의 탭이 활성 탭이 되게 합니다.
+      await getBackend().updateRestart([...others, ...paths]);
     } catch (error) {
+      // 다른 창에서 사용자가 취소한 것이라 알리지 않습니다.
+      if (toIpcError(error).code === 'close-declined') return;
       // 적용에 실패했으면 셸이 상태를 `failed` 로 바꾸고 거기에 할 일을 적습니다. 문서 세션은 이미 닫혔습니다.
       await get().load();
       const status = get().info?.status;

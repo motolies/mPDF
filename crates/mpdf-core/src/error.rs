@@ -115,6 +115,10 @@ pub enum ErrorKind {
     FileStructureChanged,
     /// 저장 대상이 다른 탭에서 열려 있습니다.
     TargetOpenElsewhere,
+    /// 열려는 파일이 이미 열려 있습니다(한 파일은 앱 전체에서 한 탭). 코어가 아니라 셸이 냅니다.
+    AlreadyOpen,
+    /// 닫아 달라고 한 창 가운데 하나가 닫기를 거절했습니다. 코어가 아니라 셸이 냅니다.
+    CloseDeclined,
     /// 요청이 취소됐습니다.
     Cancelled,
     /// PDF 엔진을 쓸 수 없습니다(라이브러리 없음·바인딩 실패·워커 종료).
@@ -316,6 +320,8 @@ mod tests {
             (ErrorKind::FileChanged, "file-changed"),
             (ErrorKind::FileStructureChanged, "file-structure-changed"),
             (ErrorKind::TargetOpenElsewhere, "target-open-elsewhere"),
+            (ErrorKind::AlreadyOpen, "already-open"),
+            (ErrorKind::CloseDeclined, "close-declined"),
             (ErrorKind::Cancelled, "cancelled"),
             (ErrorKind::EngineUnavailable, "engine-unavailable"),
             (ErrorKind::Unsupported, "unsupported"),

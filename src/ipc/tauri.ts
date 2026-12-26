@@ -1,13 +1,13 @@
 // Tauri 명령을 부르는 실제 백엔드입니다. 명령 정의는 `src-tauri/src/commands.rs` 에 있습니다.
 import { type InvokeArgs, invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open, save as saveDialog } from '@tauri-apps/plugin-dialog';
 
 import type { Backend } from './backend';
 import { IpcFailure, toIpcError } from './errors';
-import type { Bitmap, MenuCommand, UpdateInfo } from './types';
+import type { Bitmap, DocId, MenuCommand, SharedTopic, UpdateInfo } from './types';
 
 /** Rust 가 실행 중에 "이 파일을 열어 달라"고 알릴 때 쓰는 이벤트 이름입니다. `open_requests.rs` 와 같아야 합니다. */
 export const OPEN_FILES_EVENT = 'mpdf://open-files';
@@ -17,6 +17,18 @@ export const MENU_COMMAND_EVENT = 'mpdf://menu-command';
 
 /** Rust 가 보이는 업데이트 상태의 변화를 알릴 때 쓰는 이벤트 이름입니다. `updater.rs` 의 `UPDATE_CHANGED_EVENT` 와 같아야 합니다. */
 export const UPDATE_CHANGED_EVENT = 'mpdf://update-changed';
+
+/** Rust 가 다른 창의 공유 값 변경을 알릴 때 쓰는 이벤트 이름입니다. 바꾼 창에는 오지 않습니다. */
+export const SHARED_CHANGED_EVENT = 'mpdf://shared-changed';
+
+/** Rust 가 이 창이 쥔 문서를 보여 달라고 할 때 쓰는 이벤트 이름입니다. */
+export const ACTIVATE_DOC_EVENT = 'mpdf://activate-doc';
+
+/** 탭 이동 이벤트 이름들입니다(받을 탭 생김, 확정, 실패, 탭을 모두 보내라). `windows.rs` 와 같아야 합니다. */
+export const ADOPT_TAB_EVENT = 'mpdf://adopt-tab';
+export const TAB_ADOPTED_EVENT = 'mpdf://tab-adopted';
+export const TAB_TRANSFER_FAILED_EVENT = 'mpdf://tab-transfer-failed';
+export const SEND_TABS_EVENT = 'mpdf://send-tabs';
 
 /** 픽셀 응답 앞머리(너비·높이 u32 LE) 길이입니다. */
 const WIRE_HEADER_BYTES = 8;
@@ -74,11 +86,22 @@ const MENU_COMMANDS: Record<MenuCommand, true> = {
   'layout-spread': true,
   'crop-margins': true,
   'check-update': true,
+  'new-window': true,
+  'detach-tab': true,
+  'merge-windows': true,
 };
 
 /** 이벤트로 받은 값이 알려진 메뉴 명령인지 확인합니다. */
 export function isMenuCommand(value: unknown): value is MenuCommand {
   return typeof value === 'string' && Object.hasOwn(MENU_COMMANDS, value);
+}
+
+/** 알려진 공유 값 표입니다. `SharedTopic` 에 값을 더하면 여기서 타입 오류가 나 함께 고치게 됩니다. */
+const SHARED_TOPICS: Record<SharedTopic, true> = { settings: true, recents: true, 'annot-styles': true };
+
+/** 이벤트로 받은 값이 알려진 공유 값의 이름인지 확인합니다. */
+export function isSharedTopic(value: unknown): value is SharedTopic {
+  return typeof value === 'string' && Object.hasOwn(SHARED_TOPICS, value);
 }
 
 /** 확장자가 `.pdf`(대소문자 무시)인 경로만 남깁니다. */
@@ -127,6 +150,8 @@ export interface CloseGuard {
   setHandler(handler: () => Promise<boolean>): () => void;
   /** 이번 닫기 요청에서 창을 닫아도 되면 `true` 를 돌려줍니다. */
   decide(): Promise<boolean>;
+  /** 앞선 닫기 요청을 아직 결정하는 중인지(사용자에게 묻는 중 등)입니다. */
+  isDeciding(): boolean;
 }
 
 /**
@@ -162,6 +187,7 @@ export function createCloseGuard(): CloseGuard {
         deciding = false;
       }
     },
+    isDeciding: () => deciding,
   };
 }
 
@@ -175,19 +201,35 @@ async function settle(handler: () => Promise<boolean>): Promise<boolean> {
   }
 }
 
+/** 닫기 요청을 처리하면서 셸에 보내는 신호입니다. */
+export interface CloseReports {
+  /** 요청을 받았습니다(프런트가 멈추지 않았음). */
+  acknowledge(): Promise<void>;
+  /** 이 창이 닫기를 거절했습니다. 셸은 여러 창을 차례로 닫던 흐름을 멈춥니다. */
+  declined(): Promise<void>;
+  /** 곧 창이 사라집니다. 이 창의 탭 경로를 알립니다. */
+  closing(): Promise<void>;
+}
+
 /**
  * 닫기 요청 하나에 응답합니다. 처리기를 부르기 전에 셸에 수신 확인을 먼저 보내, 처리기가 오래 걸려도
- * (대화상자 대기) 셸이 프런트가 멈춘 것으로 오해하지 않게 합니다. 확인 전송 실패는 기록만 합니다.
+ * (대화상자 대기) 셸이 프런트가 멈춘 것으로 오해하지 않게 합니다.
+ * 결정이 나면 거절을 알리거나, 창이 사라지기 전에 닫힘을 알리고 기다립니다. 신호 전송 실패는 기록만 하고 결정을 바꾸지 않습니다.
+ * 앞선 요청을 결정하는 동안 겹쳐 온 요청은 취소하되 거절로 알리지 않습니다. 사용자가 아직 고르는 중이라 앞선 요청의 결정이 따로 갑니다.
  * 창을 닫아도 되면 `true` 입니다.
  */
-export async function respondToCloseRequest(
-  guard: CloseGuard,
-  acknowledge: () => Promise<void>,
-): Promise<boolean> {
-  acknowledge().catch((error: unknown) => {
+export async function respondToCloseRequest(guard: CloseGuard, reports: CloseReports): Promise<boolean> {
+  reports.acknowledge().catch((error: unknown) => {
     console.error('[mpdf] 닫기 요청 수신 확인을 보내지 못했습니다', error);
   });
-  return guard.decide();
+  if (guard.isDeciding()) return false;
+  const allowClose = await guard.decide();
+  try {
+    await (allowClose ? reports.closing() : reports.declined());
+  } catch (error: unknown) {
+    console.error('[mpdf] 닫기 결정을 셸에 알리지 못했습니다', error);
+  }
+  return allowClose;
 }
 
 /** 저장 대화상자의 파일 형식 필터입니다. */
@@ -254,12 +296,26 @@ function toError(error: unknown): Error {
   return new IpcFailure(code, message);
 }
 
+/**
+ * 이 창으로 온 이벤트를 구독합니다. 대상 없는 `listen()` 은 Rust 가 다른 창 하나에만 보낸(`emit_to`) 이벤트도 받으므로
+ * 쓰지 않습니다. 모든 창에 보낸(`emit`) 이벤트는 이 구독으로도 옵니다.
+ */
+async function listenHere<T>(event: string, handler: (payload: T) => void): Promise<() => void> {
+  try {
+    return await getCurrentWebviewWindow().listen<T>(event, ({ payload }) => handler(payload));
+  } catch (error) {
+    throw toError(error);
+  }
+}
+
 /** Tauri `invoke` 로 동작하는 백엔드를 만듭니다. */
 export function createTauriBackend(): Backend {
   const hub = createOpenRequestHub();
   const closeGuard = createCloseGuard();
   let listening: Promise<void> | null = null;
   let closeListening: Promise<void> | null = null;
+  /** 닫히는 창의 탭 경로를 읽는 함수입니다(`onCloseRequested` 의 `openPaths`). */
+  let readOpenPaths: () => string[] = () => [];
 
   /**
    * 창 닫기 요청을 한 번만 구독합니다. JS 리스너가 있으면 Rust 가 닫기를 보류하고 이벤트를 보내며,
@@ -270,7 +326,11 @@ export function createTauriBackend(): Backend {
   function ensureCloseListening(): Promise<void> {
     closeListening ??= getCurrentWindow()
       .onCloseRequested(async (event) => {
-        const allowClose = await respondToCloseRequest(closeGuard, () => call('acknowledge_close_request'));
+        const allowClose = await respondToCloseRequest(closeGuard, {
+          acknowledge: () => call('acknowledge_close_request'),
+          declined: () => call('close_request_declined'),
+          closing: async () => call('window_closing', { paths: readOpenPaths() }),
+        });
         if (!allowClose) event.preventDefault();
       })
       .then(
@@ -289,7 +349,7 @@ export function createTauriBackend(): Backend {
    */
   function ensureListening(): Promise<void> {
     listening ??= Promise.all([
-      listen<string[]>(OPEN_FILES_EVENT, (event) => hub.publish(pdfPathsOnly(event.payload))),
+      listenHere<string[]>(OPEN_FILES_EVENT, (paths) => hub.publish(pdfPathsOnly(paths))),
       getCurrentWebview().onDragDropEvent((event) => {
         if (event.payload.type === 'drop') hub.publish(pdfPathsOnly(event.payload.paths));
       }),
@@ -353,8 +413,9 @@ export function createTauriBackend(): Backend {
       await ensureListening();
       return hub.subscribe(handler);
     },
-    onCloseRequested: async (handler) => {
+    onCloseRequested: async (handler, openPaths = () => []) => {
       await ensureCloseListening();
+      readOpenPaths = openPaths;
       return closeGuard.setHandler(handler);
     },
     listAnnotations: (docId, fromPage, pageCount) =>
@@ -414,27 +475,56 @@ export function createTauriBackend(): Backend {
     updateAutoGet: () => call('update_auto_get'),
     updateAutoSet: (enabled) => call('update_auto_set', { enabled }),
     updateRestart: (paths) => call('update_restart', { reopen: paths }),
-    onUpdateChanged: async (handler) => {
-      try {
-        return await listen<UpdateInfo>(UPDATE_CHANGED_EVENT, (event) => handler(event.payload));
-      } catch (error) {
-        throw toError(error);
-      }
-    },
+    onUpdateChanged: (handler) => listenHere<UpdateInfo>(UPDATE_CHANGED_EVENT, handler),
 
-    onMenuCommand: async (handler) => {
-      // 메뉴 명령은 화면이 뜬 뒤 사용자가 누르는 것이라 구독 전 도착분은 보관하지 않습니다.
+    // 메뉴 명령은 화면이 뜬 뒤 사용자가 누르는 것이라 구독 전 도착분은 보관하지 않습니다.
+    onMenuCommand: (handler) =>
+      listenHere<unknown>(MENU_COMMAND_EVENT, (command) => {
+        if (isMenuCommand(command)) handler(command);
+        else console.warn('[mpdf] 알 수 없는 메뉴 명령을 무시합니다', command);
+      }),
+
+    newWindow: () => call('new_window'),
+    listWindows: () => call('list_windows'),
+    closeOtherWindows: () => call('close_other_windows'),
+    notifyWindows: (topic) => call('notify_windows', { topic }),
+    onSharedChanged: (handler) =>
+      listenHere<{ topic: unknown }>(SHARED_CHANGED_EVENT, ({ topic }) => {
+        if (isSharedTopic(topic)) handler(topic);
+        else console.warn('[mpdf] 알 수 없는 공유 값의 변경을 무시합니다', topic);
+      }),
+    onActivateDoc: (handler) => listenHere<{ docId: DocId }>(ACTIVATE_DOC_EVENT, ({ docId }) => handler(docId)),
+
+    supportsWindows: () => true,
+    bringToFront: () => call('bring_to_front'),
+    windowAt: (x, y) => call('window_at', { x, y }),
+    pointerState: () => call('pointer_state'),
+    // 형식은 PhysicalPosition 이지만 macOS 의 값은 논리 좌표입니다(wry 가 draggingLocation 을 배율 없이 넣음). 바꾸지 않고 넘깁니다.
+    onDragOver: async (handler) => {
       try {
-        return await listen<unknown>(MENU_COMMAND_EVENT, (event) => {
-          if (isMenuCommand(event.payload)) {
-            handler(event.payload);
-          } else {
-            console.warn('[mpdf] 알 수 없는 메뉴 명령을 무시합니다', event.payload);
-          }
+        return await getCurrentWebview().onDragDropEvent(({ payload }) => {
+          handler(payload.type === 'leave' ? null : { x: payload.position.x, y: payload.position.y });
         });
       } catch (error) {
         throw toError(error);
       }
     },
+    destroyWindow: async () => {
+      try {
+        await getCurrentWindow().destroy();
+      } catch (error) {
+        throw toError(error);
+      }
+    },
+    transferTabBegin: (docId, payload, target) => call('transfer_tab_begin', { docId, payload, target }),
+    pendingAdoptions: () => call('pending_adoptions'),
+    transferTabTake: (token) => call('transfer_tab_take', { token }),
+    transferTabCommit: (token) => call('transfer_tab_commit', { token }),
+    transferTabFail: (token, reason) => call('transfer_tab_fail', { token, reason }),
+    mergeAllWindows: () => call('merge_all_windows'),
+    onAdoptTab: (handler) => listenHere<{ token: string }>(ADOPT_TAB_EVENT, ({ token }) => handler(token)),
+    onTabAdopted: (handler) => listenHere<{ token: string; docId: DocId }>(TAB_ADOPTED_EVENT, handler),
+    onTabTransferFailed: (handler) => listenHere<{ token: string; reason: string }>(TAB_TRANSFER_FAILED_EVENT, handler),
+    onSendTabs: (handler) => listenHere<{ to: string }>(SEND_TABS_EVENT, ({ to }) => handler(to)),
   };
 }

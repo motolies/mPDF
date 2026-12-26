@@ -1,7 +1,7 @@
 //! 열린 문서의 파일을 OS 인쇄 대화상자로 보냅니다.
 //!
 //! - macOS: PDFKit 으로 파일을 열어(`PDFDocument initWithURL:` 은 CGPDFDocument 로 필요한 쪽만 읽어
-//!   526MB 문서도 통째로 메모리에 올리지 않음) 인쇄 작업을 만들고, 메인 창에 붙는 시트로 띄웁니다.
+//!   526MB 문서도 통째로 메모리에 올리지 않음) 인쇄 작업을 만들고, 부른 창에 붙는 시트로 띄웁니다.
 //!   시트는 비동기라 명령은 대화상자가 뜨면 끝나며, 사용자가 취소해도 오류가 아닙니다.
 //!   검증 기록은 `spikes/print/` 에 있습니다.
 //! - Windows: 셸의 `print` 동사로 파일 연결 앱에 인쇄를 맡깁니다(컴파일·동작 미검증).
@@ -113,7 +113,7 @@ mod platform {
             .unwrap_or_default();
         operation.setJobTitle(Some(&NSString::from_str(&title)));
 
-        // SAFETY: Tauri 가 돌려준 메인 창의 NSWindow 포인터이며 메인 스레드에서만 씁니다. 대리자·완료
+        // SAFETY: Tauri 가 돌려준 부른 창의 NSWindow 포인터이며 메인 스레드에서만 씁니다. 대리자·완료
         // 선택자는 쓰지 않습니다(None, null). 작업과 문서는 아래에서 붙잡아 시트가 도는 동안 살아 있습니다.
         unsafe {
             let ns_window = &*(ns_window as *const NSWindow);

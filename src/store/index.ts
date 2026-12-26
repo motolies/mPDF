@@ -9,6 +9,8 @@
 // - doc-state   : PDF 안에 보관하는 문서 상태 묶음(책갈피·책 쪽 번호·읽던 자리)의 미저장 판정·저장·옛 값 이전
 // - doc-view    : 탭별 보기 상태(책마다 기억하는 보기 방식·표지·여백 잘라 보기·책 쪽 번호, 보기 회전)
 // - nav-history : 이동 기록(뒤로·앞으로)
+// - shared-change : 창 사이에 함께 쓰는 값을 바꿨음을 다른 창에 알리기(받는 쪽은 `src/chrome/shared-sync.ts`)
+// - tab-transfer : 탭의 화면 상태를 다른 창에 넘길 묶음으로 만들고 풀기
 // - update      : 인앱 업데이트 상태(확인·자동 확인 설정·다시 시작)
 import { useAnnotStore as annotStoreForRefresh } from './annots';
 import { onTabRefreshed as subscribeTabRefresh } from './docs';
@@ -36,6 +38,8 @@ export {
   defaultInitialView,
   errorMessage,
   fileNameOf,
+  isTabMoving,
+  isWindowClosing,
   onTabOpening,
   onTabRefreshed,
   resetDocsStore,
@@ -73,6 +77,8 @@ export {
   type ThemePreference,
   type UiState,
 } from './ui';
+export { announceSharedChange } from './shared-change';
+export { exportTab, isTabSettled, parseTabTransfer, settleTab, type TabStoreSnapshots, type TabTransfer } from './tab-transfer';
 export { createMemoryStorage, getPrefStorage, setPrefStorage, type PrefStorage } from './prefs';
 export {
   SETTINGS_PREF_KEY,

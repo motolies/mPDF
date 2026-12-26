@@ -45,6 +45,7 @@ objc2-foundation = { version = "0.3", default-features = false, features = [
 ] }
 objc2-app-kit = { version = "0.3", default-features = false, features = [
     "std",
+    "NSEvent",
     "NSPrintInfo",
     "NSPrintOperation",
     "NSResponder",
@@ -67,6 +68,7 @@ objc2-core-graphics = { version = "0.3", default-features = false, features = [
     "std",
     "CGColorSpace",
     "CGDataProvider",
+    "CGDirectDisplay",
     "CGImage",
 ] }
 objc2-vision = { version = "0.3", default-features = false, features = [

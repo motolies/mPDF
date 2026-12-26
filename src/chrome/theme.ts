@@ -2,7 +2,7 @@
 // 색은 `tokens.css` 의 light-dark() 가 계산된 color-scheme 을 따르므로, 여기서는 속성만 바꿉니다.
 import { useSyncExternalStore } from 'react';
 
-import { SETTINGS_PREF_KEY, useSettingsStore, type ThemePreference } from '../store';
+import { useSettingsStore, type ThemePreference } from '../store';
 
 /** 테마 반영에 필요한 최소 문서 인터페이스입니다(테스트에서 가짜 문서를 넘기기 위해 좁힘). */
 export interface ThemeTarget {
@@ -40,22 +40,14 @@ export function cycleTheme(): void {
 }
 
 /**
- * 설정의 테마를 문서에 계속 반영하고, 다른 창에서 바꾼 설정도 따라갑니다.
- * 반환값을 호출하면 구독을 끊습니다.
+ * 설정의 테마를 문서에 계속 반영합니다. 반환값을 호출하면 구독을 끊습니다.
+ * 다른 창에서 바꾼 테마는 설정 스토어가 다시 읽으면(`shared-sync.ts`) 이 구독으로 반영됩니다.
  */
 export function bindThemeToDocument(): () => void {
   applyTheme(currentTheme());
-  const unsubscribe = useSettingsStore.subscribe((state, previous) => {
+  return useSettingsStore.subscribe((state, previous) => {
     if (state.settings.appearance.theme !== previous.settings.appearance.theme) applyTheme(state.settings.appearance.theme);
   });
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === SETTINGS_PREF_KEY) useSettingsStore.getState().reload();
-  };
-  window.addEventListener('storage', onStorage);
-  return () => {
-    unsubscribe();
-    window.removeEventListener('storage', onStorage);
-  };
 }
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';

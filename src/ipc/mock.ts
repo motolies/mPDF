@@ -51,6 +51,8 @@ export interface MockCalls {
   documentTitle: { name: string | null; dirty: boolean } | null;
   /** 마지막으로 Finder 에서 보여 달라고 한 경로입니다. */
   revealedPath: string | null;
+  /** '새 창'을 부른 횟수입니다. 목은 창 하나짜리라 실제로 열지 않습니다. */
+  newWindows: number;
 }
 
 declare global {
@@ -289,6 +291,7 @@ export function createMockBackend(): Backend {
     openedUrl: null,
     documentTitle: null,
     revealedPath: null,
+    newWindows: 0,
   };
 
   /** 실제 렌더 지연을 흉내 내고, 그사이 취소된 요청이면 거부합니다. */
@@ -428,6 +431,37 @@ export function createMockBackend(): Backend {
     onOpenRequest: async () => () => {},
     onCloseRequested: async () => () => {},
     onMenuCommand: async () => () => {},
+
+    // 창 하나짜리로 흉내 냅니다. 다른 창이 없으므로 닫을 창도, 알릴 곳도, 올 알림도 없습니다.
+    newWindow: async () => {
+      calls.newWindows += 1;
+      return `doc-${calls.newWindows}`;
+    },
+    listWindows: async () => [{ label: 'main', title: calls.documentTitle?.name ?? 'mPDF', document: calls.documentTitle?.name ?? null, current: true }],
+    closeOtherWindows: async () => [],
+    notifyWindows: async () => {},
+    onSharedChanged: async () => () => {},
+    onActivateDoc: async () => () => {},
+    supportsWindows: () => false,
+    bringToFront: async () => {},
+    windowAt: async () => null,
+    pointerState: async () => ({ pressed: false, x: 0, y: 0, local: { x: 0, y: 0 }, inset: { x: 0, y: 0 } }),
+    onDragOver: async () => () => {},
+    destroyWindow: async () => {},
+    transferTabBegin: async () => {
+      throw new IpcFailure('unsupported', '목 백엔드는 창이 하나라 탭을 옮기지 않습니다');
+    },
+    pendingAdoptions: async () => [],
+    transferTabTake: async (token) => {
+      throw new IpcFailure('other', `받을 탭이 없습니다: ${token}`);
+    },
+    transferTabCommit: async () => {},
+    transferTabFail: async () => {},
+    mergeAllWindows: async () => 0,
+    onAdoptTab: async () => () => {},
+    onTabAdopted: async () => () => {},
+    onTabTransferFailed: async () => () => {},
+    onSendTabs: async () => () => {},
 
     // 브라우저에는 바꿀 앱이 없으므로 늘 꺼진 상태입니다. 자동 확인 값만 기억합니다.
     updateStatus: async () => updateInfo(),

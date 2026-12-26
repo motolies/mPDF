@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../viewer', () => import('../chrome/testing/viewer-double'));
 
 import { createRecordingHandle, installViewerHandle, resetViewerDouble } from '../chrome/testing/viewer-double';
-import { setBackend, type Backend, type SavedView } from '../ipc';
+import { IpcFailure, setBackend, type Backend, type SavedView } from '../ipc';
 import { createMockBackend } from '../ipc/mock';
 import { registerCloseGuard, resetCloseGuards, type CloseGuard } from './close-guard';
 import { VIEW_SAVE_DELAY_MS, defaultInitialView, isStartCovering, onTabRefreshed, resetDocsStore, useDocsStore } from './docs';
@@ -56,7 +56,12 @@ describe('문서 열기', () => {
     const tabId = await useDocsStore.getState().openPath('/docs/보고서.pdf');
 
     const state = useDocsStore.getState();
-    expect(names().filter((name) => name !== 'recentFiles')).toEqual(['openDocument', 'pageSizes', 'touchRecent']);
+    expect(names().filter((name) => name !== 'recentFiles')).toEqual([
+      'openDocument',
+      'pageSizes',
+      'touchRecent',
+      'notifyWindows',
+    ]);
     expect(state.tabs).toHaveLength(1);
     expect(state.tabs[0]).toMatchObject({ id: tabId, title: '보고서.pdf', dirty: false });
     expect(state.tabs[0]?.pageSizes).toHaveLength(40);
@@ -427,6 +432,101 @@ describe('최근 파일과의 순서', () => {
   });
 });
 
+describe('탭 순서', () => {
+  it('앞·뒤로 옮기고, 범위를 벗어나면 끝에 맞추며, 활성 탭은 그대로입니다', async () => {
+    setBackend(createMockBackend());
+    const docs = useDocsStore.getState();
+    await docs.openPaths(['/a.pdf', '/b.pdf', '/c.pdf']);
+    const [a = '', , c = ''] = useDocsStore.getState().tabs.map((tab) => tab.id);
+    const order = () => useDocsStore.getState().tabs.map((tab) => tab.title[0]).join('');
+
+    docs.moveTab(a, 1);
+    expect(order()).toBe('bac');
+    docs.moveTab(c, 0);
+    expect(order()).toBe('cba');
+    docs.moveTab(c, 99);
+    expect(order()).toBe('bac');
+    docs.moveTab(c, -5);
+    expect(order()).toBe('cba');
+    expect(useDocsStore.getState().activeTabId).toBe(c);
+
+    // 같은 자리이거나 없는 탭이면 상태를 그대로 둡니다.
+    const before = useDocsStore.getState().tabs;
+    docs.moveTab(c, 0);
+    docs.moveTab('없음', 1);
+    expect(useDocsStore.getState().tabs).toBe(before);
+
+    docs.showStart();
+    docs.moveTab(c, 2);
+    expect(useDocsStore.getState()).toMatchObject({ activeTabId: null, resumeTabId: c });
+  });
+});
+
+describe('여러 창', () => {
+  it('다른 창에 열린 파일이면 알림도 탭도 만들지 않고 null 입니다', async () => {
+    const { backend, names } = trackedBackend({
+      openDocument: async () => {
+        throw new IpcFailure('already-open', '이미 열린 문서입니다');
+      },
+    });
+    setBackend(backend);
+    expect(await useDocsStore.getState().openPath('/a.pdf')).toBeNull();
+    expect(useDocsStore.getState()).toMatchObject({ tabs: [], notices: [], opening: [] });
+    expect(names()).toEqual(['openDocument']);
+  });
+
+  it('activateDoc 은 그 문서의 탭을 활성화하고(시작 화면이 덮고 있어도), 없는 번호는 무시합니다', async () => {
+    setBackend(createMockBackend());
+    const first = await useDocsStore.getState().openPath('/a.pdf');
+    const second = await useDocsStore.getState().openPath('/b.pdf');
+    const docId = useDocsStore.getState().tabs[0]!.doc.docId;
+
+    useDocsStore.getState().activateDoc(9999);
+    expect(useDocsStore.getState().activeTabId).toBe(second);
+    useDocsStore.getState().activateDoc(docId);
+    expect(useDocsStore.getState().activeTabId).toBe(first);
+
+    useDocsStore.getState().showStart();
+    useDocsStore.getState().activateDoc(docId);
+    expect(useDocsStore.getState()).toMatchObject({ activeTabId: first, resumeTabId: null });
+  });
+
+  it('최근 파일을 바꾼 뒤에만 다른 창에 알리고, 다시 읽기만 할 때와 실패했을 때는 알리지 않습니다', async () => {
+    const { backend, calls } = trackedBackend();
+    setBackend(backend);
+    const announced = () => calls.splice(0).filter((call) => call.name === 'notifyWindows').map((call) => call.args[0]);
+    const docs = useDocsStore.getState();
+
+    const tabId = (await docs.openPath('/a.pdf')) ?? '';
+    expect(announced()).toEqual(['recents']);
+    await docs.setRecentPinned('/a.pdf', true);
+    expect(announced()).toEqual(['recents']);
+    await docs.removeRecent('/a.pdf');
+    expect(announced()).toEqual(['recents']);
+    await docs.loadRecent();
+    expect(announced()).toEqual([]);
+
+    // 읽던 자리가 바뀌므로 닫을 때도 알립니다.
+    installViewerHandle(tabId, createRecordingHandle(viewA));
+    await docs.closeTab(tabId);
+    expect(announced()).toEqual(['recents']);
+
+    backend.setRecentPinned = async () => {
+      throw new Error('disk full');
+    };
+    await docs.setRecentPinned('/a.pdf', false);
+    expect(announced()).toEqual([]);
+  });
+
+  it('알리지 못해도 최근 파일은 그대로 바뀝니다', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    setBackend(trackedBackend({ notifyWindows: () => Promise.reject(new Error('ipc 끊김')) }).backend);
+    await useDocsStore.getState().openPath('/a.pdf');
+    expect(useDocsStore.getState().recentFiles).toHaveLength(1);
+    expect(useDocsStore.getState().notices).toEqual([]);
+  });
+});
+
 describe('최근 파일', () => {
   it('문서를 열 때와 경로·쪽 수가 바뀔 때 그 문서의 쪽 수를 함께 기록합니다', async () => {
     const { backend, calls } = trackedBackend();
@@ -502,7 +602,7 @@ describe('탭 닫기와 보기 위치 저장', () => {
 
     await useDocsStore.getState().closeTab(tabId);
 
-    expect(calls.map((call) => call.name)).toEqual(['saveView', 'closeDocument']);
+    expect(calls.map((call) => call.name)).toEqual(['saveView', 'notifyWindows', 'closeDocument']);
     expect(calls[0]?.args).toEqual(['/a.pdf', stamped(viewA)]);
     expect(useDocsStore.getState().tabs).toEqual([]);
     expect(useDocsStore.getState().activeTabId).toBeNull();

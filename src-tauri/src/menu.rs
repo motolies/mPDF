@@ -1,14 +1,15 @@
 //! macOS 앱 메뉴입니다. Tauri 기본 메뉴를 그대로 쓰되 몇 항목만 바꿉니다.
 //!
-//! 창 동작(메인 창 닫기 요청):
+//! 창 동작(Rust 가 직접 처리):
 //! - Quit(Cmd+Q): 기본 항목은 `NSApp terminate:` 를 불러 창 닫기 요청(`CloseRequested`)을 거치지 않고
 //!   바로 끝나므로, 프런트의 닫기 처리기(M1 읽던 위치 저장, M2 저장 확인)가 불리지 않습니다. 같은
-//!   단축키의 사용자 항목으로 바꿔 메인 창을 닫기 요청으로 닫고, 마지막 창이 닫히면 Tauri 가 앱을 끝내게
-//!   합니다.
+//!   단축키의 사용자 항목으로 바꿔 모든 창을 닫기 요청으로 차례로 닫고(`windows::quit`), 마지막 창이 닫히면
+//!   Tauri 가 앱을 끝내게 합니다.
 //! - Window > Close Window: 기본 항목도 Cmd+W 를 쓰므로 File 의 "탭 닫기"와 겹치지 않게 Shift+Cmd+W 로
-//!   옮기고 닫기 요청으로 처리합니다.
+//!   옮기고 가장 최근에 쓴 창의 닫기 요청으로 처리합니다.
+//! - Window > "새 창"(Cmd+N): 창 메뉴 맨 위에 넣습니다.
 //!
-//! 메뉴 명령(프런트로 [`MENU_COMMAND_EVENT`] 전달): [`COMMANDS`] 표 한 곳에서 정합니다.
+//! 메뉴 명령(가장 최근에 쓴 창 하나에 [`MENU_COMMAND_EVENT`] 전달): [`COMMANDS`] 표 한 곳에서 정합니다.
 //! - 앱 메뉴: "정보" 아래에 "업데이트 확인…"(단축키 없음)과 "설정…"(Cmd+,)을 넣습니다.
 //! - File: "탭 닫기"(Cmd+W, 기본 Close Window 자리), "저장"(Cmd+S), "다른 이름으로 저장…"(Shift+Cmd+S)
 //! - Edit: 기본 Undo/Redo 자리를 "실행 취소"(Cmd+Z)·"다시 실행"(Shift+Cmd+Z)으로 바꿉니다. 메뉴는 포커스를
@@ -20,6 +21,8 @@
 //!   모드를 함께 켜고 끄는 일은 프런트가 맡습니다(`reading-fullscreen` 명령). 체크 표시 항목은 두지 않습니다.
 //!   보기 방식 묶음과 전체 화면 항목 사이에 "여백 잘라 보기"(Cmd+K)를 구분선으로 따로 두고, 켜짐 표시는
 //!   프런트 도구 줄 단추가 맡습니다(`crop-margins` 명령).
+//!
+//! - Window: "새 창" 아래에 "탭을 새 창으로 분리"와 "모든 창 합치기"(단축키 없음)를 넣고 구분선으로 나눕니다.
 //!
 //! 한국어 이름: 모든 하위 메뉴 제목과 항목 이름을 한국어로 바꿉니다([`localized_item`],
 //! [`localized_title`]). 기본 항목은 실행 중인 프로세스 이름을 쓰므로 번들이 아닌 개발 실행에서는 "mpdf" 가
@@ -35,12 +38,18 @@ use tauri::menu::{
 };
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
+use crate::windows::{self, WindowRegistry};
+
 /// 메뉴 명령을 프런트로 보낼 때 쓰는 이벤트 이름입니다. `src/ipc/tauri.ts` 와 같아야 합니다.
 pub const MENU_COMMAND_EVENT: &str = "mpdf://menu-command";
 
 /// 창 동작 항목의 메뉴 id 입니다.
 const QUIT_ID: &str = "mpdf-quit";
 const CLOSE_WINDOW_ID: &str = "mpdf-close-window";
+const NEW_WINDOW_ID: &str = "mpdf-new-window";
+
+/// 새 창 항목의 단축키입니다.
+const NEW_WINDOW_ACCELERATOR: &str = "CmdOrCtrl+N";
 
 /// 메뉴 명령 항목의 메뉴 id 접두어입니다. 뒤에 명령 값이 붙습니다.
 const COMMAND_ID_PREFIX: &str = "mpdf-command:";
@@ -255,6 +264,27 @@ const COMMANDS: &[CommandEntry] = &[
         },
         separator: Separator::After,
     },
+    // "새 창"은 명령이 아니라 `build` 가 이 묶음 위에 넣습니다.
+    CommandEntry {
+        command: "detach-tab",
+        label: "탭을 새 창으로 분리",
+        accelerator: None,
+        slot: Slot::Before {
+            submenu: Target::Titled("Window"),
+            item: "Minimize",
+        },
+        separator: Separator::None,
+    },
+    CommandEntry {
+        command: "merge-windows",
+        label: "모든 창 합치기",
+        accelerator: None,
+        slot: Slot::Before {
+            submenu: Target::Titled("Window"),
+            item: "Minimize",
+        },
+        separator: Separator::After,
+    },
     // 기준 항목을 바꾸므로 맨 끝에 둡니다(`FULL_SCREEN` 설명).
     CommandEntry {
         command: "reading-fullscreen",
@@ -299,6 +329,20 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
 
     let window = find_submenu(&submenus, |submenu| submenu.id() == WINDOW_SUBMENU_ID);
     report(
+        NEW_WINDOW_LABEL,
+        window.clone().and_then(|submenu| {
+            let item = MenuItem::with_id(
+                app,
+                NEW_WINDOW_ID,
+                NEW_WINDOW_LABEL,
+                true,
+                Some(NEW_WINDOW_ACCELERATOR),
+            )
+            .map_err(|error| error.to_string())?;
+            submenu.insert(&item, 0).map_err(|error| error.to_string())
+        }),
+    );
+    report(
         "Window > Close Window",
         window.and_then(|submenu| {
             replace_item(submenu, "Close Window", |_| {
@@ -329,15 +373,32 @@ fn quit_label(app_name: &str) -> String {
 /// 바꿔 넣은 창 닫기 항목의 이름입니다.
 const CLOSE_WINDOW_LABEL: &str = "윈도우 닫기";
 
+/// 새 창 항목의 이름입니다.
+const NEW_WINDOW_LABEL: &str = "새 창";
+
 /// 메뉴 이벤트를 처리합니다.
-/// 창 동작은 메인 창을 닫기 요청으로 닫고, 표에 있는 명령은 프런트로 보냅니다.
+/// 창 동작은 여기서 처리하고, 표에 있는 명령은 가장 최근에 쓴 창의 프런트로 보냅니다.
 pub fn handle_event<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
     let id = event.id().0.as_str();
-    if id == QUIT_ID || id == CLOSE_WINDOW_ID {
-        request_close(app);
-    } else if let Some(command) = command_for(id)
-        && let Err(error) = app.emit(MENU_COMMAND_EVENT, command)
-    {
+    match id {
+        QUIT_ID => windows::quit(app),
+        CLOSE_WINDOW_ID => windows::close_target(app),
+        NEW_WINDOW_ID => windows::spawn_window(app),
+        _ => {
+            if let Some(command) = command_for(id) {
+                send_command(app, command);
+            }
+        }
+    }
+}
+
+/// 메뉴 명령을 가장 최근에 쓴 창 하나에만 보냅니다. 모든 창에 보내면 저장·탭 닫기가 창마다 실행됩니다.
+fn send_command<R: Runtime>(app: &AppHandle<R>, command: &str) {
+    let Some(label) = app.state::<WindowRegistry>().target() else {
+        eprintln!("[mpdf] 메뉴 명령 '{command}' 을(를) 받을 창이 없습니다");
+        return;
+    };
+    if let Err(error) = app.emit_to(label.as_str(), MENU_COMMAND_EVENT, command) {
         eprintln!("[mpdf] 메뉴 명령 '{command}' 을(를) 보내지 못했습니다: {error}");
     }
 }
@@ -477,18 +538,6 @@ fn localized_title(title: &str) -> Option<&'static str> {
     }
 }
 
-/// 메인 창을 닫기 요청으로 닫습니다. 창이 없거나 요청을 보내지 못하면 바로 끝냅니다.
-fn request_close<R: Runtime>(app: &AppHandle<R>) {
-    let Some(window) = app.get_webview_window("main") else {
-        app.exit(0);
-        return;
-    };
-    if let Err(error) = window.close() {
-        eprintln!("[mpdf] 메인 창 닫기 요청을 보내지 못해 바로 끝냅니다: {error}");
-        app.exit(0);
-    }
-}
-
 /// 조건에 맞는 첫 하위 메뉴를 찾습니다.
 fn find_submenu<R: Runtime>(
     submenus: &[Submenu<R>],
@@ -602,6 +651,7 @@ mod tests {
         }
         assert!(is_korean(&quit_label("mPDF")));
         assert!(is_korean(CLOSE_WINDOW_LABEL));
+        assert!(is_korean(NEW_WINDOW_LABEL));
     }
 
     /// 표가 계약한 단축키를 씁니다(File·Edit 의 macOS 관례).
@@ -633,7 +683,7 @@ mod tests {
             .filter(|entry| entry.accelerator.is_none())
             .map(|entry| entry.command)
             .collect();
-        assert_eq!(without, ["check-update"]);
+        assert_eq!(without, ["check-update", "detach-tab", "merge-windows"]);
 
         let mut accelerators: Vec<_> = COMMANDS
             .iter()
@@ -672,6 +722,7 @@ mod tests {
             "CmdOrCtrl+Shift+]", // 다음 탭(프런트)
             "CmdOrCtrl+Q",       // 끝내기(창 동작)
             "CmdOrCtrl+Shift+W", // 창 닫기(창 동작)
+            "CmdOrCtrl+N",       // 새 창(창 동작)
             "CmdOrCtrl+H",       // 가리기(macOS)
             "CmdOrCtrl+Alt+H",   // 기타 가리기(macOS)
             "CmdOrCtrl+M",       // 최소화(macOS)
@@ -705,7 +756,7 @@ mod tests {
                 entry.command
             );
         }
-        for fixed in ["CmdOrCtrl+Q", "CmdOrCtrl+Shift+W"] {
+        for fixed in ["CmdOrCtrl+Q", "CmdOrCtrl+Shift+W", NEW_WINDOW_ACCELERATOR] {
             assert!(fixed.parse::<muda::accelerator::Accelerator>().is_ok());
         }
     }
@@ -832,6 +883,27 @@ mod tests {
         );
     }
 
+    /// 창 메뉴의 탭 명령은 기본 항목 위에 묶이고 구분선이 한 줄 있습니다("새 창"은 `build` 가 그 위에 넣습니다).
+    /// 시작 모양은 macOS 기본 창 메뉴입니다(Tauri `Menu::default`).
+    #[test]
+    fn window_menu_groups_tab_commands_first() {
+        assert_eq!(
+            simulate_submenu(
+                |target| matches!(target, Target::Titled("Window")),
+                &["Minimize", "Zoom", "-", "Close Window"]
+            ),
+            [
+                "탭을 새 창으로 분리",
+                "모든 창 합치기",
+                "-",
+                "Minimize",
+                "Zoom",
+                "-",
+                "Close Window"
+            ]
+        );
+    }
+
     /// 교체 자리에는 구분선을 두지 않습니다(기존 묶음을 그대로 씁니다).
     #[test]
     fn replace_slots_have_no_separators() {
@@ -863,6 +935,7 @@ mod tests {
         assert_eq!(command_for(&command_menu_id("unknown")), None);
         assert_eq!(command_for(QUIT_ID), None);
         assert_eq!(command_for(CLOSE_WINDOW_ID), None);
+        assert_eq!(command_for(NEW_WINDOW_ID), None);
     }
 
     /// 표의 명령 값은 겹치지 않고, 모두 프런트 `MenuCommand` 타입에 있습니다.

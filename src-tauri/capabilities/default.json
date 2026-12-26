@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "메인 창에 Tauri 핵심 기본 권한, PDF 열기·저장 대화상자, 닫기 처리 후 창 닫기(destroy) 권한만 부여합니다.",
-  "windows": ["main"],
+  "description": "문서 창(처음 창 main, 실행 중에 만든 창 doc-<번호>)에 Tauri 핵심 기본 권한, PDF 열기·저장 대화상자, 닫기 처리 후 창 닫기(destroy) 권한만 부여합니다.",
+  "windows": ["main", "doc-*"],
   "permissions": ["core:default", "core:window:allow-destroy", "dialog:allow-open", "dialog:allow-save"]
 }

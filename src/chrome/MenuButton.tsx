@@ -155,10 +155,12 @@ export interface MenuButtonProps {
   className?: string;
   /** 열 때 첫 항목에 포커스를 줄지입니다. */
   focusFirst?: boolean;
+  /** 메뉴가 열릴 때 부릅니다(항목이 바깥 상태에 따라 달라지면 여기서 다시 읽음). */
+  onOpen?: () => void;
 }
 
 /** 메뉴 단추입니다. */
-export function MenuButton({ label, icon, entries, hint, tooltip, disabled, menuLabel, className, focusFirst }: MenuButtonProps) {
+export function MenuButton({ label, icon, entries, hint, tooltip, disabled, menuLabel, className, focusFirst, onOpen }: MenuButtonProps) {
   const menuId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -186,7 +188,10 @@ export function MenuButton({ label, icon, entries, hint, tooltip, disabled, menu
         triggerRef={triggerRef}
         label={menuLabel ?? label}
         entries={entries}
-        onOpenChange={setOpen}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (next) onOpen?.();
+        }}
         {...(focusFirst ? { focusFirst } : {})}
       />
     </>

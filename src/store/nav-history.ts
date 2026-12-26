@@ -10,7 +10,7 @@ import { create } from 'zustand';
 import type { PdfRect, SavedView } from '../ipc';
 import { getViewer } from '../viewer';
 import type { ViewerHandle } from '../viewer/contract';
-import { onTabRefreshed, useDocsStore } from './docs';
+import { onTabAdopting, onTabRefreshed, useDocsStore } from './docs';
 
 /** 뒤로·앞으로 갈 수 있는지 여부입니다. */
 export interface NavHistoryState {
@@ -114,6 +114,23 @@ export function goForward(tabId: string): boolean {
   return travel(tabId, 'forward');
 }
 
+/** 다른 창에 넘기는 탭의 이동 기록입니다(JSON 으로 왕복). */
+export interface NavTabSnapshot {
+  back: SavedView[];
+  forward: SavedView[];
+}
+
+/** 탭의 이동 기록을 넘길 모양으로 꺼냅니다. */
+export function exportNavTab(tabId: string): NavTabSnapshot {
+  const { back, forward } = historyOf(tabId);
+  return { back: [...back], forward: [...forward] };
+}
+
+/** 넘겨받은 이동 기록을 새 탭의 것으로 둡니다. 이 스토어는 탭이 생길 때 읽는 것이 없어 바로 넣습니다. */
+export function importNavTab(tabId: string, snapshot: NavTabSnapshot): void {
+  setTabHistory(tabId, snapshot);
+}
+
 /** 탭의 이동 기록을 비웁니다. */
 export function clearNavHistory(tabId: string): void {
   if (useNavHistoryStore.getState().tabs.has(tabId)) setTabHistory(tabId, { back: [], forward: [] });
@@ -139,6 +156,7 @@ export function resetNavHistory(): void {
 
 // 쪽 편집으로 쪽 번호가 가리키는 내용이 바뀌면 그 탭의 기록을 비웁니다.
 onTabRefreshed((tabId) => clearNavHistory(tabId));
+onTabAdopting((tabId, _docId, stores) => importNavTab(tabId, stores.navHistory));
 
 // 닫힌 탭의 기록을 지웁니다.
 useDocsStore.subscribe((state, previous) => {

@@ -26,6 +26,7 @@ afterEach(() => {
 describe('registerWindowCloseHandler', () => {
   it('창 닫기 처리기를 등록하고, 불리면 보기 위치를 저장한 뒤 true 를 돌려줍니다', async () => {
     let handler: (() => Promise<boolean>) | null = null;
+    let openPaths: (() => string[]) | undefined;
     const saved: string[] = [];
     const mock = createMockBackend();
     const backend: Backend = {
@@ -34,8 +35,9 @@ describe('registerWindowCloseHandler', () => {
         saved.push(path);
         await mock.saveView(path, view);
       },
-      onCloseRequested: async (next) => {
+      onCloseRequested: async (next, paths) => {
         handler = next;
+        openPaths = paths;
         return () => {};
       },
     };
@@ -48,6 +50,8 @@ describe('registerWindowCloseHandler', () => {
 
     expect(await handler!()).toBe(true);
     expect(saved).toEqual(['/a.pdf']);
+    // 닫기 준비를 마친 뒤에도 셸에 알릴 탭 경로를 읽을 수 있습니다.
+    expect(openPaths?.()).toEqual(['/a.pdf']);
 
     registerCloseGuard(async () => false);
     expect(await handler!()).toBe(false);

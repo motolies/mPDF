@@ -160,6 +160,13 @@ export function describeError(code: ErrorCode, situation: ErrorSituation): Error
     case 'target-open-elsewhere':
       return { title: '저장하려는 파일이 다른 탭에서 열려 있습니다.', hint: '그 탭을 닫거나 다른 이름을 골라 주세요.' };
 
+    // 아래 둘은 보통 알리지 않고 넘깁니다(그 창이 앞으로 오거나, 사용자가 취소한 것). 알리게 되는 경우를 위한 문구입니다.
+    case 'already-open':
+      return { title: '이미 열려 있는 파일입니다.', hint: '그 파일이 열린 창에서 이어서 봐 주세요.' };
+
+    case 'close-declined':
+      return { title: '닫지 않은 창이 있어 멈췄습니다.', hint: '' };
+
     case 'engine-unavailable':
       return { title: 'PDF 엔진을 쓸 수 없습니다.', hint: '앱을 다시 시작해 주세요. 계속되면 앱을 다시 설치해 주세요.' };
 

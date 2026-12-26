@@ -16,6 +16,8 @@
 //!   스레드에서 클립보드·글자 인식을 부릅니다. PDFium 워커는 그리는 동안만 씁니다.
 //! - 업데이트 명령(`update_*`)의 확인·준비 실패는 오류가 아니라 상태(`failed`)로 돌려줍니다(`updater`).
 //! - 창 명령(전체 화면, 제목)은 부른 창에 적용합니다. Rust 명령이라 화면에 창 권한을 더 주지 않습니다.
+//! - 여러 창 명령(새 창, 목록, 다른 창 닫기, 알림)과 문서를 쥔 창의 기록은 `windows` 에 있습니다. 세션 번호는
+//!   열 때 정해져 저장·쪽 편집으로 바뀌지 않으므로 그 기록은 열기·닫기와 탭 옮기기(`transfer_tab_*`)에서만 바꿉니다.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -26,10 +28,10 @@ use mpdf_core::types::{
     RecoveredEdits, SaveOutcome, SearchChunk, SearchOptions, TextBoxFont, TextSelection,
     TileRequest,
 };
-use mpdf_core::{CoreError, Engine};
+use mpdf_core::{CoreError, Engine, ErrorKind};
 use serde::Serialize;
 use tauri::ipc::Response;
-use tauri::{AppHandle, State, WebviewWindow};
+use tauri::{AppHandle, Manager, State, WebviewWindow};
 
 use crate::bookmarks::BookmarkState;
 use crate::close_watch::CloseWatch;
@@ -40,9 +42,12 @@ use crate::open_requests::PendingFiles;
 use crate::recent::{RecentFile, RecentState, SavedView};
 use crate::region::RegionRequest;
 use crate::runtime_profile::RuntimeProfile;
-use crate::sessions::SessionPaths;
+use crate::sessions::{OpenGate, SessionPaths};
 use crate::update_store::UpdateStoreState;
 use crate::updater::{self, UpdateInfo};
+use crate::windows::placement::{self, PointerState, WindowHit};
+use crate::windows::transfer::{self, TransferStarted, TransferTarget, TransferredTab};
+use crate::windows::{self, SharedTopic, WindowInfo, WindowRegistry};
 
 /// `pdfium_version` 명령의 응답입니다. 프런트의 `PdfiumVersion` 타입과 짝을 이룹니다.
 #[derive(Serialize)]
@@ -98,30 +103,58 @@ pub async fn pdfium_version(engine: State<'_, EngineState>) -> Result<PdfiumVers
     .await
 }
 
-/// 경로로 문서를 열고 세션을 만듭니다.
+/// 경로로 문서를 열고 세션을 만듭니다. 연 문서는 부른 창이 쥔 것으로 기록합니다.
+///
+/// 한 파일은 앱 전체에서 한 탭입니다. 이미 열린 파일이면(경로 표기가 달라도) 열지 않고, 그 문서를 쥔 창을 앞으로
+/// 가져와 탭을 보이게 한 뒤 `already-open` 을 돌려줍니다. 쥔 창이 없는 세션(응답이 없어 강제로 닫은 창,
+/// 새로 불러온 화면이 남긴 것)은 보여 줄 탭이 없으므로 새로 엽니다.
 #[tauri::command]
 pub async fn open_document(
+    window: WebviewWindow,
     engine: State<'_, EngineState>,
     sessions: State<'_, SessionPaths>,
+    gate: State<'_, OpenGate>,
+    registry: State<'_, WindowRegistry>,
     path: String,
 ) -> Result<DocumentInfo, CommandError> {
+    let _opening = gate.0.lock().await;
+    let probe = path.clone();
+    let open = run_engine(&engine, move |engine| {
+        Ok(engine.find_open_document(Path::new(&probe)))
+    })
+    .await?;
+    if let Some(doc) = open
+        && let Some(owner) = registry.owner(doc)
+    {
+        windows::activate_document(window.app_handle(), &owner, doc);
+        return Err(CommandError::new(
+            ErrorKind::AlreadyOpen,
+            format!("이미 열려 있는 파일입니다: {path}"),
+        ));
+    }
     let info = run_engine(&engine, move |engine| {
         engine.open_document(Path::new(&path))
     })
     .await?;
     sessions.record(&info);
+    registry.own(info.doc_id, window.label());
     Ok(info)
 }
 
-/// 문서 세션을 닫습니다. 닫기에 실패해도(이미 닫힌 세션 등) 세션 경로 기록은 지웁니다.
+/// 문서 세션을 닫습니다. 닫기에 실패해도(이미 닫힌 세션 등) 세션 경로와 쥔 창의 기록은 지웁니다.
+/// 다른 창으로 옮기는 중이거나 다른 창이 쥔 문서는 닫지 않고 거절합니다(`WindowRegistry::check_close`).
 #[tauri::command]
 pub async fn close_document(
+    window: WebviewWindow,
     engine: State<'_, EngineState>,
     sessions: State<'_, SessionPaths>,
+    registry: State<'_, WindowRegistry>,
     doc_id: DocId,
 ) -> Result<(), CommandError> {
+    registry.check_close(doc_id, window.label())?;
     let result = run_engine(&engine, move |engine| engine.close_document(doc_id)).await;
     sessions.forget(doc_id);
+    registry.disown(doc_id);
     result
 }
 
@@ -452,11 +485,130 @@ pub async fn clear_recent(recent: State<'_, RecentState>) -> Result<(), CommandE
     .await
 }
 
-/// 프런트가 창 닫기 요청을 받았다고 알립니다. 처리기를 부르기 전에 호출되며, 이 확인이 오지 않으면
+/// 부른 창의 프런트가 닫기 요청을 받았다고 알립니다. 처리기를 부르기 전에 호출되며, 이 확인이 오지 않으면
 /// 셸이 프런트가 멈춘 것으로 보고 창을 닫습니다(`close_watch`).
 #[tauri::command]
-pub fn acknowledge_close_request(watch: State<'_, CloseWatch>) {
-    watch.acknowledge();
+pub fn acknowledge_close_request(window: WebviewWindow, watch: State<'_, CloseWatch>) {
+    watch.acknowledge(window.label());
+}
+
+/// 부른 창이 닫기를 거절했다고 알립니다(저장 확인에서 취소 등). 그 창의 차례였던 종료·다른 창 닫기를 멈춥니다.
+#[tauri::command]
+pub fn close_request_declined(window: WebviewWindow, registry: State<'_, WindowRegistry>) {
+    registry.declined(window.label());
+}
+
+/// 부른 창이 파괴되기 직전에 열려 있던 파일 경로를 알립니다. 다른 창 닫기(`close_other_windows`)가 모읍니다.
+#[tauri::command]
+pub fn window_closing(
+    window: WebviewWindow,
+    registry: State<'_, WindowRegistry>,
+    paths: Vec<String>,
+) {
+    registry.closing(window.label(), paths);
+}
+
+/// 부른 창을 뺀 모든 창을 최근 사용 순으로 하나씩 닫고, 닫힌 창들에 열려 있던 경로를 닫은 순서대로 돌려줍니다.
+/// 어느 창이 거절하면 `close-declined` 이고, 그때까지 닫힌 창은 닫힌 채 둡니다.
+#[tauri::command]
+pub async fn close_other_windows(window: WebviewWindow) -> Result<Vec<String>, CommandError> {
+    windows::close_others(&window).await
+}
+
+/// 새 창을 만들어 앞으로 가져오고 그 이름을 돌려줍니다.
+#[tauri::command]
+pub async fn new_window(window: WebviewWindow) -> Result<String, CommandError> {
+    windows::open_window(window.app_handle(), Some(window.label()))
+}
+
+/// 살아 있는 창을 최근 사용 순으로 돌려줍니다.
+#[tauri::command]
+pub async fn list_windows(window: WebviewWindow) -> Result<Vec<WindowInfo>, CommandError> {
+    Ok(windows::list(&window))
+}
+
+/// 창들이 함께 쓰는 값을 바꿨다고 부른 창을 뺀 모든 창에 알립니다. 받은 창이 저장소에서 다시 읽습니다.
+#[tauri::command]
+pub async fn notify_windows(window: WebviewWindow, topic: SharedTopic) -> Result<(), CommandError> {
+    windows::notify_others(&window, topic);
+    Ok(())
+}
+
+/// 부른 창의 탭을 다른 창으로 옮기기 시작합니다. 새 창을 만들거나 받을 창에 알리고, 토큰과 받을 창 이름을 돌려줍니다.
+/// `payload` 는 화면 상태(JSON 문자열)이며 해석하지 않고 그대로 넘깁니다.
+#[tauri::command]
+pub async fn transfer_tab_begin(
+    window: WebviewWindow,
+    doc_id: DocId,
+    payload: String,
+    target: TransferTarget,
+) -> Result<TransferStarted, CommandError> {
+    transfer::begin(&window, doc_id, payload, &target)
+}
+
+/// 부른 창이 받을 차례인 탭의 토큰을 맡긴 순서대로 돌려줍니다. 새 창이 뜨면서 부릅니다.
+#[tauri::command]
+pub async fn pending_adoptions(
+    window: WebviewWindow,
+    registry: State<'_, WindowRegistry>,
+) -> Result<Vec<String>, CommandError> {
+    Ok(registry.pending_adoptions(window.label()))
+}
+
+/// 부른 창이 받을 탭의 내용을 돌려줍니다. 확정 전까지 여러 번 불러도 같습니다.
+#[tauri::command]
+pub async fn transfer_tab_take(
+    window: WebviewWindow,
+    token: String,
+) -> Result<TransferredTab, CommandError> {
+    transfer::take(&window, &token)
+}
+
+/// 부른 창이 탭을 받았다고 확정합니다. 문서의 소유자가 부른 창으로 바뀝니다.
+#[tauri::command]
+pub async fn transfer_tab_commit(window: WebviewWindow, token: String) -> Result<(), CommandError> {
+    transfer::commit(&window, &token)
+}
+
+/// 탭 옮기기를 그만둡니다. 받을 창과 보낸 창이 부를 수 있고, 탭은 보낸 창에 남습니다.
+#[tauri::command]
+pub async fn transfer_tab_fail(
+    window: WebviewWindow,
+    token: String,
+    reason: String,
+) -> Result<(), CommandError> {
+    transfer::fail(&window, &token, &reason)
+}
+
+/// 부른 창을 뺀 모든 창에 탭을 부른 창으로 보내라고 알리고, 알린 창 수를 돌려줍니다.
+#[tauri::command]
+pub async fn merge_all_windows(window: WebviewWindow) -> Result<usize, CommandError> {
+    transfer::merge_all(&window)
+}
+
+/// 부른 창을 앞으로 가져옵니다. 뒤에 있는 창이 사용자에게 묻기 직전에 부릅니다(창 합치기의 쪽 편집 확인 등).
+#[tauri::command]
+pub async fn bring_to_front(window: WebviewWindow) -> Result<(), CommandError> {
+    windows::focus(window.app_handle(), window.label());
+    Ok(())
+}
+
+/// 화면의 한 점(논리 픽셀, `pointer_state` 의 위치)에 있는 창을 찾습니다. 겹치면 최근에 쓴 창이고 없으면 null 입니다.
+#[tauri::command]
+pub async fn window_at(
+    window: WebviewWindow,
+    x: f64,
+    y: f64,
+) -> Result<Option<WindowHit>, CommandError> {
+    Ok(placement::window_at(&window, x, y))
+}
+
+/// 포인터의 지금 화면 위치(`window_at` 과 같은 좌표계)와 부른 창의 웹뷰 기준 위치, 제목 막대 높이, 단추가 눌려 있는지를
+/// 알려 줍니다. 탭 끌기가 끝난 자리와, 취소인지 놓은 것인지를 가리는 데 씁니다. macOS 밖에서는 구현이 없어 오류입니다.
+#[tauri::command]
+pub async fn pointer_state(window: WebviewWindow) -> Result<PointerState, CommandError> {
+    placement::pointer_state(&window)
+        .ok_or_else(|| CommandError::other("포인터 상태를 읽지 못했습니다"))
 }
 
 /// 최근 파일 목록을 최근 순으로 반환합니다. 디스크에 없는 파일은 뺍니다.
@@ -662,14 +814,16 @@ pub async fn is_fullscreen(window: WebviewWindow) -> Result<bool, CommandError> 
 }
 
 /// 부른 창의 제목에 문서 이름과 저장하지 않은 변경 표시를 보입니다(`window`). 이름이 없으면 기본 제목
-/// (실행 환경이 정한 제목)으로 되돌립니다.
+/// (실행 환경이 정한 제목)으로 되돌립니다. 이름은 창 목록(`list_windows`)의 `document` 로도 씁니다.
 #[tauri::command]
 pub async fn set_document_title(
     window: WebviewWindow,
     profile: State<'_, RuntimeProfile>,
+    registry: State<'_, WindowRegistry>,
     name: Option<String>,
     dirty: bool,
 ) -> Result<(), CommandError> {
+    registry.show_document(window.label(), name.as_deref());
     let title = crate::window::document_title(&profile.info.title, name.as_deref(), dirty);
     window
         .set_title(&title)
@@ -677,10 +831,10 @@ pub async fn set_document_title(
 }
 
 /// 앱 시작 전·직후에 파일 연결·명령줄 인자로 넘어온 경로를 한 번 넘깁니다.
-/// 이 호출 뒤에 들어오는 요청은 `mpdf://open-files` 이벤트로 갑니다.
+/// 이 호출 뒤에 부른 창으로 들어오는 요청은 `mpdf://open-files` 이벤트로 갑니다.
 #[tauri::command]
-pub fn take_pending_files(pending: State<'_, PendingFiles>) -> Vec<String> {
-    pending.take()
+pub fn take_pending_files(window: WebviewWindow, pending: State<'_, PendingFiles>) -> Vec<String> {
+    pending.take(window.label())
 }
 
 /// 업데이트 상태를 받습니다. 네트워크를 쓰지 않습니다.

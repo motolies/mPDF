@@ -1,12 +1,13 @@
 // 상단의 얇은 도구 막대 1줄입니다(스펙 5.1).
 // [열기(문서가 있으면 시작 화면)·사이드바] | [뒤로·앞으로] [이전·쪽 번호·다음·책갈피] | [배율·맞춤·여백 잘라 보기·보기 방식▾] | [주석 도구 슬롯] ··· [상태] [검색·쪽 개요·집중·더보기▾] [끝 슬롯]
 // 여백 잘라 보기 단추는 켜져 있으면 눌린 모양이고, 표본 쪽을 재는 동안 작은 점이 깜박이며, 이름·툴팁에 상태를 덧붙입니다.
-// 자주 쓰지 않는 것(나누기·합치기·인쇄·테마·설정, 다른 이름으로 저장)은 더보기 메뉴에 모아 한 줄을 지킵니다.
+// 자주 쓰지 않는 것(새 창·탭 분리·창 합치기, 나누기·합치기·인쇄·테마·설정, 다른 이름으로 저장)은 더보기 메뉴에 모아 한 줄을 지킵니다.
 // '보기 방식▾' 메뉴에는 보기 방식과 그 책의 보기 옵션(표지·여백 잘라 보기·돋보기·회전·전체 화면·책 쪽 번호)이 있습니다.
 // 창이 좁으면 가로로 스크롤하지 않고 우선순위가 낮은 항목부터 더보기 메뉴로 접습니다(`toolbar-overflow.ts`).
 // 접힌 항목은 더보기 메뉴의 맨 위에 같은 이름·단축키로 나타나고, 분할 단추(형광펜▾·도형▾)는 종류별 항목으로 풀립니다.
-import { useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 
+import { getBackend } from '../ipc';
 import type { ViewerState } from '../viewer/contract';
 import {
   jumpTo,
@@ -92,6 +93,7 @@ import {
   toggleBookmarkAtCurrentPage,
   toggleCropMargins,
 } from './view-commands';
+import { windowMenuEntries } from './window-entries';
 
 export interface ToolbarProps {
   /**
@@ -341,7 +343,7 @@ export function Toolbar({ toolSlot, endSlot }: ToolbarProps) {
   );
 }
 
-/** 더보기 메뉴입니다: 접힌 도구 막대 항목, 다른 이름으로 저장·나누기·합치기·인쇄, 테마, 설정. */
+/** 더보기 메뉴입니다: 접힌 도구 막대 항목, 창(새 창·탭 분리·창 합치기), 다른 이름으로 저장·나누기·합치기·인쇄, 테마, 설정. */
 function MoreMenu({
   folded,
   state,
@@ -355,6 +357,8 @@ function MoreMenu({
   const systemDark = useSystemPrefersDark();
   const activeTabId = useDocsStore((docs) => docs.activeTabId);
   const saving = useAnnotStore((annots) => (activeTabId ? annots.tabs.get(activeTabId)?.saving ?? false : false));
+  const canDetach = useDocsStore((docs) => docs.activeTabId !== null && docs.tabs.length > 1 && !docs.movingTabs.has(docs.activeTabId));
+  const { count: windowCount, refresh } = useWindowCount();
   const { hasDoc } = state;
   const themeItem = (value: ThemePreference, icon: ReactNode): MenuEntry => ({
     kind: 'item',
@@ -368,6 +372,8 @@ function MoreMenu({
   const entries: MenuEntry[] = [
     ...foldedEntries,
     ...(foldedEntries.length > 0 ? [{ kind: 'separator', id: 'sep-folded' } as const] : []),
+    ...windowMenuEntries({ supported: getBackend().supportsWindows(), canDetach, windowCount }),
+    { kind: 'separator', id: 'sep-window' },
     {
       kind: 'item',
       id: 'save-as',
@@ -406,7 +412,27 @@ function MoreMenu({
       onSelect: openSettings,
     },
   ];
-  return <MenuButton label="더보기" menuLabel="더보기" icon={<MoreIcon />} entries={entries} className="menu-trigger--more" focusFirst />;
+  return (
+    <MenuButton label="더보기" menuLabel="더보기" icon={<MoreIcon />} entries={entries} className="menu-trigger--more" focusFirst onOpen={refresh} />
+  );
+}
+
+/** 떠 있는 창의 수입니다. 창이 앞으로 올 때와 `refresh` 를 부를 때(메뉴를 열 때) 다시 셉니다. */
+function useWindowCount(): { count: number; refresh: () => void } {
+  const [count, setCount] = useState(1);
+  const refresh = useCallback(() => {
+    getBackend()
+      .listWindows()
+      .then(
+        (windows) => setCount(windows.length),
+        (error: unknown) => console.warn('창 목록을 받지 못했습니다', error),
+      );
+  }, []);
+  useEffect(() => {
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, [refresh]);
+  return { count, refresh };
 }
 
 /**

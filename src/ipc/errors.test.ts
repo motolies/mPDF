@@ -14,6 +14,8 @@ const ALL_CODES: ErrorCode[] = [
   'file-changed',
   'file-structure-changed',
   'target-open-elsewhere',
+  'already-open',
+  'close-declined',
   'cancelled',
   'engine-unavailable',
   'unsupported',

@@ -29,7 +29,7 @@ import {
   useDocViewStore,
   whenDocViewLoaded,
 } from './doc-view';
-import { readViewerView, useDocsStore } from './docs';
+import { onTabAdopting, readViewerView, useDocsStore } from './docs';
 
 /** 미저장 여부를 정하는 값입니다(`view` 는 비교하지 않으므로 없음). */
 interface EditableValues {
@@ -47,6 +47,8 @@ interface TabData {
   last: EditableValues | null;
   /** 코어에 보내는 일을 순서대로 잇는 사슬입니다. */
   writes: Promise<unknown>;
+  /** 아직 끝나지 않은 전송의 수입니다. */
+  sending: number;
   /** 코어에 쌓은 묶음의 번호입니다(보낼 때마다 늘어남). */
   seq: number;
   /** 파일에 기록된 마지막 번호입니다. `seq` 보다 작으면 코어에 미저장 묶음이 남아 있습니다. */
@@ -57,6 +59,16 @@ interface TabData {
   restored: boolean;
   /** 쪽 편집을 파일에 쓰는 동안의 멈춤입니다(`holdDocState`). 풀리면 약속이 끝납니다. 멈추지 않았으면 null 입니다. */
   held: Promise<void> | null;
+}
+
+/** 다른 창에 넘기는 탭의 문서 상태 자료입니다(JSON 으로 왕복). 화면 값은 책갈피·보기 스토어가 넘깁니다. */
+export interface DocStateTabSnapshot {
+  path: string;
+  stored: DocState | null;
+  last: { bookmarks: Bookmark[]; bookPageStart: number | null } | null;
+  seq: number;
+  savedSeq: number;
+  restored: boolean;
 }
 
 /** 저장 직전에 코어에 보낸 묶음입니다. 저장이 성공하면 `commitDocStateWrite` 에 돌려줍니다. */
@@ -70,6 +82,8 @@ const VIEW_OFFSET_TOLERANCE = 0.001;
 
 const NO_BOOKMARKS: readonly Bookmark[] = [];
 const tabData = new Map<string, TabData>();
+/** 다른 창에서 받아 둔 자료입니다. 탭이 생기면 옮기고 지웁니다. */
+const adopted = new Map<string, DocStateTabSnapshot>();
 
 /** 탭을 찾습니다. */
 function findTab(tabId: string): DocTab | undefined {
@@ -130,6 +144,7 @@ function viewerPosition(tab: DocTab): StateView | null {
 /** 묶음을 코어에 보냅니다. 같은 탭의 앞 전송이 끝난 뒤에 보내고, 실패하면 `failure` 알림을 남깁니다. 보냈으면 true 입니다. */
 function send(tabId: string, data: TabData, state: DocState, failure: string): Promise<boolean> {
   data.seq += 1;
+  data.sending += 1;
   const sent = data.writes.then(async () => {
     const tab = findTab(tabId);
     if (!tab || tabData.get(tabId) !== data) return false;
@@ -141,6 +156,8 @@ function send(tabId: string, data: TabData, state: DocState, failure: string): P
       if (tabData.get(tabId) === data) useDocsStore.getState().pushNotice(failure, error);
       return false;
     }
+  }).finally(() => {
+    data.sending -= 1;
   });
   data.writes = sent;
   return sent;
@@ -329,6 +346,34 @@ export async function restoreDocState(tabId: string, state: DocState): Promise<v
   evaluate(tabId);
 }
 
+/** 책갈피·책 설정의 처음 읽기, 쪽 편집 쓰기, 묶음 전송이 끝나기를 기다립니다(탭을 다른 창에 넘기기 전). */
+export async function settleDocState(tabId: string): Promise<void> {
+  const data = tabData.get(tabId);
+  if (!data) return;
+  await Promise.all([whenBookmarksLoaded(tabId), whenDocViewLoaded(tabId)]);
+  while (data.held) await data.held;
+  await data.writes;
+}
+
+/** 묶음을 보내는 중도 쪽 편집을 쓰는 중도 아니라 지금 넘길 수 있는지 봅니다. */
+export function isDocStateSettled(tabId: string): boolean {
+  const data = tabData.get(tabId);
+  return data !== undefined && data.held === null && data.sending === 0;
+}
+
+/** 탭의 문서 상태 자료를 넘길 모양으로 꺼냅니다. 탭이 없으면 null 입니다. */
+export function exportDocStateTab(tabId: string): DocStateTabSnapshot | null {
+  const data = tabData.get(tabId);
+  if (!data) return null;
+  const { path, stored, last, seq, savedSeq, restored } = data;
+  return { path, stored, last: last && { ...last, bookmarks: [...last.bookmarks] }, seq, savedSeq, restored };
+}
+
+/** 넘겨받은 자료를 새 탭의 것으로 받아 둡니다. 탭을 목록에 넣기 전에 부릅니다. */
+export function importDocStateTab(tabId: string, snapshot: DocStateTabSnapshot): void {
+  adopted.set(tabId, snapshot);
+}
+
 /** 열린 탭에 맞춰 자료를 만들고 지웁니다. */
 function syncWithDocs(tabs: readonly DocTab[]): void {
   const open = new Set(tabs.map((tab) => tab.id));
@@ -340,12 +385,16 @@ function syncWithDocs(tabs: readonly DocTab[]): void {
       stored: tab.doc.docState ? normalizeState(tab.doc.docState) : null,
       last: null,
       writes: Promise.resolve(),
+      sending: 0,
       seq: 0,
       savedSeq: 0,
       applying: false,
       restored: false,
       held: null,
+      // 받은 값은 코어가 이미 가진 것이므로, 화면 값과 견줘 미저장 표시만 맞고 다시 보내지는 않습니다.
+      ...adopted.get(tab.id),
     });
+    adopted.delete(tab.id);
     evaluate(tab.id);
   }
 }
@@ -353,6 +402,7 @@ function syncWithDocs(tabs: readonly DocTab[]): void {
 /** 내부 자료를 처음으로 되돌립니다(테스트용). */
 export function resetDocStateStore(): void {
   tabData.clear();
+  adopted.clear();
   syncWithDocs(useDocsStore.getState().tabs);
 }
 
@@ -360,6 +410,7 @@ export function resetDocStateStore(): void {
 useDocsStore.subscribe((state, previous) => {
   if (state.tabs !== previous.tabs) syncWithDocs(state.tabs);
 });
+onTabAdopting((tabId, _docId, stores) => importDocStateTab(tabId, stores.docState));
 useBookmarkStore.subscribe((state, previous) => {
   if (state.tabs === previous.tabs) return;
   for (const [tabId, tab] of state.tabs) if (previous.tabs.get(tabId) !== tab) evaluate(tabId);

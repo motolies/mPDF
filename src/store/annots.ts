@@ -31,8 +31,9 @@ import {
   restoreDocState,
   type DocStateWrite,
 } from './doc-state';
-import { errorMessage, useDocsStore } from './docs';
+import { errorMessage, isTabMoving, onTabAdopting, useDocsStore } from './docs';
 import { DEFAULT_SETTINGS } from './settings-contract';
+import { announceSharedChange } from './shared-change';
 
 /** 주석 목록 패널이 한 번에 읽는 쪽 수입니다. */
 export const ANNOT_LIST_CHUNK_PAGES = 50;
@@ -79,6 +80,23 @@ interface TabData {
   previews: Map<string, Annotation>;
   /** 목록 패널용 전체 읽기를 시작했는지 여부입니다. */
   listingStarted: boolean;
+  /** 복구 질문의 답을 처리하는 중이면 그 약속입니다(되살린 연산이 미저장 목록에 들어올 때까지). */
+  recovering: Promise<void> | null;
+}
+
+/**
+ * 다른 창에 넘기는 탭의 주석 상태입니다(JSON 으로 왕복). 화면에 보일 주석은 `saved` 위에 `pending` 을 겹쳐 다시 만듭니다.
+ * 고른 주석과 편집 대상은 도구가 창마다 다르므로 넘기지 않습니다.
+ */
+export interface AnnotTabSnapshot {
+  saved: Array<[page: number, annotations: Annotation[]]>;
+  pending: AnnotOp[];
+  undo: HistoryEntry[];
+  redo: HistoryEntry[];
+  position: string;
+  savedPosition: string | null;
+  /** 목록 패널용 전체 읽기를 마쳤는지 여부입니다. 읽는 중이었으면 받은 창이 처음부터 다시 읽습니다. */
+  listed: boolean;
 }
 
 /** 목록 패널용 전체 읽기 진행 상태입니다. */
@@ -98,6 +116,8 @@ export interface RecoveryPrompt {
 
 /** 스토어 전체 상태입니다. 계약(`AnnotStore`)에 화면 크롬이 쓰는 몇 가지를 더했습니다. */
 export interface AnnotState extends AnnotStore {
+  /** 도구별 마지막 모양을 저장소에서 다시 읽습니다(다른 창의 변경 반영). 다른 창에 다시 알리지 않습니다. */
+  reloadStyles(): void;
   /** 탭 id → 목록 패널용 전체 읽기 진행 상태입니다. */
   listings: ReadonlyMap<string, AnnotListing>;
   /** 복구를 물어야 하는 탭들입니다(먼저 연 것부터). */
@@ -131,6 +151,11 @@ export interface AnnotState extends AnnotStore {
    * 저장하지 않은 연산이 남아 있으면(쪽 편집은 이때 거절되므로 정상이면 없음) 경고만 남기고 아무것도 버리지 않습니다.
    */
   reloadTab(tabId: string): void;
+  /**
+   * 저장·복구가 끝나고 보낼 연산을 코어가 모두 받을 때까지 기다립니다(탭을 다른 창에 넘기기 전).
+   * 코어가 받지 못했으면 false 입니다. 끝난 뒤에도 또 바뀌었을 수 있으므로 `isAnnotTabSettled` 로 확인합니다.
+   */
+  settleTab(tabId: string): Promise<boolean>;
   /** 복구 질문에 답합니다. true 면 되살리고, false 면 버립니다. */
   resolveRecovery(tabId: string, restore: boolean): Promise<void>;
   /** 탭의 선택한 주석입니다. 여러 개를 골랐으면 마지막에 고른 것입니다. 없으면 null 입니다. */
@@ -207,6 +232,7 @@ function createTabData(docId: number): TabData {
     savePromise: null,
     previews: new Map(),
     listingStarted: false,
+    recovering: null,
   };
 }
 
@@ -482,7 +508,10 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
       const styles = { ...get().styles, [kind]: sanitizeStyle(kind, { ...get().styles[kind], ...patch }, get().styles[kind]) };
       saveStyles(styles);
       set({ styles });
+      announceSharedChange('annot-styles');
     },
+
+    reloadStyles: () => set({ styles: loadStyles() }),
 
     ensurePage: (tabId, page) => {
       const data = tabData.get(tabId);
@@ -550,7 +579,7 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
 
     commit: (tabId, ops) => {
       const data = tabData.get(tabId);
-      if (!data || ops.length === 0) return;
+      if (!data || ops.length === 0 || isTabMoving(tabId)) return;
       const prepared = prepareCommit(currentOf(tabId, data), ops, new Date().toISOString());
       for (const { op, reason } of prepared.skipped) console.warn(`주석 연산을 무시했습니다: ${reason}`, op);
       for (const op of prepared.forward) data.previews.delete(op.type === 'delete' ? op.id : op.annotation.id);
@@ -575,8 +604,9 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
 
     undo: (tabId) => {
       const data = tabData.get(tabId);
-      const entry = data?.undo.pop();
-      if (!data || !entry) return;
+      if (!data || isTabMoving(tabId)) return;
+      const entry = data.undo.pop();
+      if (!entry) return;
       data.redo.push(entry);
       data.position = data.undo.at(-1)?.id ?? 'base';
       applyToView(tabId, entry.inverse);
@@ -586,8 +616,9 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
 
     redo: (tabId) => {
       const data = tabData.get(tabId);
-      const entry = data?.redo.pop();
-      if (!data || !entry) return;
+      if (!data || isTabMoving(tabId)) return;
+      const entry = data.redo.pop();
+      if (!entry) return;
       data.undo.push(entry);
       data.position = entry.id;
       applyToView(tabId, entry.forward);
@@ -597,7 +628,7 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
 
     save: (tabId, options = {}) => {
       const data = tabData.get(tabId);
-      if (!data) return Promise.resolve(false);
+      if (!data || isTabMoving(tabId)) return Promise.resolve(false);
       if (data.savePromise) return data.savePromise;
       // 바꿨다가 되돌려 저장 시점과 같아져도(dirty 아님) 코어에는 그 연산들이 미저장으로 남습니다.
       // 쪽 편집은 미저장 연산이 하나라도 있으면 거절되므로, 남은 연산이 있으면 기록해 비웁니다.
@@ -629,7 +660,7 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
 
     saveAs: async (tabId) => {
       const data = tabData.get(tabId);
-      if (!data) return false;
+      if (!data || isTabMoving(tabId)) return false;
       // 저장이 진행 중이면 끝난 뒤에 시작합니다.
       if (data.savePromise) await data.savePromise;
       const title = tabTitle(tabId);
@@ -640,7 +671,7 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
         useDocsStore.getState().pushNotice('저장 대화상자를 띄우지 못했습니다.', error);
         return false;
       }
-      if (!path || tabData.get(tabId) !== data) return false;
+      if (!path || tabData.get(tabId) !== data || isTabMoving(tabId)) return false;
       const target = path;
       return runExclusive(tabId, data, () =>
         writeSettled(tabId, data, async (docState) => {
@@ -800,10 +831,20 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
       if (relist) void get().loadAllAnnotations(tabId);
     },
 
+    settleTab: async (tabId) => {
+      const data = tabData.get(tabId);
+      if (!data) return false;
+      if (data.recovering) await data.recovering;
+      if (data.savePromise) await data.savePromise;
+      return drain(tabId, data);
+    },
+
     resolveRecovery: async (tabId, restore) => {
       set((state) => ({ recovery: state.recovery.filter((prompt) => prompt.tabId !== tabId) }));
       const data = tabData.get(tabId);
       if (!data) return;
+      let recovered: () => void = () => {};
+      data.recovering = new Promise((resolve) => (recovered = resolve));
       const backend = getBackend();
       try {
         if (!restore) {
@@ -824,6 +865,9 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
         useDocsStore
           .getState()
           .pushNotice(restore ? '저장하지 않은 변경을 되살리지 못했습니다.' : '저장하지 않은 지난 변경을 버리지 못했습니다. 문서를 닫았다가 다시 열면 정리됩니다.', error);
+      } finally {
+        data.recovering = null;
+        recovered();
       }
     },
 
@@ -848,6 +892,78 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
   };
 });
 
+/** 다른 창에서 받아 둔 상태입니다(탭 id → 내부 자료). 탭이 생기면 옮기고 지웁니다. */
+const adopted = new Map<string, { data: TabData; listed: boolean }>();
+
+/** 탭의 주석 상태를 넘길 모양으로 꺼냅니다. 보내지 못한 연산이 없어야 합니다(`settleTab`). 탭이 없으면 null 입니다. */
+export function exportAnnotTab(tabId: string): AnnotTabSnapshot | null {
+  const data = tabData.get(tabId);
+  if (!data) return null;
+  return {
+    saved: [...data.saved],
+    pending: data.pending,
+    undo: data.undo,
+    redo: data.redo,
+    position: data.position,
+    savedPosition: data.savedPosition,
+    listed: useAnnotStore.getState().listings.get(tabId)?.status === 'done',
+  };
+}
+
+/**
+ * 넘겨받은 상태를 새 탭의 것으로 받아 둡니다. 탭을 목록에 넣기 전에 부릅니다.
+ * 실행 취소 단계 id 는 창마다 매기는 번호라 새로 매깁니다. 단계에 남아 있지 않은 저장 시점도 새 번호로 바꿔, 이 창의
+ * 다른 단계와 우연히 같아져 미저장이 아닌 것으로 보이지 않게 합니다.
+ */
+export function importAnnotTab(tabId: string, docId: number, snapshot: AnnotTabSnapshot): void {
+  const ids = new Map<string, string>([['base', 'base']]);
+  const renew = (id: string): string => {
+    const known = ids.get(id);
+    if (known) return known;
+    const next = nextHistoryId();
+    ids.set(id, next);
+    return next;
+  };
+  const steps = (entries: readonly HistoryEntry[]) => entries.map((entry) => ({ ...entry, id: renew(entry.id) }));
+  adopted.set(tabId, {
+    data: {
+      ...createTabData(docId),
+      saved: new Map(snapshot.saved),
+      pending: [...snapshot.pending],
+      undo: steps(snapshot.undo),
+      redo: steps(snapshot.redo),
+      position: renew(snapshot.position),
+      savedPosition: snapshot.savedPosition === null ? null : renew(snapshot.savedPosition),
+      listingStarted: snapshot.listed,
+    },
+    listed: snapshot.listed,
+  });
+}
+
+/** 받아 둔 내부 자료로 화면 상태를 만듭니다. */
+function tabStateOf(data: TabData): AnnotTabState {
+  return {
+    ...emptyTabState(),
+    byPage: new Map([...data.saved].map(([page, list]) => [page, overlayPage(page, list, data.pending)])),
+    canUndo: data.undo.length > 0,
+    canRedo: data.redo.length > 0,
+    dirty: isDirty(data),
+  };
+}
+
+/** 저장·복구 중이 아니고 보낼 연산도 편집 중인 글도 없어 지금 넘길 수 있는지 봅니다. */
+export function isAnnotTabSettled(tabId: string): boolean {
+  const data = tabData.get(tabId);
+  return (
+    data !== undefined &&
+    data.savePromise === null &&
+    data.recovering === null &&
+    !data.sending &&
+    data.sendQueue.length === 0 &&
+    !useAnnotStore.getState().tabs.get(tabId)?.editingId
+  );
+}
+
 /** 열린 탭에 맞춰 탭 상태를 만들거나 지웁니다. 복구할 연산이 있는 문서는 복구 질문을 쌓습니다. */
 function syncWithDocs(tabs: readonly DocTab[]): void {
   const open = new Set(tabs.map((tab) => tab.id));
@@ -859,6 +975,16 @@ function syncWithDocs(tabs: readonly DocTab[]): void {
 
   for (const tab of tabs) {
     if (nextTabs.has(tab.id)) continue;
+    const received = adopted.get(tab.id);
+    if (received) {
+      adopted.delete(tab.id);
+      tabData.set(tab.id, received.data);
+      nextTabs.set(tab.id, tabStateOf(received.data));
+      const totalPages = tab.doc.pageCount;
+      if (received.listed) nextListings.set(tab.id, { status: 'done', scannedPages: totalPages, totalPages });
+      changed = true;
+      continue;
+    }
     tabData.set(tab.id, createTabData(tab.doc.docId));
     nextTabs.set(tab.id, emptyTabState());
     if (tab.doc.recoverableOps > 0) recovery = [...recovery, { tabId: tab.id, title: tab.title, count: tab.doc.recoverableOps }];
@@ -881,6 +1007,7 @@ function syncWithDocs(tabs: readonly DocTab[]): void {
 useDocsStore.subscribe((state, previous) => {
   if (state.tabs !== previous.tabs) syncWithDocs(state.tabs);
 });
+onTabAdopting((tabId, docId, stores) => importAnnotTab(tabId, docId, stores.annots));
 
 /**
  * 코어에 보냈거나 보낼 미저장 변경이 남아 있는지 봅니다. 주석 연산뿐 아니라 문서 상태(책갈피·책 쪽 번호) 변경도 포함합니다.
@@ -898,6 +1025,7 @@ export function hasUnsavedAnnotationOps(tabId: string): boolean {
 export function resetAnnotStore(): void {
   for (const data of tabData.values()) if (data.retryTimer) clearTimeout(data.retryTimer);
   tabData.clear();
+  adopted.clear();
   useAnnotStore.setState({
     tool: DEFAULT_REST_TOOL,
     restTool: DEFAULT_REST_TOOL,

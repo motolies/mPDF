@@ -30,7 +30,7 @@ import {
 import { cropsNothing, expandCropInsets, runCropDetection, usableCrop } from '../viewer';
 import type { PageLayoutMode } from '../viewer/contract';
 import type { CropState, DocTab, DocView, DocViewStore } from './contract';
-import { onTabOpening, onTabRefreshed, useDocsStore } from './docs';
+import { isTabMoving, onTabAdopting, onTabOpening, onTabRefreshed, useDocsStore } from './docs';
 import { useSettingsStore } from './settings';
 
 /** 탭 하나의 상태입니다. */
@@ -93,7 +93,18 @@ interface TabData {
   announceOnLoad: boolean;
 }
 
+/** 다른 창에 넘기는 탭의 보기 상태입니다(JSON 으로 왕복). 잘라 내기 값은 `settings.crop` 에서 다시 펼칩니다. */
+export interface DocViewTabSnapshot {
+  settings: DocSettings;
+  viewRotation: ViewRotation;
+  legacyStart: number | null;
+  unread: boolean;
+  guard: number[];
+}
+
 const tabData = new Map<string, TabData>();
+/** 다른 창에서 받아 둔 상태입니다. 탭이 생기면 옮기고 지웁니다. */
+const adopted = new Map<string, DocViewTabSnapshot>();
 /** 탭을 목록에 넣기 전에 읽어 둔 책 설정입니다(탭 id → 값, 읽지 못했으면 null). 탭이 생기면 옮기고 지웁니다. */
 const prepared = new Map<string, DocSettings | null>();
 
@@ -229,7 +240,7 @@ function persist(data: TabData, current: DocSettings, failure = '보기 설정�
 function changeSettings(tabId: string, patch: Partial<DocSettings>): boolean {
   const data = tabData.get(tabId);
   const current = settingsOf(tabId);
-  if (!data || !current) return false;
+  if (!data || !current || isTabMoving(tabId)) return false;
   const next: DocSettings = { ...current, ...patch };
   if (sameSettings(current, next)) return false;
   patchTab(tabId, (tab) => ({ ...tab, settings: next }));
@@ -241,7 +252,7 @@ function changeSettings(tabId: string, patch: Partial<DocSettings>): boolean {
 /** 책 쪽 번호의 화면 값만 바꿉니다. 앱 데이터에는 쓰지 않고, 읽기 전이면 읽은 값 위에 겹치게 모아 둡니다. */
 function changeBookPageStart(tabId: string, start: number | null): void {
   const data = tabData.get(tabId);
-  if (!data) return;
+  if (!data || isTabMoving(tabId)) return;
   if (!data.loaded) data.early.bookPageStart = start;
   patchTab(tabId, (tab) =>
     tab.settings.bookPageStart === start ? tab : { ...tab, settings: { ...tab.settings, bookPageStart: start } },
@@ -384,6 +395,18 @@ function loadTab(tab: DocTab): void {
     return { tabs };
   });
 
+  const received = adopted.get(tab.id);
+  if (received) {
+    adopted.delete(tab.id);
+    data.loaded = true;
+    data.legacyStart = received.legacyStart;
+    data.unread = received.unread;
+    data.guard = new Set(received.guard);
+    patchTab(tab.id, (state) => ({ ...state, settings: received.settings, viewRotation: received.viewRotation }));
+    if (cropOn(received.settings)) startCrop(tab.id, data);
+    return;
+  }
+
   const ready = prepared.get(tab.id);
   if (ready !== undefined) {
     prepared.delete(tab.id);
@@ -521,8 +544,10 @@ export const useDocViewStore = create<DocViewState>()(() => ({
     if (!data.expanded?.[page]) return;
     setExpanded(tabId, data, data.expanded);
   },
-  rotateView: (tabId, by) =>
-    patchTab(tabId, (tab) => ({ ...tab, viewRotation: normalizeRotation(tab.viewRotation + by) })),
+  rotateView: (tabId, by) => {
+    if (isTabMoving(tabId)) return;
+    patchTab(tabId, (tab) => ({ ...tab, viewRotation: normalizeRotation(tab.viewRotation + by) }));
+  },
   setBookPageStart: (tabId, start) => changeBookPageStart(tabId, start),
 }));
 
@@ -616,6 +641,28 @@ export function whenDocViewLoaded(tabId: string): Promise<void> {
   return tabData.get(tabId)?.loading ?? Promise.resolve();
 }
 
+/** 책 설정의 처음 읽기와 앱 데이터 쓰기가 끝나기를 기다립니다(탭을 다른 창에 넘기기 전. 뒤에 쓰면 받은 창의 값을 덮음). */
+export async function settleDocView(tabId: string): Promise<void> {
+  const data = tabData.get(tabId);
+  if (!data) return;
+  await data.loading;
+  await data.writes;
+}
+
+/** 탭의 보기 상태를 넘길 모양으로 꺼냅니다. 처음 읽기를 마치지 않았거나 탭이 없으면 null 입니다. */
+export function exportDocViewTab(tabId: string): DocViewTabSnapshot | null {
+  const data = tabData.get(tabId);
+  const tab = useDocViewStore.getState().tabs.get(tabId);
+  if (!data?.loaded || !tab) return null;
+  const { settings, viewRotation } = tab;
+  return { settings, viewRotation, legacyStart: data.legacyStart, unread: data.unread, guard: [...data.guard] };
+}
+
+/** 넘겨받은 상태를 새 탭의 것으로 받아 둡니다. 탭을 목록에 넣기 전에 부릅니다. */
+export function importDocViewTab(tabId: string, snapshot: DocViewTabSnapshot): void {
+  adopted.set(tabId, snapshot);
+}
+
 /** 화면에 보일 수 있는 옛 책 쪽 번호입니다(쪽 수를 넘으면 null). 아직 읽지 못했거나 탭이 없으면 undefined 입니다. */
 export function legacyBookPageStartOf(tabId: string): number | null | undefined {
   const data = tabData.get(tabId);
@@ -649,6 +696,7 @@ export function resetDocViewStore(): void {
   for (const data of tabData.values()) data.crop?.cancel();
   tabData.clear();
   prepared.clear();
+  adopted.clear();
   viewCache.clear();
   useDocViewStore.setState({ tabs: new Map() });
   syncWithDocs(useDocsStore.getState().tabs);
@@ -662,4 +710,5 @@ useSettingsStore.subscribe((state, previous) => {
   if (on !== previous.settings.view.cropMargins) followCropDefault(on);
 });
 onTabOpening(prepareTab);
+onTabAdopting((tabId, _docId, stores) => importDocViewTab(tabId, stores.docView));
 onTabRefreshed(handleRefresh);

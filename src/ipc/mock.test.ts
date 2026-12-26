@@ -127,7 +127,7 @@ describe('목 백엔드의 읽기 편의 기능', () => {
   it('글자층·글자 인식은 견본 글자를 돌려주고, 복사·주소 열기·창 제목은 기록만 합니다', async () => {
     const { backend, docId } = await opened();
     const calls = mockCallsOf(backend)!;
-    expect(calls).toEqual({ copiedText: null, copiedImage: null, recognized: null, openedUrl: null, documentTitle: null, revealedPath: null });
+    expect(calls).toEqual({ copiedText: null, copiedImage: null, recognized: null, openedUrl: null, documentTitle: null, revealedPath: null, newWindows: 0 });
 
     const rect = { left: 0, bottom: 0, right: 10, top: 10 };
     expect(await backend.regionText(docId, 0, rect)).toBe(MOCK_REGION_TEXT);
@@ -144,6 +144,7 @@ describe('목 백엔드의 읽기 편의 기능', () => {
       openedUrl: 'https://example.com/',
       documentTitle: { name: '책.pdf', dirty: true },
       revealedPath: null,
+      newWindows: 0,
     });
     expect(mockCallsOf(createMockBackend())).not.toBe(calls);
   });
@@ -222,6 +223,23 @@ describe('목 백엔드의 읽기 편의 기능', () => {
     expect(await backend.updateCheck()).toMatchObject({ status: { type: 'disabled' }, autoCheck: true });
     expect(toIpcError(await rejection(backend.updateRestart(['/a.pdf']))).code).toBe('other');
     expect(await backend.onUpdateChanged(() => {})).toBeTypeOf('function');
+  });
+
+  it('창 하나짜리로 흉내 냅니다(새 창은 기록만, 닫을 다른 창은 없음)', async () => {
+    const backend = createMockBackend();
+    await backend.setDocumentTitle('책.pdf', false);
+    expect(await backend.listWindows()).toEqual([{ label: 'main', title: '책.pdf', document: '책.pdf', current: true }]);
+    await backend.newWindow();
+    expect(mockCallsOf(backend)?.newWindows).toBe(1);
+    expect(await backend.listWindows()).toHaveLength(1);
+    expect(await backend.closeOtherWindows()).toEqual([]);
+    await expect(backend.notifyWindows('settings')).resolves.toBeUndefined();
+    expect(await backend.onSharedChanged(() => {})).toBeTypeOf('function');
+    expect(await backend.onActivateDoc(() => {})).toBeTypeOf('function');
+    expect(backend.supportsWindows()).toBe(false);
+    expect(await backend.pendingAdoptions()).toEqual([]);
+    expect(await backend.mergeAllWindows()).toBe(0);
+    expect(toIpcError(await rejection(backend.transferTabBegin(1, '{}', { kind: 'new' }))).code).toBe('unsupported');
   });
 
   it('쪽 편집 결과의 쪽 수에 끼운 빈 쪽을 더합니다', async () => {

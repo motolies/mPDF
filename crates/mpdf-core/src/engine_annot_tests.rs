@@ -1157,6 +1157,40 @@ fn save_as_refuses_file_open_in_another_session() {
     engine.close_document(doc).unwrap();
 }
 
+/// 열린 파일은 경로 표기가 달라도(별칭) 찾고, 열지 않은 파일·없는 파일·닫은 파일은 찾지 않으며, 다른 이름으로
+/// 저장한 뒤에는 새 경로로 찾는지 확인합니다. 두 번 연 파일은 나중 세션입니다.
+#[test]
+fn find_open_document_matches_the_same_file() {
+    let _serial = serial();
+    fake_annot::reset();
+    let engine = &fixture().engine;
+    let path = copy_sample("find-open.pdf");
+    let other = copy_sample("find-other.pdf");
+    let copy = other.with_file_name("find-copy.pdf");
+    let _ = fs::remove_file(&copy);
+    assert_eq!(engine.find_open_document(&path), None);
+
+    let doc = engine.open_document(&path).unwrap().doc_id;
+    assert_eq!(engine.find_open_document(&path), Some(doc));
+    for alias in aliases(&path) {
+        assert_eq!(engine.find_open_document(&alias), Some(doc), "{alias:?}");
+    }
+    assert_eq!(engine.find_open_document(&other), None);
+    assert_eq!(engine.find_open_document(&copy), None);
+
+    let again = engine.open_document(&path).unwrap().doc_id;
+    assert_eq!(engine.find_open_document(&path), Some(again));
+    engine.close_document(again).unwrap();
+    assert_eq!(engine.find_open_document(&path), Some(doc));
+
+    assert_eq!(engine.save_as(doc, &copy).unwrap().doc_id, doc);
+    assert_eq!(engine.find_open_document(&copy), Some(doc));
+    assert_eq!(engine.find_open_document(&path), None);
+
+    engine.close_document(doc).unwrap();
+    assert_eq!(engine.find_open_document(&copy), None);
+}
+
 /// 쪽 하나의 좌상단 128×128 타일을 1배로 그립니다.
 fn render_page(engine: &Engine, doc: DocId, page: u32, id: u64) -> Vec<u8> {
     let mut request = tile(doc, id);

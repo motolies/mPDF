@@ -10,7 +10,7 @@ import { create } from 'zustand';
 import { pageLabelText } from '../chrome/page-labels';
 import { getBackend, type Bookmark } from '../ipc';
 import type { DocTab } from './contract';
-import { useDocsStore } from './docs';
+import { isTabMoving, onTabAdopting, useDocsStore } from './docs';
 
 /** 이름을 고치는 중인 책갈피입니다. `origin` 이 'new' 면 방금 단 책갈피(끝나면 문서로 포커스를 돌려줌)입니다. */
 export interface BookmarkRename {
@@ -71,7 +71,18 @@ interface TabData {
   replaced: boolean;
 }
 
+/** 다른 창에 넘기는 탭의 책갈피 상태입니다(JSON 으로 왕복). 이름을 고치던 입력은 넘기지 않습니다. */
+export interface BookmarkTabSnapshot {
+  path: string;
+  list: Bookmark[];
+  legacy: Bookmark[];
+  hasLegacy: boolean;
+  unread: boolean;
+}
+
 const tabData = new Map<string, TabData>();
+/** 다른 창에서 받아 둔 상태입니다. 탭이 생기면 옮기고 지웁니다. */
+const adopted = new Map<string, BookmarkTabSnapshot>();
 
 /** 목록이 바뀐 뒤에도 고치던 이름 입력을 남길지 정합니다. 다른 탭이거나 그 책갈피가 남아 있으면 그대로 둡니다. */
 function keepRenaming(renaming: BookmarkRename | null, tabId: string, list: readonly Bookmark[]): BookmarkRename | null {
@@ -121,7 +132,7 @@ export const useBookmarkStore = create<BookmarkState>()((set, get) => {
     const data = tabData.get(tabId);
     if (!data) return;
     await data.loading;
-    if (tabData.get(tabId) !== data) return;
+    if (tabData.get(tabId) !== data || isTabMoving(tabId)) return;
     const current = get().tabs.get(tabId);
     if (!current) return;
     const list = normalizeBookmarks(change(current.list));
@@ -197,6 +208,14 @@ function putTab(tabId: string, next: TabBookmarks): void {
 function loadTab(tab: DocTab): void {
   const data: TabData = { path: tab.doc.path, loading: Promise.resolve(), legacy: null, hasLegacy: false, unread: false, replaced: false };
   tabData.set(tab.id, data);
+  const received = adopted.get(tab.id);
+  if (received) {
+    adopted.delete(tab.id);
+    const { path, legacy, hasLegacy, unread, list } = received;
+    Object.assign(data, { path, legacy, hasLegacy, unread });
+    putTab(tab.id, { list, loaded: true });
+    return;
+  }
   if (tab.doc.docState) {
     data.legacy = [];
     putTab(tab.id, { list: normalizeBookmarks(tab.doc.docState.bookmarks), loaded: true });
@@ -226,6 +245,20 @@ function loadTab(tab: DocTab): void {
         useDocsStore.getState().pushNotice('책갈피를 읽지 못했습니다. 이 문서에서는 책갈피·책 쪽 번호 변경이 저장되지 않습니다. 문서를 닫았다가 다시 열어 주세요.', error);
       },
     );
+}
+
+/** 탭의 책갈피 상태를 넘길 모양으로 꺼냅니다. 처음 읽기를 마치지 않았거나 탭이 없으면 null 입니다. */
+export function exportBookmarkTab(tabId: string): BookmarkTabSnapshot | null {
+  const data = tabData.get(tabId);
+  const tab = useBookmarkStore.getState().tabs.get(tabId);
+  if (!data?.legacy || !tab?.loaded) return null;
+  const { path, legacy, hasLegacy, unread } = data;
+  return { path, list: [...tab.list], legacy: [...legacy], hasLegacy, unread };
+}
+
+/** 넘겨받은 상태를 새 탭의 것으로 받아 둡니다. 탭을 목록에 넣기 전에 부릅니다. */
+export function importBookmarkTab(tabId: string, snapshot: BookmarkTabSnapshot): void {
+  adopted.set(tabId, snapshot);
 }
 
 /** 탭의 처음 읽기가 끝날 때까지 기다립니다. */
@@ -282,10 +315,12 @@ function syncWithDocs(tabs: readonly DocTab[]): void {
 useDocsStore.subscribe((state, previous) => {
   if (state.tabs !== previous.tabs) syncWithDocs(state.tabs);
 });
+onTabAdopting((tabId, _docId, stores) => importBookmarkTab(tabId, stores.bookmarks));
 
 /** 스토어와 내부 자료를 처음으로 되돌립니다(테스트용). */
 export function resetBookmarkStore(): void {
   tabData.clear();
+  adopted.clear();
   useBookmarkStore.setState({ tabs: new Map(), renaming: null });
   syncWithDocs(useDocsStore.getState().tabs);
 }

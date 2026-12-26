@@ -3,11 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../viewer', () => import('./testing/viewer-double'));
 
 import { getBackend, setBackend, type Backend } from '../ipc';
-import { createMockBackend } from '../ipc/mock';
+import { createMockBackend, mockCallsOf } from '../ipc/mock';
 import { createMemoryStorage, resetDocsStore, resetUpdateStore, setPrefStorage, useDocsStore, useSearchStore, useUiStore } from '../store';
 import {
   FOCUS_SHORTCUT,
   FULLSCREEN_SYNC_DELAY_MS,
+  NEW_WINDOW_SHORTCUT,
   OVERVIEW_SHORTCUT,
   SETTINGS_SHORTCUT,
   bindReadingFullscreenSync,
@@ -24,6 +25,7 @@ import {
 import { registerCommand, resetCommands, runCommand } from './commands';
 import { createShortcutManager, parseCombo, type ShortcutEvent } from './shortcuts';
 import { resetViewerDouble } from './testing/viewer-double';
+import { newWindowEntry } from './window-entries';
 
 /** 단축키 문자열에 맞는 가짜 키 이벤트(macOS)입니다. */
 function press(combo: string): ShortcutEvent {
@@ -157,6 +159,39 @@ describe('앱 메뉴 명령', () => {
       expect(useDocsStore.getState().notices.map((notice) => notice.message)).toEqual(['이 빌드는 스스로 업데이트하지 않습니다.']),
     );
     expect(checked).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('새 창', () => {
+  const opened = () => mockCallsOf(getBackend())?.newWindows;
+
+  it('더보기 메뉴와 Ctrl+N(메뉴가 없는 환경)이 new-window 명령으로 새 창을 엽니다', () => {
+    const manager = createShortcutManager({ isMac: false });
+    offs.push(registerAppActionCommands(), registerAppActionShortcuts(manager, false));
+    const entry = newWindowEntry();
+    expect(entry).toMatchObject({ label: '새 창', shortcut: NEW_WINDOW_SHORTCUT });
+    entry.onSelect();
+    expect(opened()).toBe(1);
+
+    resetCommands();
+    offs.push(registerAppActionCommands());
+    expect(manager.handleKeyDown({ ...press(NEW_WINDOW_SHORTCUT), metaKey: false, ctrlKey: true })).toBe(true);
+    expect(opened()).toBe(2);
+  });
+
+  it('macOS 에서는 Cmd+N 을 가져가지 않고 메뉴에 맡깁니다(창이 둘 열리지 않게)', () => {
+    const manager = createShortcutManager({ isMac: true });
+    offs.push(registerAppActionCommands(), registerAppActionShortcuts(manager, true));
+    expect(manager.handleKeyDown(press(NEW_WINDOW_SHORTCUT))).toBe(false);
+    expect(opened()).toBe(0);
+  });
+
+  it('열지 못하면 알림을 남깁니다', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(getBackend(), 'newWindow').mockRejectedValue(new Error('창 생성 실패'));
+    offs.push(registerAppActionCommands());
+    runCommand('new-window', 'ui');
+    await vi.waitFor(() => expect(useDocsStore.getState().notices).toMatchObject([{ message: '새 창을 열지 못했습니다.' }]));
   });
 });
 

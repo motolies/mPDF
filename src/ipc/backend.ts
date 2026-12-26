@@ -10,6 +10,7 @@ import type {
   DocSettings,
   DocState,
   DocumentInfo,
+  IncomingTransfer,
   MenuCommand,
   OutlineNode,
   PageEdit,
@@ -20,6 +21,7 @@ import type {
   PdfiumVersion,
   PdfPoint,
   PdfRect,
+  PointerState,
   RecentFile,
   RecoveredEdits,
   RegionRequest,
@@ -27,10 +29,15 @@ import type {
   SaveOutcome,
   SearchChunk,
   SearchOptions,
+  SharedTopic,
   TextBoxFont,
   TextSelection,
   TileRequest,
+  TransferTarget,
+  TransferTicket,
   UpdateInfo,
+  WindowAtPoint,
+  WindowInfo,
 } from './types';
 
 /** 백엔드가 제공하는 기능 전체입니다. 메서드 이름은 Rust 명령 이름의 camelCase 입니다. */
@@ -38,7 +45,10 @@ export interface Backend {
   /** PDFium 연결 상태를 확인합니다. */
   pdfiumVersion(): Promise<PdfiumVersion>;
 
-  /** 경로로 문서를 엽니다. */
+  /**
+   * 경로로 문서를 엽니다. 이미 앱의 어느 창에 열린 파일이면 열지 않고 `already-open` 으로 거부합니다.
+   * 그때 셸이 그 문서를 쥔 창을 앞으로 가져오고, 그 창은 `onActivateDoc` 으로 탭을 활성화합니다.
+   */
   openDocument(path: string): Promise<DocumentInfo>;
   /**
    * 문서 세션을 닫습니다.
@@ -113,13 +123,78 @@ export interface Backend {
    * 읽던 위치 저장(M1)과 저장하지 않은 변경 확인(M2)에 씁니다. 처리기는 하나만 등록합니다.
    * 처리기에는 시간 상한이 없습니다(사용자에게 묻는 동안 기다립니다). 다만 프런트가 닫기 요청을
    * 3초 안에 받지 못하면(멈춘 경우) 셸이 창을 닫습니다. 그때 미저장 연산은 저널에 남아 다음에 복구됩니다.
+   * 닫기를 취소하면 셸에 거절을 알리고(여러 창을 차례로 닫던 흐름이 멈춤), 닫으면 창이 사라지기 전에
+   * `openPaths` 로 읽은 이 창의 탭 경로를 알립니다(업데이트 재시작이 모든 창의 파일을 다시 여는 데 씀).
    */
-  onCloseRequested(handler: () => Promise<boolean>): Promise<() => void>;
+  onCloseRequested(handler: () => Promise<boolean>, openPaths?: () => string[]): Promise<() => void>;
   /**
    * 앱 메뉴에서 온 명령을 구독합니다. 반환값을 호출하면 구독을 끊습니다.
    * 메뉴가 없는 환경(브라우저, 목)에서는 아무 명령도 오지 않으므로 화면 단축키도 함께 둡니다.
    */
   onMenuCommand(handler: (command: MenuCommand) => void): Promise<() => void>;
+
+  // ----- 여러 창 -----
+
+  /** 새 창을 만들어 앞으로 가져오고 그 이름을 돌려줍니다. */
+  newWindow(): Promise<string>;
+  /** 살아 있는 창 목록을 최근 사용 순으로 받습니다. */
+  listWindows(): Promise<WindowInfo[]>;
+  /**
+   * 이 창을 뺀 모든 창을 차례로 닫고(창마다 저장 확인을 거침), 닫힌 창들에 열려 있던 파일 경로를 돌려줍니다.
+   * 어느 창에서 사용자가 취소하면 거기서 멈추고 `close-declined` 로 거부합니다. 이미 닫힌 창은 닫힌 채입니다.
+   */
+  closeOtherWindows(): Promise<string[]>;
+  /** 함께 쓰는 값을 바꿨음을 다른 창들에 알립니다. 이 창에는 오지 않습니다. */
+  notifyWindows(topic: SharedTopic): Promise<void>;
+  /** 다른 창이 함께 쓰는 값을 바꿨다는 알림을 구독합니다. 반환값을 호출하면 구독을 끊습니다. */
+  onSharedChanged(handler: (topic: SharedTopic) => void): Promise<() => void>;
+  /** 이 창이 쥔 문서를 보여 달라는 요청(같은 파일을 다시 열려 함)을 구독합니다. 반환값을 호출하면 구독을 끊습니다. */
+  onActivateDoc(handler: (docId: DocId) => void): Promise<() => void>;
+
+  /** 창을 여러 개 띄울 수 있는 환경인지입니다. false 면(브라우저, 목) 탭을 옮기거나 창을 합치는 항목을 보이지 않습니다. */
+  supportsWindows(): boolean;
+  /** 이 창을 앞으로 가져옵니다. 뒤에 있는 창이 사용자에게 물어야 할 때와 옮겨 온 탭을 받은 뒤에 씁니다. */
+  bringToFront(): Promise<void>;
+  /** 화면 논리 좌표에 있는 이 앱의 창입니다. 겹치면 최근에 쓴 창이고, 없으면 null 입니다. */
+  windowAt(x: number, y: number): Promise<WindowAtPoint | null>;
+  /**
+   * 포인터의 지금 위치와 눌림입니다. macOS 밖이거나 읽지 못하면 거부합니다.
+   * 끌기가 끝난 자리는 이것으로 압니다(`dragend` 의 화면 좌표는 잡은 위치만큼 어긋남). 끌기가 끝났는데 눌려 있으면 Esc 로
+   * 취소한 것입니다.
+   */
+  pointerState(): Promise<PointerState>;
+  /**
+   * 무엇인가를 이 창 위로 끄는 동안의 포인터 자리를 구독합니다. 창 밖으로 나가거나 취소하면 null 이 옵니다.
+   * 좌표는 제목 막대를 포함한 창의 왼쪽 위부터 잰 값이라, 뷰포트 좌표로 쓰려면 `PointerState.inset` 을 뺍니다.
+   * 셸이 파일 끌기를 처리하느라 웹뷰에는 `drag`·`dragover` 가 오지 않으므로, 탭을 끌 때의 자리를 이것으로 압니다.
+   */
+  onDragOver(handler: (point: { x: number; y: number } | null) => void): Promise<() => void>;
+  /** 이 창을 확인 없이 바로 없앱니다. 탭을 모두 다른 창에 내주어 확인할 것이 없을 때만 씁니다. */
+  destroyWindow(): Promise<void>;
+
+  /**
+   * 탭 하나의 이동을 맡깁니다. 문서 세션은 닫지 않고 `payload`(화면 상태의 JSON)만 받을 창에 전해집니다.
+   * 받는 창이 확정하면 `onTabAdopted`, 실패하거나 10초 안에 확정하지 않으면 `onTabTransferFailed` 가 이 창에 옵니다.
+   */
+  transferTabBegin(docId: DocId, payload: string, target: TransferTarget): Promise<TransferTicket>;
+  /** 이 창이 받을 차례인 탭의 토큰들입니다. 새 창이 뜨면서 한 번 부릅니다. */
+  pendingAdoptions(): Promise<string[]>;
+  /** 받을 탭의 내용을 받습니다. 여러 번 불러도 같은 값입니다. */
+  transferTabTake(token: string): Promise<IncomingTransfer>;
+  /** 탭을 받았다고 확정합니다. 이때부터 문서의 주인은 이 창입니다. */
+  transferTabCommit(token: string): Promise<void>;
+  /** 이동을 그만둡니다. 보낸 창에 `reason` 과 함께 실패를 알립니다. */
+  transferTabFail(token: string, reason: string): Promise<void>;
+  /** 다른 모든 창에 탭을 이 창으로 보내라고 합니다. 탭을 내줄 창의 수를 돌려줍니다. */
+  mergeAllWindows(): Promise<number>;
+  /** 받을 탭이 생겼다는 알림을 구독합니다. 반환값을 호출하면 구독을 끊습니다. */
+  onAdoptTab(handler: (token: string) => void): Promise<() => void>;
+  /** 보낸 탭을 받는 창이 확정했다는 알림을 구독합니다. */
+  onTabAdopted(handler: (moved: { token: string; docId: DocId }) => void): Promise<() => void>;
+  /** 보낸 탭의 이동이 실패했다는 알림을 구독합니다. */
+  onTabTransferFailed(handler: (failure: { token: string; reason: string }) => void): Promise<() => void>;
+  /** 탭을 모두 `to` 창으로 보내라는 요청(모든 창 합치기)을 구독합니다. */
+  onSendTabs(handler: (to: string) => void): Promise<() => void>;
 
   // ----- 앱 업데이트 -----
 
@@ -137,7 +212,8 @@ export interface Backend {
   /**
    * 준비해 둔 새 버전을 적용하고 앱을 다시 시작합니다. 성공하면 풀리지 않고, 적용하지 못하면 다시 시작하지 않고 거부합니다.
    * `paths` 는 다시 시작한 뒤 열 파일입니다.
-   * 셸의 재시작은 `onCloseRequested` 를 거치지 않으므로, 창 닫기와 같은 저장 확인을 마친 뒤에만 부릅니다.
+   * 셸의 재시작은 `onCloseRequested` 를 거치지 않으므로, 다른 창을 모두 닫고(`closeOtherWindows`) 이 창도 창 닫기와 같은
+   * 저장 확인을 마친 뒤에만 부릅니다.
    */
   updateRestart(paths: string[]): Promise<void>;
   /** 화면에 보일 업데이트 상태(받아 둠·직접 설치 필요)가 바뀔 때를 구독합니다. 반환값을 호출하면 구독을 끊습니다. */

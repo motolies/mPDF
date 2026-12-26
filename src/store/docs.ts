@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import {
   getBackend,
   toIpcError,
+  type DocId,
   type DocumentInfo,
   type ErrorCode,
   type OutlineNode,
@@ -18,6 +19,8 @@ import { getCloseGuardFallback, hasCloseGuards, runCloseGuards } from './close-g
 import type { DocTab } from './contract';
 import { useSettingsStore } from './settings';
 import type { ViewSettings } from './settings-contract';
+import { announceSharedChange } from './shared-change';
+import type { TabStoreSnapshots, TabTransfer } from './tab-transfer';
 
 /** 기억한 보기 위치가 없을 때 쓰는 처음 보기 상태입니다(첫 쪽, 설정의 확대 방식). */
 export function defaultInitialView(zoomMode: ViewSettings['zoomMode']): SavedView {
@@ -47,6 +50,9 @@ export type ErrorSituation =
   | 'print'
   | 'export'
   | 'general';
+
+/** 창을 닫기 전에, 옮기는 중인 탭의 결과를 기다리는 상한입니다(셸은 10초 안에 결과를 알림). */
+export const MOVE_SETTLE_LIMIT_MS = 12_000;
 
 /** 탭의 저장 안 된 변경이 어디에서 왔는지입니다. 하나라도 있으면 탭이 미저장입니다. */
 export type DirtySource = 'annots' | 'doc-state';
@@ -118,8 +124,16 @@ export interface DocsState {
   recentReady: boolean;
   notices: Notice[];
   outlines: Record<string, OutlineState>;
+  /**
+   * 다른 창과 주고받는 중인 탭들입니다. 넘긴 상태와 어긋나지 않게 결과가 정해질 때까지 편집·저장·닫기를 받지 않습니다
+   * (화면은 흐리게, 스토어의 바꾸는 동작은 `isTabMoving` 으로 거름).
+   */
+  movingTabs: ReadonlySet<string>;
 
-  /** 경로로 문서를 열고 새 탭의 id 를 돌려줍니다. 이미 열려 있으면 그 탭으로 전환합니다. */
+  /**
+   * 경로로 문서를 열고 새 탭의 id 를 돌려줍니다. 이미 열려 있으면 그 탭으로 전환합니다.
+   * 다른 창에 열려 있으면 셸이 그 창을 앞으로 가져오므로 알림 없이 null 입니다.
+   */
   openPath(path: string, options?: OpenOptions): Promise<string | null>;
   /** 여러 경로를 차례로 엽니다. 마지막으로 연 탭이 활성 탭이 됩니다. */
   openPaths(paths: readonly string[]): Promise<void>;
@@ -130,8 +144,21 @@ export interface DocsState {
    * 가드가 없으면 같은 틱에서 탭을 목록에서 뺍니다. 닫았으면 true, 가드가 막았으면 false 입니다.
    */
   closeTab(tabId: string): Promise<boolean>;
+  /** 탭을 목록의 `toIndex` 자리(옮긴 뒤의 순번, 범위를 벗어나면 끝으로 맞춤)로 옮깁니다. 활성 탭과 돌아갈 탭은 그대로입니다. */
+  moveTab(tabId: string, toIndex: number): void;
+  /** 탭을 '이동 중'으로 표시하거나 풉니다. */
+  setTabMoving(tabId: string, moving: boolean): void;
+  /**
+   * 다른 창이 넘긴 탭을 만들고 새 id 를 돌려줍니다. 문서를 다시 열지 않고(`docId` 그대로) 딸린 상태도 백엔드에서 읽지 않습니다.
+   * `index` 자리(없으면 맨 뒤)에 넣고, 확정 전이므로 '이동 중'으로 둡니다. 창을 닫는 중이거나 이미 있는 문서면 던집니다.
+   */
+  adoptTab(transfer: TabTransfer, index?: number | null): string;
+  /** 다른 창이 가져간 탭을 목록에서만 뺍니다. 문서 세션을 닫지 않고 보기 위치도 저장하지 않습니다(이제 받은 창의 몫). */
+  releaseTab(tabId: string): void;
   /** 탭을 활성화합니다. 떠나는 탭의 보기 위치를 저장합니다. */
   activateTab(tabId: string): void;
+  /** 문서 번호로 탭을 활성화합니다(다른 창에서 같은 파일을 열려 할 때 셸이 요청). 시작 화면이 덮고 있어도 그 탭을 보입니다. 없는 번호면 무시합니다. */
+  activateDoc(docId: DocId): void;
   /** 탭을 그대로 둔 채 시작 화면을 띄웁니다. 떠나는 탭의 보기 위치를 저장하고 돌아갈 탭으로 기억합니다. 활성 탭이 없으면 아무 일도 하지 않습니다. */
   showStart(): void;
   /** 시작 화면에서 읽던 탭으로 돌아갑니다. 그 탭이 닫혔으면 마지막 탭입니다. 문서를 덮고 있지 않으면 아무 일도 하지 않습니다. */
@@ -166,6 +193,7 @@ export interface DocsState {
    * 창 닫기 요청을 처리합니다(`Backend.onCloseRequested` 처리기).
    * 닫기 전 확인 가드를 거친 뒤 모든 탭의 보기 위치를 저장하고, 문서 세션을 닫아(미저장 연산 저널 삭제) true 를 돌려줍니다.
    * 가드가 막거나 가드가 오류를 내면 false(닫기 취소)이고, 보기 위치 저장이 실패해도 닫기는 막지 않습니다.
+   * 옮기는 중인 탭이 있으면 결과를 먼저 기다리고, 닫는 동안에는 새 탭을 받거나 보내지 않습니다.
    */
   prepareWindowClose(): Promise<boolean>;
 
@@ -206,6 +234,43 @@ const recentTouches = new Map<string, Promise<void>>();
 let recentLoaded = false;
 /** 직전 닫기에서 가드가 오류를 냈으면 그 오류입니다. 다음 닫기 때 탈출구를 묻는 데 씁니다. */
 let lastGuardError: { error: unknown } | null = null;
+/** 창 닫기를 준비하는 중이거나 마쳤으면 true 입니다. 이때 받은 탭은 확인 없이 닫히므로 받지 않습니다. */
+let windowClosing = false;
+
+/** 창을 닫는 중인지 봅니다. */
+export function isWindowClosing(): boolean {
+  return windowClosing;
+}
+
+/** 다른 창과 주고받는 중인 탭인지 봅니다. */
+export function isTabMoving(tabId: string): boolean {
+  return useDocsStore.getState().movingTabs.has(tabId);
+}
+
+/** 옮기는 중인 탭의 결과가 모두 정해질 때까지 기다립니다. 상한이 지나면 그냥 풀립니다. */
+function whenMovesSettled(): Promise<void> {
+  return new Promise((resolve) => {
+    const finish = () => {
+      clearTimeout(timer);
+      off();
+      resolve();
+    };
+    const timer = setTimeout(finish, MOVE_SETTLE_LIMIT_MS);
+    const off = useDocsStore.subscribe((state) => {
+      if (state.movingTabs.size === 0) finish();
+    });
+  });
+}
+
+/** 다른 창이 넘긴 탭을 목록에 넣기 직전에 부를 함수입니다. 스토어마다 자기 몫을 받아 두었다가 탭이 생길 때 씁니다. */
+export type TabAdoptingListener = (tabId: string, docId: DocId, stores: TabStoreSnapshots) => void;
+const adoptingListeners = new Set<TabAdoptingListener>();
+
+/** 넘겨받은 탭이 목록에 들어가기 직전을 구독합니다. 반환값을 호출하면 끊습니다. 리스너가 던지면 탭을 만들지 않습니다. */
+export function onTabAdopting(listener: TabAdoptingListener): () => void {
+  adoptingListeners.add(listener);
+  return () => adoptingListeners.delete(listener);
+}
 
 /** 쪽 편집 뒤 탭이 새로 고쳐졌을 때 부를 함수입니다. 약속을 돌려주면 `refreshTab` 이 끝날 때까지 기다립니다. */
 export type TabRefreshListener = (tabId: string) => void | Promise<void>;
@@ -316,7 +381,8 @@ export function readViewerView(tabId: string): SavedView | null {
 
 export const useDocsStore = create<DocsState>()((set, get) => {
   /**
-   * 탭이 가리키는 파일이 바뀌었을 때(다른 이름으로 저장, 쪽 편집 뒤 새 파일) 최근 파일에 기록하고 목록을 다시 읽습니다.
+   * 문서를 열었거나 탭이 가리키는 파일이 바뀌었을 때(다른 이름으로 저장, 쪽 편집 뒤 새 파일) 최근 파일에 기록하고,
+   * 다른 창에 알린 뒤 목록을 다시 읽습니다.
    * 새 경로의 보기 위치 저장도 이 기록이 끝난 뒤에 나가도록 같은 순서 보장을 씁니다.
    */
   async function recordRecent({ path, pageCount }: DocumentInfo): Promise<void> {
@@ -330,6 +396,7 @@ export const useDocsStore = create<DocsState>()((set, get) => {
     );
     try {
       await touched;
+      announceSharedChange('recents');
       await get().loadRecent();
     } catch (error) {
       get().pushNotice('최근 파일 목록에 기록하지 못했습니다.', error);
@@ -389,6 +456,48 @@ export const useDocsStore = create<DocsState>()((set, get) => {
     }
   }
 
+  /** 탭과 딸린 상태를 목록에서 뺍니다. 활성 탭이었으면 그 자리의 탭(없으면 앞 탭)을 활성화합니다. */
+  function removeTab(tabId: string): void {
+    cancelScheduledSave(tabId);
+    dirtySources.delete(tabId);
+    set((state) => {
+      const index = state.tabs.findIndex((tab) => tab.id === tabId);
+      const remaining = state.tabs.filter((tab) => tab.id !== tabId);
+      const movingTabs = new Set(state.movingTabs);
+      movingTabs.delete(tabId);
+      return {
+        tabs: remaining,
+        activeTabId: state.activeTabId === tabId ? ((remaining[index] ?? remaining[index - 1])?.id ?? null) : state.activeTabId,
+        resumeTabId: state.resumeTabId === tabId ? null : state.resumeTabId,
+        initialViews: omitKey(state.initialViews, tabId),
+        outlines: omitKey(state.outlines, tabId),
+        movingTabs,
+      };
+    });
+  }
+
+  /**
+   * 창 닫기를 준비합니다(`prepareWindowClose` 본문). 옮기는 중인 탭이 상한까지 정해지지 않았으면 그 탭의 세션은
+   * 누구의 것인지 모르므로 닫지 않습니다(닫으면 받은 창의 저장하지 않은 변경이 사라짐).
+   */
+  async function closeAllTabs(): Promise<boolean> {
+    if (get().movingTabs.size > 0) await whenMovesSettled();
+    if (!(await passesCloseGuards(get().tabs))) return false;
+    try {
+      // 쪽 안 세로 위치만 바뀐 경우처럼 자동 저장이 걸리지 않은 위치도 여기서 getSavedView 로 저장됩니다.
+      await get().flushViews();
+    } catch (error) {
+      // 저장 실패로 창 닫기를 막지 않습니다.
+      get().pushNotice('읽던 위치를 저장하지 못했습니다.', error);
+    }
+    if (get().tabs.length > 0) announceSharedChange('recents');
+    // 닫기로 확정됐으므로(저장할 탭은 가드에서 저장했고, 나머지는 사용자가 버리기로 함) 문서 세션을 닫아
+    // 미저장 연산의 저널을 지웁니다. 닫지 않고 앱이 끝나면 저널이 남아 다음에 열 때 복구를 묻습니다.
+    const own = get().tabs.filter((tab) => !get().movingTabs.has(tab.id));
+    await Promise.all(own.map((tab) => releaseDocument(tab.doc)));
+    return true;
+  }
+
   /** 백엔드의 문서 세션을 닫습니다. 실패하면 알림으로 알립니다. */
   async function releaseDocument(info: DocumentInfo): Promise<void> {
     try {
@@ -408,6 +517,7 @@ export const useDocsStore = create<DocsState>()((set, get) => {
     recentReady: false,
     notices: [],
     outlines: {},
+    movingTabs: new Set(),
 
     openPath: async (path, options = {}) => {
       const existing = get().tabs.find((tab) => tab.doc.path === path);
@@ -424,6 +534,8 @@ export const useDocsStore = create<DocsState>()((set, get) => {
         try {
           info = await backend.openDocument(path);
         } catch (error) {
+          // 이미 열린 파일이면 셸이 그 창을 앞으로 가져오고 `activateDoc` 으로 탭을 보이게 하므로 여기서는 할 일이 없습니다.
+          if (toIpcError(error).code === 'already-open') return null;
           get().pushNotice(`파일을 열 수 없습니다: ${fileNameOf(path)}`, error, {
             situation: options.fromRecent ? 'open-recent' : 'open',
           });
@@ -481,20 +593,7 @@ export const useDocsStore = create<DocsState>()((set, get) => {
           initialViews: { ...state.initialViews, [tab.id]: initialView },
         }));
 
-        const touched = backend.touchRecent(info.path, info.pageCount);
-        recentTouches.set(
-          info.path,
-          touched.then(
-            () => undefined,
-            () => undefined,
-          ),
-        );
-        try {
-          await touched;
-          await get().loadRecent();
-        } catch (error) {
-          get().pushNotice('최근 파일 목록에 기록하지 못했습니다.', error);
-        }
+        await recordRecent(info);
         return tab.id;
       } finally {
         set((state) => ({ opening: state.opening.filter((item) => item !== path) }));
@@ -520,35 +619,76 @@ export const useDocsStore = create<DocsState>()((set, get) => {
 
     closeTab: async (tabId) => {
       const target = get().tabs.find((tab) => tab.id === tabId);
-      if (!target) return false;
+      if (!target || get().movingTabs.has(tabId)) return false;
       // 가드가 있을 때만 기다립니다. 없으면 같은 틱에서 탭을 빼 키보드 포커스 이동이 끊기지 않게 합니다.
       if (hasCloseGuards() && !(await passesCloseGuards([target]))) return false;
 
       // 확인을 기다리는 사이 목록이 바뀌었을 수 있어 다시 읽습니다.
-      const { tabs, activeTabId } = get();
-      const index = tabs.findIndex((tab) => tab.id === tabId);
-      const tab = tabs[index];
-      if (!tab) return false;
+      const tab = get().tabs.find((item) => item.id === tabId);
+      if (!tab || get().movingTabs.has(tabId)) return false;
 
       // 뷰어가 사라지기 전에 보기 상태를 먼저 읽어 둡니다.
-      cancelScheduledSave(tabId);
-      dirtySources.delete(tabId);
       const view = readViewerView(tabId);
+      removeTab(tabId);
 
-      const remaining = tabs.filter((item) => item.id !== tabId);
-      const nextActive =
-        activeTabId === tabId ? (remaining[index] ?? remaining[index - 1] ?? null)?.id ?? null : activeTabId;
-      set((state) => ({
-        tabs: remaining,
-        activeTabId: nextActive,
-        resumeTabId: state.resumeTabId === tabId ? null : state.resumeTabId,
-        initialViews: omitKey(state.initialViews, tabId),
-        outlines: omitKey(state.outlines, tabId),
-      }));
-
-      if (view) await persistView(tab.doc.path, view);
+      if (view) {
+        await persistView(tab.doc.path, view);
+        // 다른 창이 이 파일을 이어서 열 때 옛 자리로 가지 않게, 읽던 자리가 바뀌었음을 알립니다.
+        announceSharedChange('recents');
+      }
       await releaseDocument(tab.doc);
       return true;
+    },
+
+    moveTab: (tabId, toIndex) => {
+      const { tabs } = get();
+      const from = tabs.findIndex((tab) => tab.id === tabId);
+      const to = Math.max(0, Math.min(tabs.length - 1, toIndex));
+      const tab = tabs[from];
+      if (!tab || from === to) return;
+      set({ tabs: tabs.toSpliced(from, 1).toSpliced(to, 0, tab) });
+    },
+
+    setTabMoving: (tabId, moving) => {
+      if (get().movingTabs.has(tabId) === moving) return;
+      set((state) => {
+        const movingTabs = new Set(state.movingTabs);
+        if (moving) movingTabs.add(tabId);
+        else movingTabs.delete(tabId);
+        return { movingTabs };
+      });
+    },
+
+    adoptTab: (transfer, index) => {
+      if (windowClosing) throw new Error('창을 닫는 중이라 탭을 받을 수 없습니다');
+      if (get().tabs.some((tab) => tab.doc.docId === transfer.doc.docId)) throw new Error('이미 이 창에 있는 문서입니다');
+      const tab: DocTab = {
+        id: nextTabId(),
+        // 복구할 연산은 보낸 창이 이미 처리했으므로 비워 복구를 다시 묻지 않게 합니다.
+        doc: { ...transfer.doc, recoverableOps: 0 },
+        title: transfer.title,
+        pageSizes: transfer.pageSizes,
+        dirty: transfer.dirtySources.length > 0,
+      };
+      for (const listener of adoptingListeners) listener(tab.id, tab.doc.docId, transfer.stores);
+      dirtySources.set(tab.id, new Set(transfer.dirtySources));
+      // 이 창에서 읽은 적이 있는 파일이면 그동안 다른 창이 자리를 바꿨으므로, 첫 저장은 같은 자리라도 보냅니다.
+      lastSavedViews.delete(tab.doc.path);
+
+      const { activeTabId, tabs } = get();
+      const activate = transfer.activate || tabs.length === 0;
+      if (activate && activeTabId) void get().saveTabView(activeTabId);
+      set((state) => ({
+        tabs: state.tabs.toSpliced(index ?? state.tabs.length, 0, tab),
+        initialViews: { ...state.initialViews, [tab.id]: transfer.view },
+        movingTabs: new Set(state.movingTabs).add(tab.id),
+        ...(activate ? { activeTabId: tab.id, resumeTabId: null } : {}),
+      }));
+      return tab.id;
+    },
+
+    releaseTab: (tabId) => {
+      if (get().tabs.some((tab) => tab.id === tabId)) removeTab(tabId);
     },
 
     activateTab: (tabId) => {
@@ -557,6 +697,11 @@ export const useDocsStore = create<DocsState>()((set, get) => {
       // 떠나는 탭이 숨겨지기 전에 위치를 읽어 저장합니다.
       if (activeTabId) void get().saveTabView(activeTabId);
       set({ activeTabId: tabId, resumeTabId: null });
+    },
+
+    activateDoc: (docId) => {
+      const tab = get().tabs.find((item) => item.doc.docId === docId);
+      if (tab) get().activateTab(tab.id);
     },
 
     showStart: () => {
@@ -660,18 +805,14 @@ export const useDocsStore = create<DocsState>()((set, get) => {
     },
 
     prepareWindowClose: async () => {
-      if (!(await passesCloseGuards(get().tabs))) return false;
+      windowClosing = true;
+      let ready = false;
       try {
-        // 쪽 안 세로 위치만 바뀐 경우처럼 자동 저장이 걸리지 않은 위치도 여기서 getSavedView 로 저장됩니다.
-        await get().flushViews();
-      } catch (error) {
-        // 저장 실패로 창 닫기를 막지 않습니다.
-        get().pushNotice('읽던 위치를 저장하지 못했습니다.', error);
+        ready = await closeAllTabs();
+        return ready;
+      } finally {
+        if (!ready) windowClosing = false;
       }
-      // 닫기로 확정됐으므로(저장할 탭은 가드에서 저장했고, 나머지는 사용자가 버리기로 함) 문서 세션을 닫아
-      // 미저장 연산의 저널을 지웁니다. 닫지 않고 앱이 끝나면 저널이 남아 다음에 열 때 복구를 묻습니다.
-      await Promise.all(get().tabs.map((tab) => releaseDocument(tab.doc)));
-      return true;
     },
 
     loadRecent: async () => {
@@ -692,6 +833,7 @@ export const useDocsStore = create<DocsState>()((set, get) => {
         get().pushNotice(pinned ? '즐겨찾기에 추가하지 못했습니다.' : '즐겨찾기를 해제하지 못했습니다.', error);
         return;
       }
+      announceSharedChange('recents');
       await get().loadRecent();
     },
 
@@ -702,6 +844,7 @@ export const useDocsStore = create<DocsState>()((set, get) => {
         get().pushNotice(`목록에서 제거하지 못했습니다: ${fileNameOf(path)}`, error);
         return;
       }
+      announceSharedChange('recents');
       await get().loadRecent();
     },
 
@@ -797,12 +940,18 @@ export function resetDocsStore(): void {
   recentTouches.clear();
   recentLoaded = false;
   lastGuardError = null;
+  windowClosing = false;
   useDocsStore.setState(useDocsStore.getInitialState(), true);
 }
 
 /** 시작 화면이 열린 문서를 덮고 있는지 확인합니다(탭은 있는데 활성 탭이 없음). */
 export function isStartCovering(state: Pick<DocsState, 'tabs' | 'activeTabId'>): boolean {
   return state.activeTabId === null && state.tabs.length > 0;
+}
+
+/** 탭의 저장 안 된 변경이 있는 출처입니다(다른 창에 넘길 때). */
+export function dirtySourcesOf(tabId: string): DirtySource[] {
+  return [...(dirtySources.get(tabId) ?? [])];
 }
 
 /** 활성 탭을 돌려줍니다. 없으면 null 입니다. */

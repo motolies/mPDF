@@ -74,16 +74,19 @@ export function DocumentArea({ renderPageOverlay }: DocumentAreaProps) {
     ),
     [renderPageOverlay],
   );
+  const movingTabs = useDocsStore((state) => state.movingTabs);
+  // 문서 영역은 탭 순서와 무관하게 늘 같은 차례로 둡니다. 탭 순서를 바꿀 때 뷰어의 DOM 이 옮겨지면 포커스와 스크롤 자리를 잃습니다.
+  const panes = useMemo(() => tabs.toSorted((a, b) => (a.id < b.id ? -1 : 1)), [tabs]);
   useActiveTabFocus(tabs, activeTabId);
 
   return (
     <main className="document-area" aria-label="문서">
-      {tabs.map((tab) => (
+      {panes.map((tab) => (
         <DocPane
           key={tab.id}
           tab={tab}
           active={tab.id === activeTabId}
-          covered={covered}
+          covered={covered || movingTabs.has(tab.id)}
           initialView={initialViews[tab.id] ?? null}
           shared={shared}
           magnifier={magnifier && tab.id === activeTabId}
@@ -106,7 +109,7 @@ export function DocumentArea({ renderPageOverlay }: DocumentAreaProps) {
 interface DocPaneProps {
   tab: DocTab;
   active: boolean;
-  /** 쪽 개요가 덮고 있으면 true 입니다(inert). */
+  /** 쪽 개요가 덮고 있거나 다른 창으로 옮기는 중이면 true 입니다(inert). */
   covered: boolean;
   initialView: SavedView | null;
   shared: SharedViewerOptions;

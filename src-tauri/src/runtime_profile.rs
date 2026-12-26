@@ -313,7 +313,7 @@ mod tests {
             config.app.app_directories_override,
             Some(AppDirectoriesOverride::Root(dev.root.clone().unwrap()))
         );
-        // 창 라벨은 그대로여야 capabilities(`main`)와 메뉴·인쇄가 창을 찾습니다.
+        // 창 라벨은 그대로여야 capabilities(`main`)가 처음 창에 적용됩니다.
         assert_eq!(config.app.windows[0].label, "main");
     }
 

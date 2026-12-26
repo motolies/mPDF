@@ -1,15 +1,18 @@
-// 도구 막대·메뉴·단축키가 함께 부르는 앱 동작입니다(M3): 설정 열기, 시작 화면 켜고 끄기, 쪽 개요, 집중 모드, 전체 화면으로 읽기, 인쇄·나누기·합치기, 업데이트 확인.
+// 도구 막대·메뉴·단축키가 함께 부르는 앱 동작입니다(M3): 설정 열기, 새 창, 시작 화면 켜고 끄기, 쪽 개요, 집중 모드, 전체 화면으로 읽기, 인쇄·나누기·합치기, 업데이트 확인.
 // 메뉴 명령(settings, print, overview, focus-mode, reading-fullscreen, check-update)과 화면 단축키·도구 막대 단추가 같은 명령 표를 거칩니다.
 // 쪽 개요가 떠 있는 동안에는 쪽 작업 화면이 'overview' 명령을 덮어 받아 적용하지 않은 편집을 확인합니다.
 import { getBackend, type Backend } from '../ipc';
 import { openMergeDialog, openSplitDialog, printDocument } from '../pages';
-import { isStartCovering, useDocsStore, useSearchStore, useUiStore, useUpdateStore } from '../store';
+import { isStartCovering, isTabMoving, useDocsStore, useSearchStore, useUiStore, useUpdateStore } from '../store';
 import { registerCommand, runCommand } from './commands';
 import { isMenuOpen } from './nav-keys';
 import { getShortcutManager, isMacPlatform, isModalOpen, type ShortcutManager } from './shortcuts';
+import { detachTab, mergeAllWindows } from './tab-transfer';
 
 /** 설정 단축키입니다(macOS 관례). */
 export const SETTINGS_SHORTCUT = 'Mod+,';
+/** 새 창 단축키입니다(셸 메뉴 가속기와 같은 키). */
+export const NEW_WINDOW_SHORTCUT = 'Mod+N';
 /** 인쇄 단축키입니다. */
 export const PRINT_SHORTCUT = 'Mod+P';
 /** 집중 모드 단축키입니다(Ctrl+Cmd+F 는 macOS 전체 화면이라 피함). */
@@ -41,12 +44,13 @@ export function openSettings(): void {
   useUiStore.getState().setSettingsOpen(true);
 }
 
-/** 쪽 개요를 열거나 닫습니다. 열린 문서가 없으면 열지 않고, 열 때는 검색 막대를 닫습니다(개요가 덮음). */
+/** 쪽 개요를 열거나 닫습니다. 열린 문서가 없거나 다른 창으로 옮기는 중이면 열지 않고, 열 때는 검색 막대를 닫습니다(개요가 덮음). */
 export function toggleOverview(): void {
   const ui = useUiStore.getState();
+  const tabId = activeTabId();
   if (ui.overviewOpen) {
     ui.setOverviewOpen(false);
-  } else if (activeTabId()) {
+  } else if (tabId && !isTabMoving(tabId)) {
     useSearchStore.getState().closeSearch();
     ui.setOverviewOpen(true);
   }
@@ -163,12 +167,27 @@ export function mergeDocuments(): void {
   openMergeDialog();
 }
 
+/** 새 창을 엽니다. 열지 못하면 알림을 남깁니다. */
+export async function openNewWindow(): Promise<void> {
+  try {
+    await getBackend().newWindow();
+  } catch (error) {
+    useDocsStore.getState().pushNotice('새 창을 열지 못했습니다.', error);
+  }
+}
+
+/** 활성 탭을 새 창으로 분리합니다. 보이는 문서가 없으면 아무것도 하지 않습니다. */
+function detachActive(): void {
+  const tabId = activeTabId();
+  if (tabId) void detachTab(tabId);
+}
+
 /** 새 버전이 있는지 지금 확인합니다(앱 메뉴, 설정의 '지금 확인'). 결과는 알림으로 알립니다. */
 export function checkForUpdate(): void {
   void useUpdateStore.getState().check();
 }
 
-/** 앱 메뉴 명령(settings·print·overview·focus-mode·reading-fullscreen·check-update)을 명령 표에 등록하고, 해제 함수를 돌려줍니다. */
+/** 앱 메뉴 명령(settings·print·overview·focus-mode·reading-fullscreen·check-update·new-window·detach-tab·merge-windows)을 명령 표에 등록하고, 해제 함수를 돌려줍니다. */
 export function registerAppActionCommands(): () => void {
   const guard = (action: () => void) => () => {
     if (!isModalOpen()) action();
@@ -181,6 +200,10 @@ export function registerAppActionCommands(): () => void {
     registerCommand('reading-fullscreen', guard(toggleReadingFullscreen)),
     // 설정 창(모달)의 단추도 이 명령을 부르고, 확인은 화면을 바꾸지 않으므로 모달이 열려 있어도 받습니다.
     registerCommand('check-update', checkForUpdate),
+    // 새 창도 이 창의 화면을 바꾸지 않습니다.
+    registerCommand('new-window', () => void openNewWindow()),
+    registerCommand('detach-tab', guard(detachActive)),
+    registerCommand('merge-windows', guard(() => void mergeAllWindows())),
   ];
   return () => offs.forEach((off) => off());
 }
@@ -190,9 +213,18 @@ export function registerAppActionCommands(): () => void {
  * 집중 모드·전체 화면 읽기의 Esc 는 다른 Esc(검색 닫기·주석 선택 해제·돋보기 끄기)보다 나중에 듭니다(먼저 등록해 우선순위를 낮춤).
  * 전체 화면 읽기의 Esc 는 집중 모드 Esc 보다 먼저 들어 둘을 함께 끕니다.
  */
-export function registerAppActionShortcuts(manager: ShortcutManager = getShortcutManager()): () => void {
+export function registerAppActionShortcuts(manager: ShortcutManager = getShortcutManager(), isMac: boolean = isMacPlatform()): () => void {
   const offs = [
     manager.register({ keys: SETTINGS_SHORTCUT, run: () => runCommand('settings', 'shortcut'), allowInInput: true, description: '설정' }),
+    // 메뉴가 없는 환경(Windows)의 경로입니다. macOS 메뉴의 '새 창'은 Rust 가 바로 창을 만들어 명령 표의 중복 거르기를 거치지 않으므로,
+    // 두 경로가 함께 와 창이 둘 열리지 않게 macOS 에서는 키를 받지 않고 메뉴에 맡깁니다.
+    manager.register({
+      keys: NEW_WINDOW_SHORTCUT,
+      run: () => runCommand('new-window', 'shortcut'),
+      when: () => !isMac,
+      allowInInput: true,
+      description: '새 창',
+    }),
     // 열린 문서가 없어도 키를 가져가 막습니다(Windows WebView2 는 Ctrl+P 를 앱 화면 인쇄로 받음).
     manager.register({
       keys: PRINT_SHORTCUT,

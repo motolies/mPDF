@@ -14,11 +14,21 @@ import {
 } from '../store';
 import { askGuardFallback, askUnsavedChanges, type UnsavedChoice } from './dialogs';
 
+/** 화면 갱신이 오지 않을 때(다른 창에 가려진 창은 갱신이 멈춤) 기다리기를 그만두는 시간입니다. */
+const FRAME_FALLBACK_MS = 100;
+
 /** 다음 화면 갱신까지 기다립니다(텍스트 편집을 끝낸 오버레이가 초안을 commit 할 시간). */
 export function nextFrame(): Promise<void> {
   return new Promise((resolve) => {
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
-    else setTimeout(resolve, 0);
+    if (typeof requestAnimationFrame !== 'function') {
+      setTimeout(resolve, 0);
+      return;
+    }
+    const timer = setTimeout(resolve, FRAME_FALLBACK_MS);
+    requestAnimationFrame(() => {
+      clearTimeout(timer);
+      resolve();
+    });
   });
 }
 

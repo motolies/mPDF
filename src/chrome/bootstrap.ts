@@ -2,13 +2,15 @@
 // - 테마를 문서에 반영, 최근 파일 읽기, 시작 시 넘어온 파일 열기, 실행 중 열기 요청(파일 연결·끌어다 놓기) 구독
 // - 창 닫기 요청(Backend.onCloseRequested)에서 닫기 전 확인 후 모든 탭의 보기 위치 저장
 // - 창을 숨기거나 내리기 직전에도 보기 위치 저장(보조)
-// - 앱 명령 표에 기본 명령(close-tab, settings, print, overview, focus-mode, reading-fullscreen, check-update, layout-*, crop-margins) 등록,
+// - 앱 명령 표에 기본 명령(close-tab, settings, print, overview, focus-mode, reading-fullscreen, check-update, new-window, detach-tab, merge-windows, layout-*, crop-margins) 등록,
 //   앱 메뉴 명령(Backend.onMenuCommand) 구독
 // - 뷰어 몫의 전역 단축키 등록, 보기 단축키(보기 방식·책갈피·맞춤·회전·잘라 보기·돋보기 등)·앱 동작 단축키 등록,
 //   웹뷰 기본 우클릭 메뉴 차단
 // - 쪽 넘김 키(←/→/↑/↓·PageUp/PageDown·Space·Home/End)를 포커스 위치와 무관하게 받는 전역 단축키 등록
 // - 포커스가 들어올 때의 입력 종류(포인터·키보드) 기록, 대화상자가 닫힌 뒤 포커스를 문서로 돌려주기
 // - 설정의 도구 유지·기본 도구 값과 주석 스토어 연결
+// - 다른 창의 신호(함께 쓰는 값의 변경, 이 창의 문서를 보이라는 요청) 받기
+// - 탭 이동(다른 창이 보낸 탭 받기, 보낸 탭의 결과, 모든 창 합치기 요청) 연결
 // - 업데이트 상태 읽기와 상태 변화(Backend.onUpdateChanged) 구독
 // - 창 제목을 활성 문서 이름·저장 안 됨 표시에 맞추기, 창 폭(사이드바 겹침 판단)·OS 쪽 전체 화면 상태 따라가기
 import { useEffect } from 'react';
@@ -23,7 +25,9 @@ import { registerCommand, runCommand } from './commands';
 import { bindDialogFocusReturn, returnFocusToDocument, trackFocusOrigin } from './focus-document';
 import { registerNavigationKeys } from './nav-keys';
 import { bindAnnotationSettings } from './settings-sync';
+import { connectOtherWindows } from './shared-sync';
 import { useShortcut } from './shortcuts';
+import { connectTabTransfers } from './tab-transfer';
 import { bindThemeToDocument } from './theme';
 import { evictThumbnails } from './thumbnail-loader';
 import {
@@ -44,6 +48,8 @@ let pendingFilesTaken = false;
 let closeHandlerRegistered = false;
 /** 메뉴 명령도 같은 이유로 앱 수명 동안 한 번만 구독합니다(두 구독이 겹치면 명령이 두 번 실행됨). */
 let menuSubscribed = false;
+/** 탭 이동도 앱 수명 동안 한 번만 연결합니다(두 번 연결하면 같은 요청에 두 번 답함). */
+let transfersConnected = false;
 
 /** 앱 최상위에서 한 번 부르는 시작 훅입니다. */
 export function useAppBootstrap(): void {
@@ -57,6 +63,7 @@ export function useAppBootstrap(): void {
   useEffect(() => bindAnnotationSettings(), []);
   useEffect(() => registerAnnotCloseHandling(), []);
   useEffect(() => connectBackendEvents(), []);
+  useEffect(() => connectOtherWindows(), []);
   useEffect(() => connectUpdates(), []);
   useEffect(() => connectWindowLifecycle(), []);
   useEffect(() => blockNativeContextMenu(), []);
@@ -133,6 +140,10 @@ function connectBackendEvents(): () => void {
   if (!menuSubscribed) {
     menuSubscribed = true;
     void subscribeMenuCommands(backend);
+  }
+  if (!transfersConnected) {
+    transfersConnected = true;
+    void connectTabTransfers(backend);
   }
 
   let disposed = false;
@@ -217,17 +228,21 @@ export async function subscribeMenuCommands(backend: Backend = getBackend()): Pr
 /**
  * 창 닫기 요청 처리기를 백엔드에 등록합니다. 처리기는 닫기 전 확인 → 모든 탭 보기 위치 저장 → true 순서입니다.
  * 예상하지 못한 오류가 나도 알림만 남기고 true 를 돌려 창 닫기를 막지 않습니다(가드가 막은 경우는 false).
+ * 닫힐 때 셸에 알릴 이 창의 탭 경로를 읽는 함수도 함께 넘깁니다.
  */
 export async function registerWindowCloseHandler(backend: Backend = getBackend()): Promise<void> {
   try {
-    await backend.onCloseRequested(async () => {
-      try {
-        return await useDocsStore.getState().prepareWindowClose();
-      } catch (error) {
-        useDocsStore.getState().pushNotice('창을 닫기 전 처리에 실패했습니다.', error);
-        return true;
-      }
-    });
+    await backend.onCloseRequested(
+      async () => {
+        try {
+          return await useDocsStore.getState().prepareWindowClose();
+        } catch (error) {
+          useDocsStore.getState().pushNotice('창을 닫기 전 처리에 실패했습니다.', error);
+          return true;
+        }
+      },
+      () => useDocsStore.getState().tabs.map((tab) => tab.doc.path),
+    );
   } catch (error) {
     useDocsStore.getState().pushNotice('창 닫기 신호를 받을 수 없어, 닫을 때 읽던 위치가 저장되지 않을 수 있습니다.', error);
   }

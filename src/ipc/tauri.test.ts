@@ -1,5 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,6 +13,7 @@ import {
   decodeBitmap,
   ensureExtension,
   isMenuCommand,
+  isSharedTopic,
   pdfPathsOnly,
   respondToCloseRequest,
   saveFilterFor,
@@ -23,10 +26,17 @@ vi.mock(import('@tauri-apps/api/core'), async (importOriginal) => ({
   ...(await importOriginal()),
   invoke: vi.fn(),
 }));
+// 대상 없는 listen 은 다른 창으로 보낸 이벤트까지 받으므로, 쓰면 시험이 실패하게 막아 둡니다.
 vi.mock(import('@tauri-apps/api/event'), async (importOriginal) => ({
   ...(await importOriginal()),
-  listen: vi.fn(),
+  listen: vi.fn(() => Promise.reject(new Error('대상 없는 listen 은 쓰지 않습니다'))),
 }));
+vi.mock(import('@tauri-apps/api/webviewWindow'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  getCurrentWebviewWindow: vi.fn(),
+}));
+vi.mock(import('@tauri-apps/api/webview'), async (importOriginal) => ({ ...(await importOriginal()), getCurrentWebview: vi.fn() }));
+vi.mock(import('@tauri-apps/api/window'), async (importOriginal) => ({ ...(await importOriginal()), getCurrentWindow: vi.fn() }));
 // 대화상자 플러그인은 node_modules 에서 그대로 실행돼 그 안의 invoke 목이 닿지 않으므로 직접 바꿉니다.
 vi.mock(import('@tauri-apps/plugin-dialog'), async (importOriginal) => ({
   ...(await importOriginal()),
@@ -45,6 +55,19 @@ function wire(width: number, height: number, fill: (i: number) => number): Array
     body[i] = fill(i);
   });
   return buffer;
+}
+
+/** 이 창의 이벤트 구독을 흉내 냅니다. `emit` 은 그 이름을 구독한 처리기에 내용을 보냅니다. */
+function installWindowEvents() {
+  const handlers = new Map<string, (event: { event: string; id: number; payload: unknown }) => void>();
+  const off = vi.fn();
+  const listen = vi.fn(async (event: string, handler: never) => {
+    handlers.set(event, handler);
+    return off;
+  });
+  vi.mocked(getCurrentWebviewWindow).mockReturnValue({ listen } as unknown as ReturnType<typeof getCurrentWebviewWindow>);
+  const emit = (event: string, payload: unknown) => handlers.get(event)?.({ event, id: 1, payload });
+  return { listen, off, emit };
 }
 
 describe('decodeBitmap', () => {
@@ -235,6 +258,9 @@ describe('isMenuCommand', () => {
       'layout-single',
       'layout-spread',
       'check-update',
+      'new-window',
+      'detach-tab',
+      'merge-windows',
     ]) {
       expect(isMenuCommand(command)).toBe(true);
     }
@@ -249,7 +275,13 @@ describe('isMenuCommand', () => {
 describe('respondToCloseRequest', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('처리기를 부르기 전에 셸에 수신 확인을 먼저 보냅니다', async () => {
+  /** 보낸 신호의 순서를 기록하는 셸입니다. */
+  function reports(order: string[] = []) {
+    const report = (name: string) => vi.fn(async () => void order.push(name));
+    return { acknowledge: report('acknowledge'), declined: report('declined'), closing: report('closing') };
+  }
+
+  it('처리기를 부르기 전에 셸에 수신 확인을 먼저 보내고, 닫기 전에 닫힘을 알립니다', async () => {
     const order: string[] = [];
     const guard = createCloseGuard();
     guard.setHandler(async () => {
@@ -257,27 +289,48 @@ describe('respondToCloseRequest', () => {
       return true;
     });
 
-    const allowClose = await respondToCloseRequest(guard, async () => {
-      order.push('acknowledge');
-    });
-    expect(allowClose).toBe(true);
-    expect(order).toEqual(['acknowledge', 'handler']);
+    expect(await respondToCloseRequest(guard, reports(order))).toBe(true);
+    expect(order).toEqual(['acknowledge', 'handler', 'closing']);
   });
 
   it('처리기가 없어도 수신 확인을 보내고 닫습니다', async () => {
-    const acknowledge = vi.fn(async () => {});
-    await expect(respondToCloseRequest(createCloseGuard(), acknowledge)).resolves.toBe(true);
-    expect(acknowledge).toHaveBeenCalledTimes(1);
+    const order: string[] = [];
+    await expect(respondToCloseRequest(createCloseGuard(), reports(order))).resolves.toBe(true);
+    expect(order).toEqual(['acknowledge', 'closing']);
   });
 
-  it('수신 확인을 보내지 못해도 처리기 결정을 따릅니다', async () => {
+  it('처리기가 거절하면 거절을 알리고 닫지 않습니다', async () => {
+    const order: string[] = [];
+    const guard = createCloseGuard();
+    guard.setHandler(async () => false);
+    await expect(respondToCloseRequest(guard, reports(order))).resolves.toBe(false);
+    expect(order).toEqual(['acknowledge', 'declined']);
+  });
+
+  it('묻는 동안 겹쳐 온 요청은 받았다고만 하고, 거절로 알리지 않습니다', async () => {
+    let answer: (value: boolean) => void = () => {};
+    const order: string[] = [];
+    const guard = createCloseGuard();
+    guard.setHandler(() => new Promise<boolean>((resolve) => (answer = resolve)));
+
+    const first = respondToCloseRequest(guard, reports(order));
+    await expect(respondToCloseRequest(guard, reports(order))).resolves.toBe(false);
+    expect(order).toEqual(['acknowledge', 'acknowledge']);
+    answer(true);
+    await expect(first).resolves.toBe(true);
+    expect(order).toEqual(['acknowledge', 'acknowledge', 'closing']);
+  });
+
+  it('신호를 보내지 못해도 처리기 결정을 따릅니다', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const guard = createCloseGuard();
     guard.setHandler(async () => false);
 
-    const allowClose = await respondToCloseRequest(guard, () => Promise.reject(new Error('ipc 끊김')));
-    expect(allowClose).toBe(false);
-    await vi.waitFor(() => expect(console.error).toHaveBeenCalledTimes(1));
+    const lost = () => Promise.reject(new Error('ipc 끊김'));
+    const broken = { acknowledge: lost, declined: lost, closing: lost };
+    expect(await respondToCloseRequest(guard, broken)).toBe(false);
+    expect(await respondToCloseRequest(createCloseGuard(), broken)).toBe(true);
+    await vi.waitFor(() => expect(console.error).toHaveBeenCalledTimes(4));
   });
 });
 
@@ -431,6 +484,30 @@ describe('createTauriBackend 명령 배선', () => {
     ['updateAutoGet', (b) => b.updateAutoGet(), 'update_auto_get', undefined],
     ['updateAutoSet', (b) => b.updateAutoSet(false), 'update_auto_set', { enabled: false }],
     ['updateRestart', (b) => b.updateRestart(['/a.pdf', '/책.pdf']), 'update_restart', { reopen: ['/a.pdf', '/책.pdf'] }],
+    ['newWindow', (b) => b.newWindow(), 'new_window', undefined],
+    ['listWindows', (b) => b.listWindows(), 'list_windows', undefined],
+    ['closeOtherWindows', (b) => b.closeOtherWindows(), 'close_other_windows', undefined],
+    ['notifyWindows', (b) => b.notifyWindows('annot-styles'), 'notify_windows', { topic: 'annot-styles' }],
+    [
+      'transferTabBegin(새 창)',
+      (b) => b.transferTabBegin(7, '{}', { kind: 'new' }),
+      'transfer_tab_begin',
+      { docId: 7, payload: '{}', target: { kind: 'new' } },
+    ],
+    [
+      'transferTabBegin(있는 창)',
+      (b) => b.transferTabBegin(7, '{}', { kind: 'window', label: 'doc-1', index: 2 }),
+      'transfer_tab_begin',
+      { docId: 7, payload: '{}', target: { kind: 'window', label: 'doc-1', index: 2 } },
+    ],
+    ['pendingAdoptions', (b) => b.pendingAdoptions(), 'pending_adoptions', undefined],
+    ['transferTabTake', (b) => b.transferTabTake('t1'), 'transfer_tab_take', { token: 't1' }],
+    ['transferTabCommit', (b) => b.transferTabCommit('t1'), 'transfer_tab_commit', { token: 't1' }],
+    ['transferTabFail', (b) => b.transferTabFail('t1', 'timeout'), 'transfer_tab_fail', { token: 't1', reason: 'timeout' }],
+    ['bringToFront', (b) => b.bringToFront(), 'bring_to_front', undefined],
+    ['windowAt', (b) => b.windowAt(-120, 40), 'window_at', { x: -120, y: 40 }],
+    ['pointerState', (b) => b.pointerState(), 'pointer_state', undefined],
+    ['mergeAllWindows', (b) => b.mergeAllWindows(), 'merge_all_windows', undefined],
   ];
 
   it.each(cases)('%s 는 Rust 명령으로 이어집니다', async (_name, run, command, args) => {
@@ -447,18 +524,147 @@ describe('createTauriBackend 명령 배선', () => {
   });
 
   it('onUpdateChanged 는 Rust 이벤트의 내용을 그대로 넘기고, 구독 해제 함수를 돌려줍니다', async () => {
-    const off = vi.fn();
-    vi.mocked(listen).mockResolvedValueOnce(off);
+    const { listen, off, emit } = installWindowEvents();
     const received: UpdateInfo[] = [];
     const unsubscribe = await createTauriBackend().onUpdateChanged((info) => received.push(info));
 
-    const [event, handler] = vi.mocked(listen).mock.lastCall!;
-    expect(event).toBe('mpdf://update-changed');
+    expect(listen.mock.lastCall?.[0]).toBe('mpdf://update-changed');
     const payload: UpdateInfo = { currentVersion: '1.0.0', status: { type: 'ready', version: '1.1.0', notes: '' }, autoCheck: true };
-    handler({ event, id: 1, payload });
+    emit('mpdf://update-changed', payload);
     expect(received).toEqual([payload]);
     unsubscribe();
     expect(off).toHaveBeenCalledTimes(1);
+  });
+
+  it('메뉴 명령·공유 값 변경·문서 보이기는 이 창의 구독으로 받고, 모르는 값은 거릅니다', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { listen, emit } = installWindowEvents();
+    const backend = createTauriBackend();
+    const received: unknown[] = [];
+    await backend.onMenuCommand((command) => received.push(command));
+    await backend.onSharedChanged((topic) => received.push(topic));
+    await backend.onActivateDoc((docId) => received.push(docId));
+    expect(listen.mock.calls.map(([event]) => event)).toEqual(['mpdf://menu-command', 'mpdf://shared-changed', 'mpdf://activate-doc']);
+
+    emit('mpdf://menu-command', 'save');
+    emit('mpdf://shared-changed', { topic: 'recents' });
+    emit('mpdf://activate-doc', { docId: 7 });
+    expect(received).toEqual(['save', 'recents', 7]);
+
+    emit('mpdf://menu-command', 'format-disk');
+    emit('mpdf://shared-changed', { topic: '모름' });
+    expect(received).toHaveLength(3);
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(isSharedTopic('toString')).toBe(false);
+    warn.mockRestore();
+  });
+
+  it('탭 이동 이벤트도 이 창의 구독으로 받습니다', async () => {
+    const { listen, emit } = installWindowEvents();
+    const backend = createTauriBackend();
+    const received: unknown[] = [];
+    await backend.onAdoptTab((token) => received.push(token));
+    await backend.onTabAdopted((moved) => received.push(moved));
+    await backend.onTabTransferFailed((failure) => received.push(failure));
+    await backend.onSendTabs((to) => received.push(to));
+    expect(listen.mock.calls.map(([event]) => event)).toEqual([
+      'mpdf://adopt-tab',
+      'mpdf://tab-adopted',
+      'mpdf://tab-transfer-failed',
+      'mpdf://send-tabs',
+    ]);
+    emit('mpdf://adopt-tab', { token: 't1' });
+    emit('mpdf://tab-adopted', { token: 't1', docId: 7 });
+    emit('mpdf://tab-transfer-failed', { token: 't2', reason: 'timeout' });
+    emit('mpdf://send-tabs', { to: 'main' });
+    expect(received).toEqual(['t1', { token: 't1', docId: 7 }, { token: 't2', reason: 'timeout' }, 'main']);
+  });
+
+  it('destroyWindow 는 이 창을 없애고, 거부는 IpcFailure 로 바꿉니다', async () => {
+    const destroy = vi.fn(async () => {});
+    vi.mocked(getCurrentWindow).mockReturnValue({ destroy } as never);
+    const backend = createTauriBackend();
+    expect(backend.supportsWindows()).toBe(true);
+    await backend.destroyWindow();
+    expect(destroy).toHaveBeenCalledTimes(1);
+    destroy.mockImplementationOnce(() => Promise.reject('권한 없음'));
+    expect(await rejection(backend.destroyWindow())).toBeInstanceOf(IpcFailure);
+  });
+
+  it('구독하지 못하면 IpcFailure 로 거부합니다', async () => {
+    vi.mocked(getCurrentWebviewWindow).mockReturnValue({ listen: () => Promise.reject('권한 없음') } as never);
+    expect(await rejection(createTauriBackend().onActivateDoc(() => {}))).toBeInstanceOf(IpcFailure);
+  });
+
+  it('onDragOver 는 끄는 동안과 놓은 자리를 넘기고, 창을 나가면 null 을 넘깁니다', async () => {
+    let send: (event: { payload: unknown }) => void = () => {};
+    vi.mocked(getCurrentWebview).mockReturnValue({
+      onDragDropEvent: async (handler: typeof send) => {
+        send = handler;
+        return () => {};
+      },
+    } as never);
+    const received: unknown[] = [];
+    await createTauriBackend().onDragOver((point) => received.push(point));
+    send({ payload: { type: 'enter', paths: [], position: { x: 1, y: 1 } } });
+    send({ payload: { type: 'over', position: { x: 30, y: 50 } } });
+    send({ payload: { type: 'leave' } });
+    send({ payload: { type: 'drop', paths: [], position: { x: 40, y: 50 } } });
+    expect(received).toEqual([{ x: 1, y: 1 }, { x: 30, y: 50 }, null, { x: 40, y: 50 }]);
+  });
+
+  it('탭을 끌어 놓은 것(경로 없음)은 파일 열기 요청이 되지 않고, 파일을 놓은 것만 됩니다', async () => {
+    installWindowEvents();
+    let send: (event: { payload: unknown }) => void = () => {};
+    vi.mocked(getCurrentWebview).mockReturnValue({
+      onDragDropEvent: async (handler: typeof send) => {
+        send = handler;
+        return () => {};
+      },
+    } as never);
+    const received: string[][] = [];
+    await createTauriBackend().onOpenRequest((paths) => received.push(paths));
+    send({ payload: { type: 'drop', paths: [], position: { x: 1, y: 1 } } });
+    expect(received).toEqual([]);
+    send({ payload: { type: 'drop', paths: ['/a.pdf'], position: { x: 1, y: 1 } } });
+    expect(received).toEqual([['/a.pdf']]);
+  });
+
+  it('파일 열기 요청도 이 창의 구독으로 받습니다', async () => {
+    const { emit } = installWindowEvents();
+    vi.mocked(getCurrentWebview).mockReturnValue({ onDragDropEvent: async () => () => {} } as never);
+    const received: string[][] = [];
+    await createTauriBackend().onOpenRequest((paths) => received.push(paths));
+    emit('mpdf://open-files', ['/a.pdf', '/b.txt']);
+    expect(received).toEqual([['/a.pdf']]);
+  });
+
+  it('닫기를 거절하면 close_request_declined, 허락하면 그때의 탭 경로로 window_closing 을 부릅니다', async () => {
+    let request: (event: { preventDefault(): void }) => Promise<void> = async () => {};
+    vi.mocked(getCurrentWindow).mockReturnValue({
+      onCloseRequested: async (handler: typeof request) => {
+        request = handler;
+        return () => {};
+      },
+    } as never);
+    let allow = false;
+    let paths = ['/a.pdf'];
+    await createTauriBackend().onCloseRequested(async () => allow, () => paths);
+    const preventDefault = vi.fn();
+
+    await request({ preventDefault });
+    expect(vi.mocked(invoke).mock.calls.map(([command]) => command)).toEqual(['acknowledge_close_request', 'close_request_declined']);
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+
+    vi.mocked(invoke).mockClear();
+    allow = true;
+    paths = ['/a.pdf', '/책.pdf'];
+    await request({ preventDefault });
+    expect(vi.mocked(invoke).mock.calls).toEqual([
+      ['acknowledge_close_request', undefined],
+      ['window_closing', { paths: ['/a.pdf', '/책.pdf'] }],
+    ]);
+    expect(preventDefault).toHaveBeenCalledTimes(1);
   });
 
   it('pickSavePath 는 제안 이름의 확장자로 필터를 고르고, 빠진 확장자를 붙입니다', async () => {

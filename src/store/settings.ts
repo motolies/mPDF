@@ -8,6 +8,7 @@ import type { AnnotKind, AnnotStyle } from '../ipc';
 import type { PageLayoutMode, PaperTone, TurnSensitivity } from '../viewer/contract';
 import { storedStrokeWidthLimits } from './annot-styles';
 import { readPref, writePref } from './prefs';
+import { announceSharedChange } from './shared-change';
 import {
   DEFAULT_SETTINGS,
   type AnnotationSettings,
@@ -181,8 +182,38 @@ export function loadSettings(): Settings {
 
 /** 설정 스토어 전체 상태입니다. */
 export interface SettingsState extends SettingsStore {
-  /** 저장소에서 다시 읽습니다(다른 창의 변경 반영, 테스트). */
+  /** 저장소의 값 전체를 다시 읽습니다(앱을 다시 켠 상황, 테스트). 바뀐 묶음만 새 객체가 됩니다. */
   reload(): void;
+  /** 다른 창의 변경을 저장소에서 다시 읽습니다. 창마다 두는 값은 이 창의 것을 지키고, 다른 창에 다시 알리지 않습니다. */
+  reloadShared(): void;
+}
+
+/**
+ * 창마다 따로 두는 화면 설정입니다. 한 창에서 사이드바를 접거나 패널을 바꿔도 다른 창에서 보던 화면이 바뀌지 않게 합니다.
+ * 저장은 다른 설정과 함께 하므로, 다음 실행이나 새 창의 처음 값은 마지막에 설정을 저장한 창의 것입니다.
+ */
+const PER_WINDOW_APPEARANCE = ['sidebarOpen', 'sidebarPanel'] as const satisfies readonly (keyof AppearanceSettings)[];
+
+/** `next` 에서 창마다 두는 값만 `own` 의 것으로 바꿉니다. */
+function withOwnWindowValues(own: Settings, next: Settings): Settings {
+  const kept = Object.fromEntries(PER_WINDOW_APPEARANCE.map((key) => [key, own.appearance[key]]));
+  return { ...next, appearance: { ...next.appearance, ...kept } };
+}
+
+/** 두 설정에서 내용이 같은 묶음은 앞의 객체를 그대로 씁니다. 모두 같으면 앞의 설정 자체를 돌려줍니다. */
+function keepSameSections(current: Settings, next: Settings): Settings {
+  const same = (section: keyof Settings) => JSON.stringify(current[section]) === JSON.stringify(next[section]);
+  if (same('view') && same('appearance') && same('annotation')) return current;
+  return {
+    view: same('view') ? current.view : next.view,
+    appearance: same('appearance') ? current.appearance : next.appearance,
+    annotation: same('annotation') ? current.annotation : next.annotation,
+  };
+}
+
+/** 다른 창도 따라야 하는 값이 바뀌었는지 확인합니다. 창마다 두는 값만 바뀌었으면 false 입니다. */
+function changesOtherWindows(current: Settings, next: Settings): boolean {
+  return keepSameSections(current, withOwnWindowValues(current, next)) !== current;
 }
 
 export const useSettingsStore = create<SettingsState>()((set, get) => ({
@@ -196,15 +227,21 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
     const next: Settings = { ...current, [section]: sanitized };
     writePref(SETTINGS_PREF_KEY, next);
     set({ settings: next });
+    if (changesOtherWindows(current, next)) announceSharedChange('settings');
   },
 
   reset: (section) => {
+    const current = get().settings;
     const next: Settings = section
-      ? { ...get().settings, [section]: structuredClone(DEFAULT_SETTINGS[section]) }
+      ? { ...current, [section]: structuredClone(DEFAULT_SETTINGS[section]) }
       : structuredClone(DEFAULT_SETTINGS);
     writePref(SETTINGS_PREF_KEY, next);
     set({ settings: next });
+    if (changesOtherWindows(current, next)) announceSharedChange('settings');
   },
 
-  reload: () => set({ settings: loadSettings() }),
+  reload: () => set((state) => ({ settings: keepSameSections(state.settings, loadSettings()) })),
+
+  reloadShared: () =>
+    set(({ settings }) => ({ settings: keepSameSections(settings, withOwnWindowValues(settings, loadSettings())) })),
 }));

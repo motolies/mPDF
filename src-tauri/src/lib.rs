@@ -21,6 +21,7 @@ mod sessions;
 mod update_store;
 mod updater;
 mod window;
+mod windows;
 
 /// 코어의 시험용 PDF 작성기입니다(글자 인식 시험이 엔진으로 그릴 문서). 크레이트의 다른 항목에 의존하지
 /// 않는 파일이라 코어 통합 시험처럼 경로로 포함합니다.
@@ -28,6 +29,7 @@ mod window;
 #[path = "../../crates/mpdf-core/src/test_pdf.rs"]
 mod test_pdf;
 
+use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 
 /// Tauri 앱을 구성하고 실행합니다.
@@ -45,8 +47,10 @@ use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 /// - 바깥 주소 열기(`open_external`)는 opener 플러그인의 Rust 함수만 부르므로 플러그인을 등록하지 않습니다
 ///   (화면에 여는 권한이 생기지 않습니다).
 /// - 실행 루프: macOS 파일 연결로 들어온 경로를 프런트로 전달하고, 업데이트 재시작 뒤 창을 앞으로 가져옵니다.
-/// - macOS 메뉴: Quit(Cmd+Q) 이 프런트 닫기 처리기를 거치게 하고, 탭 닫기·저장·실행 취소 같은 단축키를
-///   메뉴 명령으로 프런트에 보냅니다(`menu` 모듈).
+/// - 창 장부(`windows`): 창의 최근 사용 순서, 문서를 쥔 창, 여러 창을 차례로 닫는 흐름을 창 이벤트로 갱신합니다.
+///   처음 창은 설정이 만들고(`setup` 보다 먼저) 나머지는 실행 중에 만듭니다.
+/// - macOS 메뉴: Quit(Cmd+Q) 이 모든 창의 프런트 닫기 처리기를 거치게 하고, 탭 닫기·저장·실행 취소 같은
+///   단축키를 메뉴 명령으로 최근에 쓴 창에 보냅니다(`menu` 모듈).
 /// - 창 닫기 감시: 닫기 요청에 프런트가 응답하지 않으면 창을 강제로 닫습니다(`close_watch` 모듈).
 pub fn run() {
     let profile =
@@ -62,7 +66,7 @@ pub fn run() {
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
         let paths = open_requests::pdf_paths_from_args(argv, std::path::Path::new(&cwd));
         open_requests::deliver(app, paths);
-        open_requests::focus_main_window(app);
+        windows::focus_target(app);
     }));
 
     // macOS 만 앱 메뉴를 만듭니다. Windows 는 메뉴가 없으므로 Ctrl+W·Ctrl+S·Ctrl+Shift+S·Ctrl+Z·Ctrl+Y·
@@ -79,12 +83,25 @@ pub fn run() {
         .manage(open_requests::PendingFiles::from_startup_args())
         .manage(close_watch::CloseWatch::default())
         .manage(sessions::SessionPaths::default())
-        .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { .. } = event {
-                close_watch::watch_close_request(window);
+        .manage(sessions::OpenGate::default())
+        .manage(windows::WindowRegistry::default())
+        .on_window_event(|window, event| match event {
+            WindowEvent::CloseRequested { .. } => close_watch::watch_close_request(window),
+            WindowEvent::Focused(true) => window
+                .state::<windows::WindowRegistry>()
+                .focused(window.label()),
+            WindowEvent::Destroyed => windows::handle_destroyed(window),
+            _ => {}
+        })
+        .on_page_load(|webview, payload| {
+            if payload.event() == PageLoadEvent::Started {
+                windows::handle_page_started(webview);
             }
         })
         .setup(|app| {
+            for label in app.webview_windows().into_keys() {
+                app.state::<windows::WindowRegistry>().add(&label);
+            }
             app.manage(engine::EngineState::init(app.handle()));
             app.manage(recent::RecentState::init(app.handle()));
             app.manage(bookmarks::BookmarkState::init(app.handle()));
@@ -135,6 +152,21 @@ pub fn run() {
             commands::save_as,
             commands::text_box_font,
             commands::acknowledge_close_request,
+            commands::close_request_declined,
+            commands::window_closing,
+            commands::close_other_windows,
+            commands::new_window,
+            commands::list_windows,
+            commands::notify_windows,
+            commands::transfer_tab_begin,
+            commands::pending_adoptions,
+            commands::transfer_tab_take,
+            commands::transfer_tab_commit,
+            commands::transfer_tab_fail,
+            commands::merge_all_windows,
+            commands::bring_to_front,
+            commands::window_at,
+            commands::pointer_state,
             commands::apply_page_edits,
             commands::extract_pages,
             commands::split_every,
@@ -169,7 +201,7 @@ pub fn run() {
 
 /// 실행 루프의 이벤트를 처리합니다.
 ///
-/// - 준비 완료: 업데이트로 다시 시작한 실행이면 메인 창을 앞으로 가져옵니다. Tauri 2.13 의 재시작은 macOS 에서
+/// - 준비 완료: 업데이트로 다시 시작한 실행이면 창을 앞으로 가져옵니다. Tauri 2.13 의 재시작은 macOS 에서
 ///   `open -g` 로 새 앱을 뒤에 띄우기 때문입니다. `setup` 은 이 이벤트보다 먼저 끝납니다.
 /// - 종료: 준비해 둔 업데이트가 있으면 설치된 번들을 바꿉니다. 창 닫기·Cmd+Q·Dock 종료·로그아웃이 모두 이 이벤트를
 ///   거칩니다. 다시 시작하는 경우에는 새 앱을 띄우기 전에 옵니다.
@@ -183,7 +215,7 @@ fn handle_run_event(app: &AppHandle, event: RunEvent) {
                 .try_state::<update_store::RestartedByUpdate>()
                 .is_some_and(|state| state.take());
             if restarted {
-                open_requests::focus_main_window(app);
+                windows::focus_target(app);
             }
         }
         RunEvent::Exit => updater::apply_on_exit(app),

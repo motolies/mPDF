@@ -32,6 +32,12 @@ impl SessionPaths {
     }
 }
 
+/// 문서 열기를 한 번에 하나씩만 하게 하는 잠금입니다. "이미 열려 있는지 확인"과 "열고 소유 창을 기록"을 한
+/// 묶음으로 만들어, 두 창이 같은 파일을 동시에 열어도 세션이 하나만 생기게 합니다. 열기는 어차피 PDFium 워커
+/// 하나가 차례로 처리하므로 느려지지 않습니다.
+#[derive(Debug, Default)]
+pub struct OpenGate(pub tokio::sync::Mutex<()>);
+
 #[cfg(test)]
 mod tests {
     use super::*;

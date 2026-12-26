@@ -14,6 +14,8 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   'file-changed': true,
   'file-structure-changed': true,
   'target-open-elsewhere': true,
+  'already-open': true,
+  'close-declined': true,
   cancelled: true,
   'engine-unavailable': true,
   unsupported: true,
