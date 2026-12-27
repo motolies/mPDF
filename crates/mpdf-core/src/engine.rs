@@ -201,6 +201,15 @@ impl Engine {
     /// 이 문서의 대기 요청은 `Cancelled` 로 응답하고, 이미 처리 중인 요청은 끝난 뒤 닫습니다.
     /// 정상적으로 닫는 것은 미저장 연산을 버리기로 한 것이므로 저널도 지웁니다.
     pub fn close_document(&self, doc: DocId) -> Result<(), CoreError> {
+        self.close_session(doc, true)
+    }
+
+    /// 북스캔 독립 세션은 같은 원본을 보는 다른 창의 저널을 보존합니다.
+    pub fn close_scan(&self, doc: DocId) -> Result<(), CoreError> {
+        self.close_session(doc, false)
+    }
+
+    fn close_session(&self, doc: DocId, discard: bool) -> Result<(), CoreError> {
         let removed = self
             .docs
             .write()
@@ -213,7 +222,9 @@ impl Engine {
             let mut edits = lock(&entry.edits);
             edits.closed = true;
             // 저널 삭제 실패는 닫기를 막지 않습니다(다음에 열 때 복구 제안으로 다시 보일 뿐입니다).
-            let _ = self.journal.remove(&edits.journal_key);
+            if discard {
+                let _ = self.journal.remove(&edits.journal_key);
+            }
         }
         for job in self.queue.take_where(|envelope| envelope.doc == Some(doc)) {
             job.reject(CoreError::Cancelled);
@@ -427,6 +438,45 @@ impl Engine {
         self.call(Priority::Control, Some(doc), None, |reply| Job::PageLinks {
             doc,
             page,
+            reply,
+        })
+    }
+
+    /// 글자층이 있는 쪽은 건너뛰고 나머지는 검색과 같은 우선순위로 그립니다.
+    pub fn render_ocr_page(
+        &self,
+        doc: DocId,
+        page: u32,
+        dpi: u32,
+    ) -> Result<Option<Bitmap>, CoreError> {
+        self.render_scan_page(doc, page, dpi, false)
+    }
+
+    /// 보완 모드에서는 이미 글자가 있는 부분을 가려 중복 인식을 막습니다.
+    pub fn render_scan_page(
+        &self,
+        doc: DocId,
+        page: u32,
+        dpi: u32,
+        supplement: bool,
+    ) -> Result<Option<Bitmap>, CoreError> {
+        let entry = self.entry(doc)?;
+        check_page(&entry, page)?;
+        if entry.encrypted {
+            return Err(CoreError::Unsupported(
+                "암호화된 문서는 인식할 수 없습니다".into(),
+            ));
+        }
+        if !(72..=600).contains(&dpi) {
+            return Err(CoreError::InvalidArgument(
+                "인식 해상도가 범위를 벗어났습니다".into(),
+            ));
+        }
+        self.call(Priority::Search, Some(doc), None, |reply| Job::OcrPage {
+            doc,
+            page,
+            dpi,
+            supplement,
             reply,
         })
     }

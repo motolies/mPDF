@@ -156,6 +156,15 @@ const COMMANDS: &[CommandEntry] = &[
         separator: Separator::None,
     },
     CommandEntry {
+        command: "scan",
+        label: "북스캔 작업…",
+        accelerator: None,
+        slot: Slot::Append {
+            submenu: Target::Titled("File"),
+        },
+        separator: Separator::None,
+    },
+    CommandEntry {
         command: "save",
         label: "저장",
         accelerator: Some("CmdOrCtrl+S"),
@@ -380,6 +389,19 @@ const NEW_WINDOW_LABEL: &str = "새 창";
 /// 창 동작은 여기서 처리하고, 표에 있는 명령은 가장 최근에 쓴 창의 프런트로 보냅니다.
 pub fn handle_event<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
     let id = event.id().0.as_str();
+    if id != QUIT_ID
+        && id != NEW_WINDOW_ID
+        && let Some(w) = app
+            .get_webview_window("scan")
+            .filter(|w| w.is_focused().unwrap_or(false))
+    {
+        if id == CLOSE_WINDOW_ID || command_for(id) == Some("close-tab") {
+            let _ = w.close();
+        } else if let Some(cmd) = command_for(id) {
+            let _ = app.emit_to("scan", MENU_COMMAND_EVENT, cmd);
+        }
+        return;
+    }
     match id {
         QUIT_ID => windows::quit(app),
         CLOSE_WINDOW_ID => windows::close_target(app),
@@ -683,7 +705,10 @@ mod tests {
             .filter(|entry| entry.accelerator.is_none())
             .map(|entry| entry.command)
             .collect();
-        assert_eq!(without, ["check-update", "detach-tab", "merge-windows"]);
+        assert_eq!(
+            without,
+            ["check-update", "scan", "detach-tab", "merge-windows"]
+        );
 
         let mut accelerators: Vec<_> = COMMANDS
             .iter()

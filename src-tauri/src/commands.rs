@@ -785,6 +785,38 @@ pub async fn recognize_text(
     run_blocking(move || crate::ocr::recognize_region(&engine, &request)).await
 }
 
+/// 선택한 쪽의 글자를 인식하고 새 PDF를 만듭니다.
+#[tauri::command]
+pub async fn start_document_ocr(
+    engine: State<'_, EngineState>,
+    jobs: State<'_, crate::document_ocr::Jobs>,
+    doc_id: DocId,
+    target_path: String,
+    ranges: Vec<PageRange>,
+    job_id: String,
+    on_progress: tauri::ipc::Channel<crate::document_ocr::Progress>,
+) -> Result<crate::document_ocr::Progress, CommandError> {
+    let engine = engine.engine()?;
+    let lease = jobs.begin(job_id)?;
+    run_blocking(move || {
+        crate::document_ocr::run(
+            &engine,
+            lease,
+            doc_id,
+            Path::new(&target_path),
+            &ranges,
+            |p| on_progress.send(p).is_ok(),
+        )
+    })
+    .await
+}
+
+/// 현재 실행 중인 문서 인식을 중단합니다.
+#[tauri::command]
+pub fn cancel_document_ocr(jobs: State<'_, crate::document_ocr::Jobs>, job_id: String) {
+    jobs.cancel(&job_id);
+}
+
 /// 글자를 클립보드에 넣습니다.
 #[tauri::command]
 pub async fn copy_text(text: String) -> Result<(), CommandError> {
@@ -900,7 +932,11 @@ pub async fn update_restart(
     reopen: Vec<String>,
 ) -> Result<(), CommandError> {
     let handle = app.clone();
-    run_blocking(move || updater::apply_for_restart(&handle)).await?;
+    run_blocking(move || {
+        crate::scan::drain(&handle);
+        updater::apply_for_restart(&handle)
+    })
+    .await?;
     let written = run_store(state.store(), move |store| {
         store
             .write_reopen(reopen)

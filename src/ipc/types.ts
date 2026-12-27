@@ -299,6 +299,7 @@ export interface PdfiumVersion {
  * Rust `menu.rs` 의 명령 문자열과 같아야 합니다.
  */
 export type MenuCommand =
+  | 'scan'
   | 'close-tab'
   | 'save'
   | 'save-as'
@@ -588,6 +589,8 @@ export type ErrorCode =
   | 'already-open'
   /** 다른 창을 닫다가 사용자가 취소해 멈췄습니다(오류로 보이지 않습니다). */
   | 'close-declined'
+  | 'ocr-busy'
+  | 'target-exists'
   /** 요청이 취소됐습니다(오류로 보이지 않습니다). */
   | 'cancelled'
   /** PDF 엔진을 쓸 수 없습니다(라이브러리 없음·워커 종료 등). */
@@ -605,4 +608,13 @@ export type ErrorCode =
 export interface IpcError {
   code: ErrorCode;
   message: string;
+}
+
+/** 문서 글자 인식 중 처리한 쪽 수와 현재 단계입니다. */
+export interface OcrProgress {
+  processed: number;
+  total: number;
+  recognized: number;
+  skipped: number;
+  phase: 'recognizing' | 'saving';
 }

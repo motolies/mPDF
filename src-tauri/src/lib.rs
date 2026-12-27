@@ -5,6 +5,7 @@ mod clipboard;
 mod close_watch;
 mod commands;
 mod doc_settings;
+mod document_ocr;
 mod engine;
 mod error;
 mod external;
@@ -17,6 +18,7 @@ mod print;
 mod recent;
 mod region;
 mod runtime_profile;
+mod scan;
 mod sessions;
 mod update_store;
 mod updater;
@@ -80,12 +82,25 @@ pub fn run() {
     let app = builder
         .plugin(tauri_plugin_dialog::init())
         .manage(profile)
+        .manage(scan::State::default())
+        .manage(document_ocr::Jobs::default())
         .manage(open_requests::PendingFiles::from_startup_args())
         .manage(close_watch::CloseWatch::default())
         .manage(sessions::SessionPaths::default())
         .manage(sessions::OpenGate::default())
         .manage(windows::WindowRegistry::default())
         .on_window_event(|window, event| match event {
+            WindowEvent::CloseRequested { api, .. } if window.label() == "scan" => {
+                let state = window.state::<scan::State>();
+                if window.state::<windows::WindowRegistry>().target().is_some() {
+                    api.prevent_close();
+                    let _ = window.hide();
+                } else if state.busy() {
+                    api.prevent_close();
+                    let _ = window.minimize();
+                }
+            }
+            _ if window.label() == "scan" => {}
             WindowEvent::CloseRequested { .. } => close_watch::watch_close_request(window),
             WindowEvent::Focused(true) => window
                 .state::<windows::WindowRegistry>()
@@ -94,7 +109,7 @@ pub fn run() {
             _ => {}
         })
         .on_page_load(|webview, payload| {
-            if payload.event() == PageLoadEvent::Started {
+            if webview.label() != "scan" && payload.event() == PageLoadEvent::Started {
                 windows::handle_page_started(webview);
             }
         })
@@ -122,6 +137,10 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            scan::scan_open,
+            scan::scan_preview,
+            scan::scan_command,
+            scan::scan_status,
             commands::pdfium_version,
             commands::open_document,
             commands::close_document,
@@ -182,6 +201,8 @@ pub fn run() {
             commands::page_links,
             commands::region_text,
             commands::recognize_text,
+            commands::start_document_ocr,
+            commands::cancel_document_ocr,
             commands::copy_text,
             commands::copy_image,
             commands::open_external,
@@ -219,7 +240,10 @@ fn handle_run_event(app: &AppHandle, event: RunEvent) {
                 windows::focus_target(app);
             }
         }
-        RunEvent::Exit => updater::apply_on_exit(app),
+        RunEvent::Exit => {
+            scan::drain(app);
+            updater::apply_on_exit(app)
+        }
         #[cfg(target_os = "macos")]
         RunEvent::Opened { urls } => {
             open_requests::deliver(app, open_requests::pdf_paths_from_urls(&urls));

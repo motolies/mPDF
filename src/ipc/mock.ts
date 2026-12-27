@@ -574,6 +574,10 @@ export function createMockBackend(): Backend {
       requireDoc(docId);
       return MOCK_REGION_TEXT;
     },
+    startDocumentOcr: async () => {
+      throw new IpcFailure('unsupported', '브라우저에서는 문서 글자 인식을 지원하지 않습니다.');
+    },
+    cancelDocumentOcr: async () => {},
     recognizeText: async (request) => {
       requireDoc(request.docId);
       checkRegion(request);

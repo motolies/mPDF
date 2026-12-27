@@ -18,7 +18,7 @@
 
 mod appearance;
 mod ffi;
-mod font;
+pub(crate) mod font;
 mod geometry;
 mod keys;
 mod read;

@@ -611,3 +611,13 @@ mod tests {
         );
     }
 }
+
+/// OCR 낱말의 표시 쪽 기준 위치입니다. 왼쪽 위 원점, 가로·세로 각각 0~1입니다.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OcrWord {
+    pub text: String,
+    pub left: f32,
+    pub top: f32,
+    pub right: f32,
+    pub bottom: f32,
+}

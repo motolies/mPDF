@@ -7,6 +7,8 @@
 // 접힌 항목은 더보기 메뉴의 맨 위에 같은 이름·단축키로 나타나고, 분할 단추(형광펜▾·도형▾)는 종류별 항목으로 풀립니다.
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 
+import { openScan } from '../scan/bridge';
+import { isMacPlatform } from './shortcuts';
 import { getBackend } from '../ipc';
 import type { ViewerState } from '../viewer/contract';
 import {
@@ -387,6 +389,19 @@ function MoreMenu({
       disabled: !hasDoc || saving,
       keepsFocus: true,
       onSelect: () => runCommand('save-as', 'ui'),
+    },
+    {
+      kind: 'item',
+      id: 'scan', label: '북스캔 작업…', icon: <OpenIcon />, keepsFocus: true, onSelect: () => openScan(),
+    },
+    {
+      kind: 'item',
+      id: 'ocr',
+      label: '문서 글자 인식(OCR)…',
+      icon: <SearchIcon />,
+      disabled: !hasDoc || saving || !isMacPlatform(),
+      keepsFocus: true,
+      onSelect: () => openScan(true),
     },
     { kind: 'item', id: 'split', label: '나누기…', icon: <SplitIcon />, disabled: !hasDoc, keepsFocus: true, onSelect: splitActive },
     { kind: 'item', id: 'merge', label: '합치기…', icon: <MergeIcon />, keepsFocus: true, onSelect: mergeDocuments },

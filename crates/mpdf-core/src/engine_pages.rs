@@ -325,7 +325,7 @@ impl Engine {
     }
 
     /// 새 파일을 쓸 경로를 정합니다. 열린 문서의 파일이면 거절하고, 심볼릭 링크는 가리키는 파일로 풉니다.
-    fn output_target(&self, target: &Path) -> Result<PathBuf, CoreError> {
+    pub(crate) fn output_target(&self, target: &Path) -> Result<PathBuf, CoreError> {
         let open = self
             .docs
             .read()

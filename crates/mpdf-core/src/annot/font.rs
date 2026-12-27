@@ -193,7 +193,7 @@ pub(super) struct Subset {
 }
 
 /// CID → 유니코드 ToUnicode CMap 을 만듭니다(복사·검색용).
-fn to_unicode_cmap(map: &BTreeMap<u16, char>) -> String {
+pub(crate) fn to_unicode_cmap(map: &BTreeMap<u16, char>) -> String {
     let mut out = String::from(
         "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n\
          /CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n\

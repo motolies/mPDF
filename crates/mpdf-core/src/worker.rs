@@ -433,7 +433,7 @@ impl<'a> Worker<'a> {
             } => {
                 log(&self.queue, || format!("thumb:{page}"));
                 let _ = reply.send(self.thumbnail(doc, page, width, height));
-                self.after_scan_step(doc);
+                self.after_scan_step(doc, self.tuning.scan_rotate_pages);
             }
             Job::Cover {
                 path,
@@ -450,7 +450,7 @@ impl<'a> Worker<'a> {
             Job::Search(task) => {
                 let doc = task.doc;
                 let next = self.search_step(task);
-                self.after_scan_step(doc);
+                self.after_scan_step(doc, self.tuning.scan_rotate_pages);
                 return next;
             }
             Job::TextRects {
@@ -467,13 +467,24 @@ impl<'a> Worker<'a> {
             Job::ListAnnotations(task) => {
                 let doc = task.doc;
                 let next = self.list_step(task);
-                self.after_scan_step(doc);
+                self.after_scan_step(doc, self.tuning.scan_rotate_pages);
                 return next;
             }
             Job::PageLinks { doc, page, reply } => {
                 log(&self.queue, || format!("links:{page}"));
                 let _ = reply.send(self.page_links(doc, page));
                 self.after_view_job(doc);
+            }
+            Job::OcrPage {
+                doc,
+                page,
+                dpi,
+                supplement,
+                reply,
+            } => {
+                let _ = reply.send(self.ocr_page(doc, page, dpi, supplement));
+                // 전체 쪽의 고해상도 그림은 검색보다 훨씬 커서 핸들을 더 일찍 닫습니다.
+                self.after_scan_step(doc, self.tuning.scan_rotate_pages.min(8));
             }
             Job::RegionText {
                 doc,
@@ -507,6 +518,16 @@ impl<'a> Worker<'a> {
             } => {
                 log(&self.queue, || "edit-pages".into());
                 let _ = reply.send(self.edit_pages(doc, &edit, target, doc_state));
+            }
+            Job::OcrCopy { doc, batch, reply } => {
+                let result = self
+                    .docs
+                    .get(&doc)
+                    .ok_or(CoreError::UnknownDocument(doc))
+                    .and_then(|session| {
+                        crate::ocr_copy::process(self.pdfium, &session.view, &session.path, batch)
+                    });
+                let _ = reply.send(result);
             }
             Job::Export(task) => return self.export_step(task),
             #[cfg(test)]
@@ -849,6 +870,88 @@ impl<'a> Worker<'a> {
         Ok(links::read(b, raw, access.handle(), page_count))
     }
 
+    /// 보기 캐시를 밀어내지 않고 실제 표시 방향으로 그립니다. 기존 글자층 검사에 실패하면 중단합니다.
+    fn ocr_page(
+        &mut self,
+        doc: DocId,
+        page: u32,
+        dpi: u32,
+        supplement: bool,
+    ) -> Result<Option<Bitmap>, CoreError> {
+        let (backend, b) = (self.backend, self.bindings);
+        let session = lookup(&mut self.docs, doc, page)?;
+        let size = session.view.page_sizes()[page as usize];
+        let raw = if self.pages.contains(doc, page) {
+            session.view.raw()
+        } else {
+            session.scan_raw(self.pdfium)?
+        };
+        if unsafe { b.FPDF_GetSignatureCount(raw) } != 0 {
+            return Err(CoreError::Unsupported(
+                "서명된 문서는 인식할 수 없습니다".into(),
+            ));
+        }
+        let mut access = self.pages.borrow_or_open(doc, raw, page, &mut |handle| {
+            session.prepare_scan(&backend, b, handle, page, false)
+        })?;
+        let failed = || CoreError::Unsupported("기존 글자층을 확인할 수 없습니다".into());
+        let text = access.text().ok_or_else(failed)?;
+        let rects = match unsafe { b.FPDFText_CountChars(text) } {
+            0 => vec![],
+            n @ 1.. if supplement => {
+                let boxes = text::merged_rects(b, text, 0, n);
+                if boxes.is_empty() {
+                    return Err(failed());
+                }
+                boxes
+            }
+            1.. => return Ok(None),
+            _ => return Err(failed()),
+        };
+        let scale = (dpi as f32 / 72.).min(4096. / size.width.max(size.height));
+        let full = render::full_size(size, scale);
+        let (width, height) = (full.0 as u32, full.1 as u32);
+        let mut rgba =
+            render::render_region(b, access.handle(), full, 0, 0, 0, width, height, false)?;
+        for rect in rects {
+            let device = |x: f32, y: f32| -> Result<(u32, u32), CoreError> {
+                let (mut dx, mut dy) = (0, 0);
+                if unsafe {
+                    b.FPDF_PageToDevice(
+                        access.handle(),
+                        0,
+                        0,
+                        width as i32,
+                        height as i32,
+                        0,
+                        x as f64,
+                        y as f64,
+                        &mut dx,
+                        &mut dy,
+                    )
+                } == 0
+                {
+                    return Err(failed());
+                }
+                Ok((
+                    dx.clamp(0, width as i32) as u32,
+                    dy.clamp(0, height as i32) as u32,
+                ))
+            };
+            let (x, y) = device(rect.left, rect.top)?;
+            let (r, s) = device(rect.right, rect.bottom)?;
+            for row in y.min(s)..y.max(s) {
+                let pos = |col: u32| ((row * width + col) * 4) as usize;
+                rgba[pos(x.min(r))..pos(x.max(r))].fill(255);
+            }
+        }
+        Ok(Some(Bitmap {
+            width,
+            height,
+            rgba,
+        }))
+    }
+
     /// 쪽의 사각형 안 글자입니다. 글자층이 없으면 빈 문자열입니다. 보기용 쪽 캐시를 씁니다.
     fn region_text(&mut self, doc: DocId, page: u32, rect: PdfRect) -> Result<String, CoreError> {
         let (backend, b) = (self.backend, self.bindings);
@@ -942,9 +1045,9 @@ impl<'a> Worker<'a> {
 
     /// 훑기용 핸들을 쓴 작업(한 쪽) 뒤에 부릅니다. 기준만큼 쪽을 열었으면 닫아 보존된 객체를 풉니다.
     /// 훑기용 핸들의 쪽은 작업 안에서 이미 닫았으므로 안전합니다.
-    fn after_scan_step(&mut self, doc: DocId) {
+    fn after_scan_step(&mut self, doc: DocId, limit: u32) {
         if let Some(session) = self.docs.get_mut(&doc)
-            && session.scan_loads >= self.tuning.scan_rotate_pages
+            && session.scan_loads >= limit
         {
             session.scan = None;
             session.scan_loads = 0;

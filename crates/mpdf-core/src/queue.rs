@@ -233,6 +233,14 @@ pub(crate) enum Job {
         page: u32,
         reply: Reply<Vec<PageLink>>,
     },
+    /// 글자층이 없는 쪽만 주석 없이 그립니다.
+    OcrPage {
+        doc: DocId,
+        page: u32,
+        dpi: u32,
+        supplement: bool,
+        reply: Reply<Option<Bitmap>>,
+    },
     /// 한 쪽의 사각형 안 글자를 읽습니다.
     RegionText {
         doc: DocId,
@@ -263,6 +271,12 @@ pub(crate) enum Job {
     },
     /// 쪽을 새 파일로 내보냅니다(M3). 묶음 하나를 처리할 때마다 큐에 양보합니다.
     Export(ExportTask),
+    /// OCR 원본 검사 또는 저장 한 묶음입니다.
+    OcrCopy {
+        doc: DocId,
+        batch: Option<crate::ocr_copy::Batch>,
+        reply: Reply<()>,
+    },
     /// 테스트 전용: 워커를 `release` 가 올 때까지 붙잡아 둡니다.
     #[cfg(test)]
     Pause {
@@ -306,6 +320,7 @@ impl Job {
             Job::TextRects { reply, .. } => drop(reply.send(Err(error))),
             Job::ListAnnotations(task) => drop(task.reply.send(Err(error))),
             Job::PageLinks { reply, .. } => drop(reply.send(Err(error))),
+            Job::OcrPage { reply, .. } => drop(reply.send(Err(error))),
             Job::RegionText { reply, .. } => drop(reply.send(Err(error))),
             Job::Save { reply, .. } => drop(reply.send(Err(SaveFailure {
                 error,
@@ -318,6 +333,7 @@ impl Job {
                 written: None,
                 closed: false,
             }))),
+            Job::OcrCopy { reply, .. } => drop(reply.send(Err(error))),
             Job::Export(task) => drop(task.reply.send(Err(error))),
             #[cfg(test)]
             Job::Pause { .. } | Job::WithTextPage { .. } | Job::WithPage { .. } => {}

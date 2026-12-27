@@ -99,6 +99,12 @@ pub fn deliver<R: Runtime>(app: &AppHandle<R>, paths: Vec<String>) {
         return;
     };
     let target = app.state::<WindowRegistry>().target();
+    if target.is_none() && app.get_webview_window("scan").is_some() {
+        let handle = app.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            let _ = windows::open_window(&handle, None);
+        });
+    }
     if let Some((label, paths)) = pending.hold_or_release(target, paths) {
         windows::focus(app, &label);
         if let Err(error) = app.emit_to(label.as_str(), OPEN_FILES_EVENT, &paths) {

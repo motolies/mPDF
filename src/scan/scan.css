@@ -1,0 +1,526 @@
+.scan {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+  --line: 1px solid var(--color-border);
+}
+.scan :is(header, footer, nav, .scan-tools) {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: var(--line);
+  background: var(--color-surface);
+}
+.scan strong {
+  font-size: 15px;
+  margin-right: 10px;
+}
+.scan .fill {
+  flex: 1;
+}
+.scan button,
+.scan select,
+.scan input:not([type='checkbox']) {
+  border: var(--line);
+  background: var(--color-surface);
+  padding: 6px 10px;
+  border-radius: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.scan button {
+  cursor: pointer;
+}
+.scan button:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+.scan button:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+.scan button[aria-pressed='true'] {
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+}
+.scan button.primary:not(:disabled) {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+  border-color: transparent;
+  font-weight: 600;
+}
+.scan nav {
+  padding: 0 14px;
+  background: var(--color-bg);
+}
+.scan nav button {
+  padding: 12px 16px;
+  background: none;
+  border: none;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+}
+.scan header select {
+  max-width: 300px;
+}
+.scan [role='alert'] {
+  background: var(--color-accent-soft);
+  padding: 8px 18px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.scan-work {
+  display: grid;
+  grid-template-columns: 155px minmax(0, 1fr) 268px;
+  flex: 1;
+  min-height: 0;
+}
+.scan aside,
+.scan-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  min-height: 0;
+}
+.scan aside {
+  border-right: var(--line);
+  background: var(--color-sidebar);
+  padding-bottom: 0;
+}
+.scan-rail {
+  overflow: auto;
+  flex: 1;
+  margin: 0 -10px;
+}
+.scan-thumb {
+  position: absolute;
+  width: 100%;
+  height: 132px;
+  padding: 3px;
+}
+.scan-thumb button {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  background: none;
+  gap: 3px;
+  border-color: transparent;
+  font-size: 12px;
+}
+.scan-thumb[data-active='true'] button {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+.scan-thumb[data-out='true'] {
+  opacity: 0.45;
+}
+.scan-thumb img {
+  width: 86px;
+  height: 92px;
+  object-fit: contain;
+}
+.scan-thumb input {
+  position: absolute;
+  top: 6px;
+  left: 5px;
+}
+.scan-stage,
+.scan-pair,
+.scan-canvas {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  background: var(--color-canvas);
+}
+.scan-stage {
+  flex-direction: column;
+}
+.scan-canvas {
+  overflow: auto;
+}
+.scan-paper {
+  margin: auto;
+  background: white;
+  flex: none;
+  position: relative;
+  box-shadow: 0 2px 12px #0003;
+  overflow: hidden;
+  touch-action: none;
+  color: #333;
+}
+.scan-paper img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.scan-image,
+.scan-box,
+.scan-overflow {
+  position: absolute;
+  pointer-events: none;
+}
+.scan-image img {
+  object-fit: fill;
+}
+.scan-box {
+  outline: 1px dashed #006dd5;
+  background: #197dfa16;
+}
+.scan-overflow {
+  inset: 0;
+  border: 2px solid #d73a29;
+  color: #bd2600;
+  text-shadow: 0 0 4px white;
+  padding: 5px;
+}
+.scan .scan-tools {
+  justify-content: center;
+  border-top: var(--line);
+  flex-wrap: wrap;
+}
+.scan-empty {
+  margin: auto;
+  text-align: center;
+  max-width: 430px;
+  padding: 20px;
+}
+.scan-empty p,
+.scan small {
+  color: var(--color-text-muted);
+  line-height: 1.65;
+}
+.scan-empty button {
+  margin: 4px;
+}
+.scan fieldset {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+.scan .scan-panel {
+  border-left: var(--line);
+  overflow: auto;
+  background: var(--color-surface);
+  padding: 18px;
+}
+.scan-panel > * {
+  flex-shrink: 0;
+}
+.scan h3 {
+  margin: 4px 0;
+  font-size: 15px;
+}
+.scan-panel label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.scan-panel input:not([type='checkbox'], [type='range']),
+.scan-panel select {
+  box-sizing: border-box;
+  width: 128px;
+  flex: 0 0 128px;
+  height: 32px;
+  padding: 0 9px;
+  font: inherit;
+  color: inherit;
+}
+.scan select {
+  appearance: none;
+  min-height: 32px;
+  padding-right: 24px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    right 13px center,
+    right 9px center;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+}
+.scan .scan-panel select {
+  padding-right: 24px;
+}
+.scan-panel input[type='number'] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.scan-panel summary {
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+.scan-panel details label {
+  margin-bottom: 6px;
+}
+.scan footer {
+  border-top: var(--line);
+  border-bottom: none;
+  font-variant-numeric: tabular-nums;
+}
+.scan progress {
+  accent-color: var(--color-accent);
+}
+@media (max-width: 1050px) {
+  .scan-work {
+    grid-template-columns: 130px minmax(0, 1fr) 245px;
+  }
+  .scan .scan-tools {
+    gap: 4px;
+    padding: 6px;
+  }
+  .scan .scan-tools button {
+    padding: 6px;
+  }
+}
+.scan-selection,
+.scan-move {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.scan-selection {
+  min-height: 22px;
+  flex-wrap: wrap;
+}
+.scan-selection button {
+  padding: 1px 3px;
+  font-size: 12px;
+  color: var(--color-accent);
+  background: transparent;
+  border: none;
+}
+.scan-move button {
+  flex: 1;
+  padding-inline: 3px;
+}
+.scan-thumbs {
+  position: relative;
+}
+.scan-thumbs[data-movable='true'] button {
+  cursor: grab;
+  touch-action: none;
+}
+.scan-thumbs[data-dragging='true'] button {
+  cursor: grabbing;
+}
+.scan-thumb[data-checked='true'] button {
+  background: var(--color-accent-soft);
+}
+.scan-thumb[data-active='true'] button {
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+.scan-insertion {
+  position: absolute;
+  inset-inline: 3px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-accent);
+  pointer-events: none;
+}
+.scan-counts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+}
+.scan-counts button {
+  padding: 4px 1px;
+  font-size: 11px;
+  border-color: transparent;
+}
+.scan-counts b {
+  display: block;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.scan-badges {
+  position: absolute;
+  right: 7px;
+  top: 8px;
+  display: grid;
+  gap: 2px;
+}
+.scan-badges b {
+  background: var(--color-text);
+  color: var(--color-surface);
+  font-size: 10px;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+.blank-paper {
+  width: 68px;
+  height: 90px;
+  display: grid;
+  place-items: center;
+  background: white;
+  border: 1px solid #bbc0c5;
+  color: #616975;
+}
+.scan-paper[data-adjust] {
+  overflow: visible;
+}
+.scale-handle {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--color-accent);
+  background: white;
+  cursor: nwse-resize;
+  z-index: 1;
+}
+.scan .scan-review {
+  grid-template-columns: 165px minmax(0, 1fr) clamp(300px, 29vw, 440px);
+}
+.scan-review aside {
+  gap: 5px;
+}
+.scan-review .scan-rail {
+  margin: 6px 0 0;
+}
+.scan-review .scan-rail button,
+.line-list button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border-color: transparent;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.line-list button {
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.line-highlight {
+  background: #ffce2644;
+  outline: 2px solid #e4a21d;
+}
+.line-strip {
+  height: 62px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  position: relative;
+  background: white;
+  border: var(--line);
+}
+.line-strip .scan-canvas {
+  width: 100%;
+  height: 100%;
+  background: white;
+  overflow: hidden;
+}
+.line-list {
+  height: 125px;
+  overflow: auto;
+}
+.scan-review textarea,
+.ocr-text {
+  font: inherit;
+  line-height: 1.6;
+  user-select: text;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.scan-review textarea {
+  border: var(--line);
+  border-radius: 6px;
+  padding: 8px;
+  background: var(--color-bg);
+  color: inherit;
+  resize: vertical;
+}
+.scan-review button {
+  font-size: 13px;
+}
+.scan .scan-move input[type='range'] {
+  padding: 0;
+  accent-color: var(--color-accent);
+  flex: 2;
+}
+.scan .remove-blanks {
+  color: var(--color-danger, #df665c);
+  border-color: currentColor;
+  font-weight: 600;
+}
+.blank-controls {
+  display: grid;
+  gap: 10px;
+  padding: 14px 0;
+  margin: 4px 0;
+  border-block: var(--line);
+}
+.scan-book-options[open] {
+  display: grid;
+  gap: 8px;
+  border-block: var(--line);
+  padding-block: 10px;
+}
+.scan-panel h4 {
+  font-size: 13px;
+  margin: 4px 0 0;
+  border-top: var(--line);
+  padding-top: 12px;
+}
+.scan-progress {
+  display: grid;
+  grid-template-columns: auto minmax(90px, 1fr) auto;
+  align-items: center;
+  gap: 3px 10px;
+  font-size: 12px;
+}
+.scan-progress small {
+  grid-column: 1/-1;
+}
+.scan-progress progress {
+  width: 100%;
+}
+.scan .scan-panel summary {
+  line-height: 1.5;
+}
+.scan-panel small {
+  overflow-wrap: anywhere;
+}
+.scan .scan-tools button {
+  white-space: nowrap;
+}
+.scan header select {
+  text-overflow: ellipsis;
+}
+.scan .scan-review .scan-rail {
+  min-height: 70px;
+}
+.scan-review aside {
+  overflow: auto;
+}
+.scan .scan-tools,
+.scan footer {
+  font-size: 13px;
+}
+@media (max-width: 1050px) {
+  .scan .scan-panel {
+    padding: 12px;
+  }
+  .scan :is(header, footer) {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .scan header select {
+    max-width: 190px;
+  }
+  .scan footer button {
+    padding-inline: 6px;
+  }
+}

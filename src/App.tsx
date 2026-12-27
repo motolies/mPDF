@@ -18,6 +18,8 @@ import {
   UpdateBadge,
   useAppBootstrap,
 } from './chrome';
+import { ScanBadge } from './scan/bridge';
+import { OcrBadge, OcrDialogHost } from './chrome/OcrDialog';
 import { PagesDialogHost } from './pages';
 import { selectActiveTab, useDocsStore, useUiStore } from './store';
 
@@ -41,6 +43,8 @@ export function App() {
         toolSlot={<AnnotationTools />}
         endSlot={
           <>
+            <ScanBadge />
+            <OcrBadge />
             <UpdateBadge />
             <EngineBadge />
           </>
@@ -56,6 +60,7 @@ export function App() {
       <SettingsDialog />
       <DialogHost />
       <PagesDialogHost />
+      <OcrDialogHost />
       <BookPageDialogHost />
       <TooltipLayer />
     </div>

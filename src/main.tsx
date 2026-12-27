@@ -1,3 +1,6 @@
+import { Scan } from './scan/Scan';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import { isTauri } from '@tauri-apps/api/core';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -29,7 +32,7 @@ function mount(): void {
   provideAnnotStore(useAnnotStore, newAnnotationId);
   createRoot(rootElement).render(
     <StrictMode>
-      <App />
+      {isTauri() && getCurrentWindow().label === 'scan' ? <Scan /> : <App />}
     </StrictMode>,
   );
 }

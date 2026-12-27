@@ -16,6 +16,8 @@ const ERROR_CODES: Record<ErrorCode, true> = {
   'target-open-elsewhere': true,
   'already-open': true,
   'close-declined': true,
+  'ocr-busy': true,
+  'target-exists': true,
   cancelled: true,
   'engine-unavailable': true,
   unsupported: true,

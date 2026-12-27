@@ -386,6 +386,7 @@ function runner(root, overrides = {}) {
       }
       return '';
     }
+    if (program.endsWith('/lsregister')) return '';
     if (program === '/usr/bin/hdiutil') {
       if (args[0] === 'attach') {
         const mount = args[args.indexOf('-mountpoint') + 1];
@@ -467,7 +468,9 @@ test('prepare changes all app versions and only local Cargo.lock packages', () =
       .filter((block) => /^source\s*=/m.test(block))
       .join('[[package]]');
   assert.equal(external(afterText), external(before));
-  for (const name of ['mpdf', 'mpdf-core'])
+  const scanVersion = /name = "mpdf-scan"\nversion = "[^"]+"/;
+  assert.equal(afterText.match(scanVersion)?.[0], before.match(scanVersion)[0]);
+  for (const name of ['mpdf', 'mpdf-core', 'mpdf-update'])
     assert.match(afterText, new RegExp(`name = "${name}"\\nversion = "2\\.3\\.4"`));
   assert.equal(
     JSON.parse(fs.readFileSync(path.join(root, 'src-tauri/tauri.conf.json'))).version,
@@ -574,13 +577,13 @@ test('macos dry-run validates without building, tagging, or publishing', () => {
   assert.equal(fs.existsSync(path.join(root, 'release')), false);
 });
 
-test('successful packaging verifies embedded app, preserves symlinks, and refuses overwrite', () => {
+test('successful packaging keeps only distribution files, and refuses overwrite', () => {
   const root = fixture();
   const ctx = context(root);
   main(['tag'], ctx);
   assert.equal(main(['macos'], ctx).output, 'release/v1.2.3');
   const output = path.join(root, 'release/v1.2.3');
-  assert.equal(fs.readlinkSync(path.join(output, APP, 'Contents/data')), 'Resources/data');
+  assert.deepEqual(fs.readdirSync(output).sort(), ASSETS);
   const manifest = JSON.parse(fs.readFileSync(path.join(output, 'manifest.json')));
   assert.equal(manifest.notarized, false);
   assert.equal(manifest.product, 'mPDF');
@@ -588,7 +591,11 @@ test('successful packaging verifies embedded app, preserves symlinks, and refuse
   assert.equal(manifest.minimumSystemVersion, '15.0');
   const sums = fs.readFileSync(path.join(output, 'SHA256SUMS'), 'utf8');
   assert.match(sums, /mPDF_1\.2\.3_aarch64\.dmg/);
-  assert.match(sums, /mPDF\.app\/Contents\/MacOS\/mpdf\n/);
+  assert.doesNotMatch(sums, /mPDF\.app\//);
+  assert.equal(
+    manifest.executableSha256,
+    createHash('sha256').update('fixture arm64 binary').digest('hex'),
+  );
   const verifies = ctx.calls.filter(
     (call) => call.program === '/usr/bin/codesign' && call.args[0] === '--verify',
   );
@@ -624,7 +631,7 @@ test('packaging archives the verified app and describes it for the updater', () 
     createHash('sha256')
       .update(fs.readFileSync(path.join(output, name)))
       .digest('hex');
-  assert.deepEqual(fs.readdirSync(output).sort(), [...ASSETS, APP].sort());
+  assert.deepEqual(fs.readdirSync(output).sort(), ASSETS);
   assert.deepEqual(JSON.parse(read('latest.json')), {
     schemaVersion: 1,
     version: '1.2.3',
@@ -643,7 +650,7 @@ test('packaging archives the verified app and describes it for the updater', () 
   assert.deepEqual(manifest.updater, { archive: ARCHIVE, archiveSha256: hash(ARCHIVE) });
   assert.equal(
     read('SHA256SUMS'),
-    [DMG, ARCHIVE, 'latest.json', 'manifest.json', `${APP}/Contents/MacOS/${BINARY}`]
+    [DMG, ARCHIVE, 'latest.json', 'manifest.json']
       .map((name) => `${hash(name)}  ${name}\n`)
       .join(''),
   );
@@ -659,7 +666,7 @@ test('packaging archives the verified app and describes it for the updater', () 
     '-czf',
   ]);
   assert.equal(path.basename(args[5]), ARCHIVE);
-  assert.deepEqual(args.slice(6), ['-C', path.dirname(args[5]), APP]);
+  assert.deepEqual(args.slice(6), ['-C', path.join(root, BUNDLE, 'macos'), APP]);
   assert.deepEqual(tars[1].args.slice(0, 3), ['-xzf', args[5], '-C']);
   const detach = ctx.calls.findIndex(
     (call) => call.program === '/usr/bin/hdiutil' && call.args[0] === 'detach',
@@ -1036,6 +1043,7 @@ test('successful packaging cleans build artifacts once after publishing and unlo
   const result = main(['macos'], ctx);
   assert.deepEqual(seen, [{ target: root, published: true, locked: false }]);
   assert.deepEqual(result.artifacts, { deleted: 3 });
+  assertUnregistered(ctx, root);
   const other = fixture();
   const all = context(other);
   assert.equal(main(['all', '2.3.4'], all).output, 'release/v2.3.4');
@@ -1072,7 +1080,23 @@ test('dry-run, check, tag and failed packaging never clean', () => {
   assert.throws(() => main(['macos'], failed), /invalid signature/);
   assert.throws(() => main(['all'], failed), /invalid signature/);
   assert.deepEqual(failed.cleans, []);
+  assert.deepEqual(unregistrations(ctx), []);
+  assert.deepEqual(unregistrations(failed), Array(2).fill(['-u', path.join(root, BUNDLE, 'macos', APP)]));
 });
+
+/** 패키징에서 만든 세 사본의 등록 해제 경로와 순서를 확인합니다. */
+function assertUnregistered(ctx, root) {
+  const apps = unregistrations(ctx);
+  assert.deepEqual(apps.map(([flag]) => flag), ['-u', '-u', '-u']);
+  assert.match(apps[0][1], /\/mount\/mPDF\.app$/);
+  assert.match(apps[1][1], /\/updater\/mPDF\.app$/);
+  assert.deepEqual(apps[2], ['-u', path.join(root, BUNDLE, 'macos', APP)]);
+}
+
+/** 테스트 실행기가 받은 LaunchServices 명령의 인자를 모읍니다. */
+function unregistrations(ctx) {
+  return ctx.calls.filter(({ program }) => program.endsWith('/lsregister')).map(({ args }) => args);
+}
 
 // --keep-artifacts 는 macos 와 all 모두에서 정리를 건너뜁니다.
 test('--keep-artifacts skips the cleanup for macos and all', () => {
@@ -1083,6 +1107,7 @@ test('--keep-artifacts skips the cleanup for macos and all', () => {
   assert.equal(result.output, 'release/v1.2.3');
   assert.equal(result.artifacts, undefined);
   assert.deepEqual(ctx.cleans, []);
+  assertUnregistered(ctx, root);
   const other = fixture();
   const all = context(other);
   assert.equal(main(['all', '2.3.4', '--keep-artifacts'], all).output, 'release/v2.3.4');
@@ -1367,6 +1392,8 @@ test('publish accepts a release folder without update files', () => {
   const names = [ARCHIVE, 'latest.json'];
   for (const name of names) fs.unlinkSync(path.join(folder, name));
   const sums = path.join(folder, 'SHA256SUMS');
+  // 옛 체크섬에는 정리한 앱 내부의 실행 파일도 남아 있습니다.
+  fs.appendFileSync(sums, `${'a'.repeat(64)}  ${APP}/Contents/MacOS/${BINARY}\n`);
   const lines = fs.readFileSync(sums, 'utf8').split('\n');
   fs.writeFileSync(sums, lines.filter((line) => !names.includes(line.split('  ')[1])).join('\n'));
   const { error, steps } = publish(root, remote);

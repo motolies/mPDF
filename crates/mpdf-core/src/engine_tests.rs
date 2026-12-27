@@ -491,3 +491,186 @@ fn cover_thumbnail_reports_errors_and_closes() {
     ));
     engine.close_document(before).unwrap();
 }
+
+/// 글자층은 다시 그리지 않고 스캔 쪽의 회전과 해상도는 유지합니다.
+#[test]
+fn ocr_render_skips_text_and_respects_rotation() {
+    let _guard = serial();
+    let f = fixture();
+    let engine = &f.engine;
+    let doc = engine.open_document(&f.sample).unwrap().doc_id;
+    assert!(engine.render_ocr_page(doc, 0, 250).unwrap().is_none());
+    engine.close_document(doc).unwrap();
+    let path = f.dir.join("ocr-render.pdf");
+    fs::write(&path, test_pdf::corners_pdf()).unwrap();
+    let doc = engine.open_document(&path).unwrap().doc_id;
+    let bitmap = engine.render_ocr_page(doc, 1, 144).unwrap().unwrap();
+    assert_eq!((bitmap.width, bitmap.height), (600, 400));
+    assert_eq!(&bitmap.rgba[..3], &[0, 0, 0]);
+    engine.close_document(doc).unwrap();
+}
+
+/// OCR 사본의 한글 검색 위치와 보이는 내용, 원본·대상 보호를 확인합니다.
+#[test]
+fn ocr_copy_is_searchable() {
+    use std::sync::{Arc, atomic::AtomicBool};
+    let _serial = serial();
+    let f = fixture();
+    let engine = &f.engine;
+    let target = f.dir.join("ocr-copy.pdf");
+    let original = fs::read(&f.sample).unwrap();
+    let doc = engine.open_document(&f.sample).unwrap().doc_id;
+    let key = engine.ocr_source(doc).unwrap();
+    let layer = vec![(
+        0,
+        vec![crate::types::OcrWord {
+            text: "한글ABC".into(),
+            left: 0.05,
+            top: 0.05,
+            right: 0.2,
+            bottom: 0.08,
+        }],
+    )];
+    let write = |target: &Path, cancelled: bool| {
+        engine.write_ocr_copy(
+            doc,
+            target,
+            layer.clone(),
+            Arc::new(AtomicBool::new(cancelled)),
+            &key,
+        )
+    };
+    assert!(matches!(
+        write(&f.sample, false),
+        Err(CoreError::TargetOpenElsewhere)
+    ));
+    assert!(matches!(write(&target, true), Err(CoreError::Cancelled)));
+    assert!(!target.exists());
+    write(&target, false).unwrap();
+    assert!(write(&target, false).is_err());
+    let new_doc = engine.open_document(&target).unwrap().doc_id;
+    let hits = engine
+        .search(new_doc, "한글ABC", SearchOptions::default(), 0, 1)
+        .unwrap()
+        .hits;
+    assert_eq!(hits.len(), 1);
+    let rect = hits[0].rects[0];
+    assert!(
+        (rect.left - 30.6).abs() < 1.0 && (rect.right - 122.4).abs() < 1.0,
+        "{rect:?}"
+    );
+    assert!(
+        engine.render_tile(tile(doc, 100)).unwrap().rgba
+            == engine.render_tile(tile(new_doc, 101)).unwrap().rgba
+    );
+    // 검색 강조와 같은 위치를 끌어 복사·글자 형광펜에 쓰는 결과를 확인합니다.
+    let at = |x| crate::types::PdfPoint {
+        x,
+        y: (rect.bottom + rect.top) / 2.0,
+    };
+    let selection = engine
+        .text_rects(new_doc, 0, at(rect.left + 1.), at(rect.right - 1.))
+        .unwrap();
+    assert_eq!(selection.text, "한글ABC");
+    assert!(!selection.rects.is_empty());
+    assert_eq!(fs::read(&f.sample).unwrap(), original);
+    engine.close_document(doc).unwrap();
+    engine.close_document(new_doc).unwrap();
+}
+
+/// 별도 저장 핸들을 새로 여는 묶음 경계의 양쪽에서 검색이 되는지 확인합니다.
+#[test]
+fn ocr_copy_multiple_passes() {
+    use std::sync::{Arc, atomic::AtomicBool};
+    let _serial = serial();
+    let f = fixture();
+    let engine = &f.engine;
+    let target = f.dir.join("ocr-multi.pdf");
+    let doc = engine.open_document(&f.many).unwrap().doc_id;
+    let key = engine.ocr_source(doc).unwrap();
+    let count = crate::pages::PASS_PAGE_LOADS as u32 + 1;
+    let layer = (0..count)
+        .map(|page| {
+            (
+                page,
+                vec![crate::types::OcrWord {
+                    text: format!("한글{page}"),
+                    left: 0.1,
+                    top: 0.5,
+                    right: 0.3,
+                    bottom: 0.55,
+                }],
+            )
+        })
+        .collect();
+    engine
+        .write_ocr_copy(doc, &target, layer, Arc::new(AtomicBool::new(false)), &key)
+        .unwrap();
+    let new_doc = engine.open_document(&target).unwrap().doc_id;
+    for page in [0, count - 2, count - 1] {
+        let hits = engine
+            .search(
+                new_doc,
+                &format!("한글{page}"),
+                SearchOptions::default(),
+                page,
+                1,
+            )
+            .unwrap()
+            .hits;
+        assert_eq!(hits.len(), 1);
+    }
+    engine.close_document(doc).unwrap();
+    engine.close_document(new_doc).unwrap();
+}
+
+/// /Rotate 90인 쪽의 표시 위치가 PDF 좌표로 바뀌고, 외부 변경 시 결과를 버립니다.
+#[test]
+fn ocr_copy_rotation_and_source_change() {
+    use std::sync::{Arc, atomic::AtomicBool};
+    let _serial = serial();
+    let f = fixture();
+    let engine = &f.engine;
+    let source = f.dir.join("ocr-rotated-input.pdf");
+    let target = f.dir.join("ocr-rotated.pdf");
+    fs::write(&source, test_pdf::corners_pdf()).unwrap();
+    let doc = engine.open_document(&source).unwrap().doc_id;
+    let key = engine.ocr_source(doc).unwrap();
+    let write = |path: &Path| {
+        engine.write_ocr_copy(
+            doc,
+            path,
+            vec![(
+                1,
+                vec![crate::types::OcrWord {
+                    text: "회전".into(),
+                    left: 0.2,
+                    top: 0.3,
+                    right: 0.4,
+                    bottom: 0.4,
+                }],
+            )],
+            Arc::new(AtomicBool::new(false)),
+            &key,
+        )
+    };
+    write(&target).unwrap();
+    let new_doc = engine.open_document(&target).unwrap().doc_id;
+    let hits = engine
+        .search(new_doc, "회전", SearchOptions::default(), 1, 1)
+        .unwrap()
+        .hits;
+    assert_eq!(hits.len(), 1);
+    let rects = &hits[0].rects;
+    assert!(
+        rects.iter().any(|r| (r.bottom - 60.).abs() < 1.)
+            && rects.iter().any(|r| (r.top - 120.).abs() < 1.),
+        "{rects:?}"
+    );
+    let changed = f.dir.join("ocr-changed.pdf");
+    fs::write(&source, test_pdf::sample_pdf()).unwrap();
+    assert!(matches!(write(&changed), Err(CoreError::FileChanged)));
+    assert!(!changed.exists());
+    engine.close_document(doc).unwrap();
+    engine.close_document(new_doc).unwrap();
+}

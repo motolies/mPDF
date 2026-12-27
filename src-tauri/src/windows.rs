@@ -323,8 +323,23 @@ pub fn handle_destroyed<R: Runtime>(window: &Window<R>) {
     let (app, label) = (window.app_handle(), window.label());
     app.state::<CloseWatch>().forget(label);
     app.state::<PendingFiles>().not_ready(label);
+    let registry = app.state::<WindowRegistry>();
+    let quitting = lock(&registry.0)
+        .flow
+        .as_ref()
+        .is_some_and(|f| f.others.is_none());
     if let Some(next) = forget_window(app, label) {
         request_close(app, next);
+    } else if registry.target().is_none()
+        && let Some(scan) = app.get_webview_window("scan")
+    {
+        if quitting {
+            crate::scan::shutdown(app);
+        } else if app.state::<crate::scan::State>().busy() || scan.is_visible().unwrap_or(false) {
+            crate::scan::show(app)
+        } else {
+            let _ = scan.destroy();
+        }
     }
 }
 
@@ -396,6 +411,8 @@ pub fn close_target<R: Runtime>(app: &AppHandle<R>) {
 pub fn quit<R: Runtime>(app: &AppHandle<R>) {
     if let Some(label) = app.state::<WindowRegistry>().begin_quit() {
         request_close(app, label);
+    } else {
+        crate::scan::shutdown(app)
     }
 }
 

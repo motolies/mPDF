@@ -517,117 +517,8 @@ pub fn linked_pdf() -> Vec<u8> {
     b.finish(catalog)
 }
 
-/// 윤곽이 하나도 없는(모든 글리프가 빈) TrueType 글꼴을 만듭니다.
-///
-/// OCR 텍스트 층에 흔히 쓰이는 Tesseract `GlyphLessFont` 와 같은 구조입니다. 이런 글꼴은 PDFium 의
-/// 글리프 윤곽 기준 글자 상자가 넓이 0 이 되어, 윤곽 기준 사각형(`FPDFText_GetRect`)으로는 강조할 수
-/// 없습니다. 글자 폭은 PDF 의 `/DW` 가 정하고 높이는 글꼴 설명의 `/Ascent`·`/Descent` 가 정합니다.
-pub fn glyphless_ttf(num_glyphs: u16) -> Vec<u8> {
-    let u16b = |v: u16| v.to_be_bytes().to_vec();
-    let i16b = |v: i16| v.to_be_bytes().to_vec();
-    let u32b = |v: u32| v.to_be_bytes().to_vec();
-    let cat = |parts: Vec<Vec<u8>>| parts.concat();
-
-    let head = cat(vec![
-        u32b(0x0001_0000),
-        u32b(0x0001_0000),
-        u32b(0),
-        u32b(0x5F0F_3CF5),
-        u16b(0x000B),
-        u16b(1000),
-        vec![0; 16],
-        i16b(0),
-        i16b(-200),
-        i16b(1000),
-        i16b(800),
-        u16b(0),
-        u16b(8),
-        i16b(2),
-        i16b(0),
-        i16b(0),
-    ]);
-    let hhea = cat(vec![
-        u32b(0x0001_0000),
-        i16b(800),
-        i16b(-200),
-        i16b(0),
-        u16b(1000),
-        i16b(0),
-        i16b(0),
-        i16b(0),
-        i16b(1),
-        i16b(0),
-        i16b(0),
-        vec![0; 8],
-        i16b(0),
-        u16b(num_glyphs),
-    ]);
-    let maxp = cat(vec![
-        u32b(0x0001_0000),
-        u16b(num_glyphs),
-        vec![0; 8],
-        u16b(2),
-        vec![0; 18],
-    ]);
-    let hmtx: Vec<u8> = (0..num_glyphs)
-        .flat_map(|_| cat(vec![u16b(1000), i16b(0)]))
-        .collect();
-    let loca = vec![0_u8; (num_glyphs as usize + 1) * 2];
-    let glyf = vec![0_u8; 4];
-    let cmap = cat(vec![u16b(0), u16b(0)]);
-    let name = cat(vec![u16b(0), u16b(0), u16b(6)]);
-    let post = cat(vec![
-        u32b(0x0003_0000),
-        u32b(0),
-        i16b(-100),
-        i16b(50),
-        vec![0; 20],
-    ]);
-
-    // 표 이름 순서(ASCII)대로 둡니다.
-    let tables: Vec<(&[u8; 4], Vec<u8>)> = vec![
-        (b"cmap", cmap),
-        (b"glyf", glyf),
-        (b"head", head),
-        (b"hhea", hhea),
-        (b"hmtx", hmtx),
-        (b"loca", loca),
-        (b"maxp", maxp),
-        (b"name", name),
-        (b"post", post),
-    ];
-    let count = tables.len() as u16;
-    let mut power = 1_u16;
-    let mut selector = 0_u16;
-    while power * 2 <= count {
-        power *= 2;
-        selector += 1;
-    }
-    let mut out = cat(vec![
-        u32b(0x0001_0000),
-        u16b(count),
-        u16b(power * 16),
-        u16b(selector),
-        u16b(count * 16 - power * 16),
-    ]);
-    let mut offset = 12 + 16 * tables.len();
-    let mut body = Vec::new();
-    for (tag, data) in &tables {
-        let mut padded = data.clone();
-        padded.resize(data.len().div_ceil(4) * 4, 0);
-        let checksum = padded.as_chunks::<4>().0.iter().fold(0_u32, |sum, word| {
-            sum.wrapping_add(u32::from_be_bytes(*word))
-        });
-        out.extend_from_slice(*tag);
-        out.extend(u32b(checksum));
-        out.extend(u32b(offset as u32));
-        out.extend(u32b(data.len() as u32));
-        offset += padded.len();
-        body.extend(padded);
-    }
-    out.extend(body);
-    out
-}
+// 셸과 통합 시험도 이 파일을 독립적으로 포함하므로 코어의 글꼴 생성 코드를 같이 읽습니다.
+include!("ocr_font.rs");
 
 /// [`glyphless_pdf`] 의 첫 줄입니다(왼쪽 아래 72,700, 24pt, 글자 폭 1em).
 pub const GLYPHLESS_LINE: &str = "자바스크립트 검색";
@@ -677,7 +568,7 @@ pub fn glyphless_pdf() -> Vec<u8> {
     }
     cmap.push_str("endbfchar\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n");
 
-    let font_bytes = glyphless_ttf(chars.len() as u16 + 1);
+    let font_bytes = ocr_ttf(Some(chars.len() as u16 + 1));
     let font_file = b.add_stream(&format!("/Length1 {}", font_bytes.len()), &font_bytes);
     let descriptor = b.add(format!(
         "<< /Type /FontDescriptor /FontName /GlyphLessFont /Flags 5 /FontBBox [0 -200 1000 800] \

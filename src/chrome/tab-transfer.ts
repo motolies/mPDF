@@ -4,6 +4,7 @@
 // - 받기: 내용 받기 → 잠긴 탭 만들기 → 확정 → 잠금 풀기 → (합치기가 아니면) 창을 앞으로 가져오기. 어디서든 실패하면 만들던 탭을 치우고 셸에 알립니다.
 //   확정 전의 편집은 실패하면 사라지므로, 받는 창의 탭도 확정할 때까지 잠급니다.
 // - 탭을 모두 내주어 빈 창은 스스로 닫습니다. 사용자가 탭을 닫아 빈 창은 지금처럼 시작 화면을 보입니다.
+import { keepOcrSource } from './ocr';
 import { getBackend, toIpcError, type Backend, type DocId, type TransferTarget } from '../ipc';
 import { confirmCloseOverview } from '../pages/actions';
 import { hasPendingEdits, usePagesStore } from '../pages/pages-store';
@@ -105,6 +106,7 @@ async function endBookmarkRename(tabId: string): Promise<void> {
  * 기다리는 사이 새로 바뀐 것이 있으면 처음부터 다시 합니다.
  */
 async function prepareDeparture(tabId: string): Promise<'ready' | 'cancelled' | 'failed'> {
+  if (keepOcrSource(tabId)) return 'cancelled';
   for (;;) {
     if (!findTab(tabId) || isWindowClosing()) return 'cancelled';
     if (useAnnotStore.getState().recovery.some((prompt) => prompt.tabId === tabId)) {

@@ -13,6 +13,7 @@ import type {
   IncomingTransfer,
   MenuCommand,
   OutlineNode,
+  OcrProgress,
   PageEdit,
   PageInfo,
   PageLink,
@@ -311,6 +312,12 @@ export interface Backend {
    * 지원하지 않는 운영체제에서는 `unsupported` 오류로 거부됩니다.
    */
   recognizeText(request: RegionRequest): Promise<string>;
+
+  /** 저장된 문서의 지정 범위를 인식합니다. 인식한 쪽이 없으면 사본을 만들지 않습니다. */
+  startDocumentOcr(docId: DocId, targetPath: string, ranges: PageRange[], jobId: string,
+    onProgress: (progress: OcrProgress) => void): Promise<OcrProgress>;
+  /** 취소 요청 후에도 시작 명령이 끝날 때까지 작업 상태를 유지합니다. */
+  cancelDocumentOcr(jobId: string): Promise<void>;
   /** 글자를 클립보드에 넣습니다. */
   copyText(text: string): Promise<void>;
   /** 쪽의 한 영역을 그려 그림으로 클립보드에 넣습니다. */

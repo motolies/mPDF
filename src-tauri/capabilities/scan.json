@@ -1,0 +1,5 @@
+{
+  "identifier": "scan",
+  "windows": ["scan"],
+  "permissions": ["core:event:default", "dialog:allow-open", "dialog:allow-save", "dialog:allow-message"]
+}

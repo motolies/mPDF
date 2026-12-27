@@ -157,6 +157,12 @@ export function describeError(code: ErrorCode, situation: ErrorSituation): Error
         hint: '편집한 쪽과 파일의 쪽이 달라 저장하지 않았습니다. 탭을 닫고 파일을 다시 열어 주세요.',
       };
 
+    case 'ocr-busy':
+      return { title: '다른 창에서 문서 글자를 인식하고 있습니다.', hint: '완료 후 다시 시도해 주세요.' };
+
+    case 'target-exists':
+      return { title: '이미 있는 파일에는 저장할 수 없습니다.', hint: '새 파일 이름을 골라 주세요.' };
+
     case 'target-open-elsewhere':
       return { title: '저장하려는 파일이 다른 탭에서 열려 있습니다.', hint: '그 탭을 닫거나 다른 이름을 골라 주세요.' };
 

@@ -119,6 +119,10 @@ pub enum ErrorKind {
     AlreadyOpen,
     /// 닫아 달라고 한 창 가운데 하나가 닫기를 거절했습니다. 코어가 아니라 셸이 냅니다.
     CloseDeclined,
+    /// 새 사본을 만들 경로에 파일이 이미 있습니다.
+    TargetExists,
+    /// 다른 창에서 이미 문서 인식을 실행 중입니다.
+    OcrBusy,
     /// 요청이 취소됐습니다.
     Cancelled,
     /// PDF 엔진을 쓸 수 없습니다(라이브러리 없음·바인딩 실패·워커 종료).
@@ -322,6 +326,8 @@ mod tests {
             (ErrorKind::TargetOpenElsewhere, "target-open-elsewhere"),
             (ErrorKind::AlreadyOpen, "already-open"),
             (ErrorKind::CloseDeclined, "close-declined"),
+            (ErrorKind::TargetExists, "target-exists"),
+            (ErrorKind::OcrBusy, "ocr-busy"),
             (ErrorKind::Cancelled, "cancelled"),
             (ErrorKind::EngineUnavailable, "engine-unavailable"),
             (ErrorKind::Unsupported, "unsupported"),

@@ -10,6 +10,7 @@ import type { RecentFile } from '../ipc';
 import { isStartCovering, useDocsStore, useSettingsStore, type AppearanceSettings } from '../store';
 import { CoverThumb } from './CoverThumb';
 import { focusStartScreen, lastInputKind } from './focus-document';
+import { openScan } from '../scan/bridge';
 import { BackIcon, CloseIcon, ListViewIcon, MoreIcon, OpenIcon, StarIcon, ThumbnailsIcon } from './icons';
 import { MenuButton, type MenuEntry } from './MenuButton';
 import { formatCombo, isMacPlatform } from './shortcuts';
@@ -118,6 +119,7 @@ export function StartScreen() {
       <div {...rootProps} className="start start--empty">
         <p className="start__lead">PDF 파일을 열거나 창에 끌어다 놓으세요.</p>
         {openButton}
+          <button className="start__return" onClick={() => openScan(false, true)}>북스캔 작업…</button>
         {returnButton}
       </div>
     );
@@ -130,6 +132,7 @@ export function StartScreen() {
         <div className="start__head">
           {returnButton}
           {openButton}
+          <button className="start__return" onClick={() => openScan(false, true)}>북스캔 작업…</button>
           <p className="start__lead">PDF 파일을 창에 끌어다 놓아도 열립니다.</p>
           <ViewSwitch view={view} />
         </div>

@@ -1,5 +1,5 @@
 // Tauri 명령을 부르는 실제 백엔드입니다. 명령 정의는 `src-tauri/src/commands.rs` 에 있습니다.
-import { type InvokeArgs, invoke } from '@tauri-apps/api/core';
+import { Channel, type InvokeArgs, invoke } from '@tauri-apps/api/core';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -71,6 +71,7 @@ function toBytes(payload: unknown): Uint8Array {
  * Rust `menu.rs` 의 `COMMANDS` 표는 이 값들 가운데 실제 메뉴 항목을 둔 것만 담습니다.
  */
 const MENU_COMMANDS: Record<MenuCommand, true> = {
+  scan: true,
   'close-tab': true,
   save: true,
   'save-as': true,
@@ -463,6 +464,9 @@ export function createTauriBackend(): Backend {
     setDocSettings: (path, settings) => call('set_doc_settings', { path, settings }),
     pageLinks: (docId, page) => call('page_links', { docId, page }),
     regionText: (docId, page, rect) => call('region_text', { docId, page, rect }),
+    startDocumentOcr: (docId, targetPath, ranges, jobId, onProgress) =>
+      call('start_document_ocr', { docId, targetPath, ranges, jobId, onProgress: new Channel(onProgress) }),
+    cancelDocumentOcr: (jobId) => call('cancel_document_ocr', { jobId }),
     recognizeText: (request) => call('recognize_text', { request }),
     copyText: (text) => call('copy_text', { text }),
     copyImage: (request) => call('copy_image', { request }),

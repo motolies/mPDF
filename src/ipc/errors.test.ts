@@ -16,6 +16,8 @@ const ALL_CODES: ErrorCode[] = [
   'target-open-elsewhere',
   'already-open',
   'close-declined',
+  'ocr-busy',
+  'target-exists',
   'cancelled',
   'engine-unavailable',
   'unsupported',

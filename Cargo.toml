@@ -1,11 +1,11 @@
 [workspace]
 resolver = "3"
-members = ["src-tauri", "crates/mpdf-core", "crates/mpdf-update"]
+members = ["crates/mpdf-scan", "src-tauri", "crates/mpdf-core", "crates/mpdf-update"]
 # 스파이크 프로젝트는 각자 독립적으로 빌드합니다.
 exclude = ["spikes"]
 
 [workspace.package]
-version = "0.7.1"
+version = "0.8.0"
 edition = "2024"
 license = "MIT"
 publish = false
@@ -68,3 +68,13 @@ codegen-units = 1
 lto = true
 opt-level = "s"
 strip = true
+
+# 개발 앱에서도 원본 디코딩과 미리보기 리사이즈가 쪽 이동을 막지 않게 합니다.
+[profile.dev.package.mpdf-scan]
+opt-level = 3
+
+[profile.dev.package.image]
+opt-level = 3
+
+[profile.dev.package.zune-jpeg]
+opt-level = 3

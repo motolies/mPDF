@@ -87,16 +87,18 @@ function tomlVersion(text, sectionName, version) {
   return text.slice(0, from) + updated + text.slice(to);
 }
 
-/** 워크스페이스 내부 crate 이름을 실제 매니페스트(`src-tauri`, `crates/*`)에서 얻습니다. `spikes/` 는 워크스페이스 밖입니다. */
+/** 워크스페이스 버전을 상속하는 crate 이름을 실제 매니페스트(`src-tauri`, `crates/*`)에서 얻습니다. `spikes/` 는 워크스페이스 밖입니다. */
 function internalCrates(root) {
   const files = ['src-tauri/Cargo.toml'];
   for (const entry of fs.readdirSync(path.join(root, 'crates'), { withFileTypes: true }))
     if (entry.isDirectory() && fs.existsSync(path.join(root, 'crates', entry.name, 'Cargo.toml')))
       files.push(`crates/${entry.name}/Cargo.toml`);
-  return files.map((file) => {
+  return files.flatMap((file) => {
     const text = fs.readFileSync(path.join(root, file), 'utf8');
     const bounds = section(text, 'package');
-    const name = /^name\s*=\s*"([^"]+)"/m.exec(text.slice(bounds.from, bounds.to))?.[1];
+    const pkg = text.slice(bounds.from, bounds.to);
+    if (!/^version\.workspace\s*=\s*true\b/m.test(pkg)) return [];
+    const name = /^name\s*=\s*"([^"]+)"/m.exec(pkg)?.[1];
     if (!name) throw new Error(`Missing package name: ${file}`);
     return name;
   });
@@ -391,6 +393,20 @@ export function verifyApp(run, app, expected, scratch) {
   return { binarySha256: sha256(binary), bundleVersion: expected.version };
 }
 
+/** 빌드·검증용 사본만 Finder의 열기 후보에서 빼고, 실패해도 마운트 해제와 정리를 계속합니다. */
+function unregisterApp(run, app) {
+  try {
+    if (!fs.existsSync(app) || fs.realpathSync(app) !== app) return;
+    const tool =
+      '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister';
+    run(tool, ['-u', app]);
+  } catch (error) {
+    // 아직 등록되지 않은 사본은 kLSApplicationNotFoundErr를 반환합니다.
+    if (/\bscan .*: -10814\b/.test(error.message)) return;
+    console.error(`Warning: could not unregister ${app}: ${error.message}`);
+  }
+}
+
 /** DMG 를 읽기 전용으로 붙여 안에 든 앱까지 확인한 뒤 반드시 해제합니다. */
 export function verifyDmg(run, dmg, expected, scratch, appInfo) {
   run('/usr/bin/hdiutil', ['verify', dmg]);
@@ -406,7 +422,10 @@ export function verifyDmg(run, dmg, expected, scratch, appInfo) {
     if (contents.binarySha256 !== appInfo.binarySha256)
       throw new Error('DMG contains a different application binary.');
   } finally {
-    if (mounted) run('/usr/bin/hdiutil', ['detach', mount]);
+    if (mounted) {
+      unregisterApp(run, path.join(mount, APP));
+      run('/usr/bin/hdiutil', ['detach', mount]);
+    }
   }
 }
 
@@ -540,11 +559,12 @@ function packageMacos(ctx, info) {
   const output = path.join(releases, info.tag);
   if (fs.existsSync(output)) throw new Error(`Release already exists: release/${info.tag}`);
   const { fd, lock } = acquireReleaseLock(releases);
+  const buildRoot = path.join(root, 'target');
+  const bundle = path.join(buildRoot, TARGET, 'release/bundle');
+  const app = path.join(bundle, 'macos', APP);
   let stage;
   try {
     stage = fs.mkdtempSync(path.join(releases, `.staging-${info.tag}-`));
-    const buildRoot = path.join(root, 'target');
-    const bundle = path.join(buildRoot, TARGET, 'release/bundle');
     fs.rmSync(bundle, { recursive: true, force: true });
     run(
       'pnpm',
@@ -566,15 +586,7 @@ function packageMacos(ctx, info) {
         stdio: 'inherit',
       },
     );
-    const app = path.join(stage, APP);
     const dmgName = `${PRODUCT}_${info.version}_aarch64.dmg`;
-    fs.cpSync(path.join(bundle, 'macos', APP), app, {
-      recursive: true,
-      preserveTimestamps: true,
-      dereference: false,
-      verbatimSymlinks: true,
-      errorOnExist: true,
-    });
     fs.copyFileSync(
       path.join(bundle, 'dmg', dmgName),
       path.join(stage, dmgName),
@@ -592,6 +604,7 @@ function packageMacos(ctx, info) {
       createUpdaterArchive(run, app, archive);
       verifyUpdaterArchive(run, archive, expected, scratch, appInfo);
     } finally {
+      unregisterApp(run, path.join(scratch, 'updater', APP));
       fs.rmSync(scratch, { recursive: true, force: true });
     }
     if (
@@ -630,19 +643,16 @@ function packageMacos(ctx, info) {
       updater: { archive: UPDATE_ARCHIVE, archiveSha256 },
     };
     fs.writeFileSync(path.join(stage, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-    const sums = [
-      dmgName,
-      UPDATE_ARCHIVE,
-      UPDATE_MANIFEST,
-      'manifest.json',
-      `${APP}/Contents/MacOS/${EXECUTABLE}`,
-    ].map((name) => `${sha256(path.join(stage, name))}  ${name}\n`);
+    const sums = [dmgName, UPDATE_ARCHIVE, UPDATE_MANIFEST, 'manifest.json'].map(
+      (name) => `${sha256(path.join(stage, name))}  ${name}\n`,
+    );
     fs.writeFileSync(path.join(stage, 'SHA256SUMS'), sums.join(''));
     if (fs.existsSync(output)) throw new Error(`Release already exists: release/${info.tag}`);
     fs.renameSync(stage, output);
     stage = undefined;
     return { ...info, output: path.relative(root, output) };
   } finally {
+    unregisterApp(run, app);
     if (stage) fs.rmSync(stage, { recursive: true, force: true });
     fs.closeSync(fd);
     fs.unlinkSync(lock);
