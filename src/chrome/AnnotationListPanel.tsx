@@ -11,6 +11,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 
 import type { Annotation } from '../ipc';
+import type { AnnotationFilter } from '../store/annots';
 import { fileNameOf, jumpTo, useAnnotStore, useDocView, type DocTab } from '../store';
 import { setActivePane, useActivePane } from '../viewer/panes';
 import { exportAnnotatedPages, exportAnnotationSummary } from './annot-export';
@@ -28,7 +29,6 @@ import {
   stickyHeaderAt,
   toggleInSet,
   type AnnotationFacets,
-  type AnnotationFilter,
 } from './annot-list-rows';
 import { endTextEditing } from './close-flow';
 import { canDeleteAnnotation, confirmDeleteAnnotations } from './delete-confirm';
@@ -65,7 +65,8 @@ export function AnnotationListPanel({ tab }: { tab: DocTab }) {
   const [viewport, setViewport] = useState(0);
   const [scrollTop, setScrollTop] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
-  const [chosenFilter, setChosenFilter] = useState<AnnotationFilter>(NO_FILTER);
+  const chosenFilter = useAnnotStore((state) => state.listFilters.get(tab.id) ?? NO_FILTER);
+  const setChosenFilter = (next: AnnotationFilter) => useAnnotStore.getState().setListFilter(tab.id, next);
 
   useEffect(() => {
     void useAnnotStore.getState().loadAllAnnotations(tab.id);

@@ -219,6 +219,18 @@ describe('주석', () => {
     useAnnotStore.getState().commit(tabId, [{ type: 'create', annotation: square('two') }]);
     expect(await settleTab(tabId)).toBe(false);
   });
+
+  it('주석 목록의 검색 조건이 그대로 가고, 조건이 없던 탭에는 만들지 않습니다', async () => {
+    const tabId = await openWithAnnots();
+    const filter = { query: '단원 2', kinds: new Set(['note'] as const), colors: new Set(['#ffd400']) };
+    useAnnotStore.getState().setListFilter(tabId, filter);
+    const moved = await moveToOtherWindow(tabId);
+    expect(useAnnotStore.getState().listFilters.get(moved)).toEqual(filter);
+
+    resetStores();
+    const plain = await moveToOtherWindow(await openWithAnnots('/b.pdf'));
+    expect(useAnnotStore.getState().listFilters.has(plain)).toBe(false);
+  });
 });
 
 describe('책갈피와 문서 상태 묶음', () => {

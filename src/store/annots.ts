@@ -87,7 +87,7 @@ interface TabData {
 
 /**
  * 다른 창에 넘기는 탭의 주석 상태입니다(JSON 으로 왕복). 화면에 보일 주석은 `saved` 위에 `pending` 을 겹쳐 다시 만듭니다.
- * 고른 주석과 편집 대상은 도구가 창마다 다르므로 넘기지 않습니다.
+ * 목록 패널의 검색 조건도 함께 넘깁니다. 고른 주석과 편집 대상은 도구가 창마다 다르므로 넘기지 않습니다.
  */
 export interface AnnotTabSnapshot {
   saved: Array<[page: number, annotations: Annotation[]]>;
@@ -98,6 +98,8 @@ export interface AnnotTabSnapshot {
   savedPosition: string | null;
   /** 목록 패널용 전체 읽기를 마쳤는지 여부입니다. 읽는 중이었으면 받은 창이 처음부터 다시 읽습니다. */
   listed: boolean;
+  /** 목록 패널의 검색 조건입니다. Set 은 JSON 으로 왕복하지 못해 배열로 담고, 조건이 없으면 넣지 않습니다. */
+  filter?: { kinds: AnnotKind[]; colors: string[]; query: string };
 }
 
 /** 목록 패널용 전체 읽기 진행 상태입니다. */
@@ -115,12 +117,23 @@ export interface RecoveryPrompt {
   count: number;
 }
 
+/** 목록 필터입니다. 비어 있는 묶음은 거르지 않습니다(종류끼리·색끼리는 '또는', 묶음 사이는 '그리고'). */
+export interface AnnotationFilter {
+  kinds: ReadonlySet<AnnotKind>;
+  /** 소문자로 맞춘 색(`colorKey`)입니다. */
+  colors: ReadonlySet<string>;
+  query: string;
+}
+
 /** 스토어 전체 상태입니다. 계약(`AnnotStore`)에 화면 크롬이 쓰는 몇 가지를 더했습니다. */
 export interface AnnotState extends AnnotStore {
   /** 도구별 마지막 모양을 저장소에서 다시 읽습니다(다른 창의 변경 반영). 다른 창에 다시 알리지 않습니다. */
   reloadStyles(): void;
   /** 탭 id → 목록 패널용 전체 읽기 진행 상태입니다. */
   listings: ReadonlyMap<string, AnnotListing>;
+  /** 패널을 닫아도 유지하고 탭을 닫으면 버리는 주석 발췌 조건입니다. */
+  listFilters: ReadonlyMap<string, AnnotationFilter>;
+  setListFilter(tabId: string, filter: AnnotationFilter): void;
   /** 복구를 물어야 하는 탭들입니다(먼저 연 것부터). */
   recovery: readonly RecoveryPrompt[];
 
@@ -483,7 +496,13 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
     styles: loadStyles(),
     tabs: new Map(),
     listings: new Map(),
+    listFilters: new Map(),
     recovery: [],
+
+    setListFilter: (tabId, filter) => {
+      if (!get().tabs.has(tabId)) return;
+      set({ listFilters: new Map(get().listFilters).set(tabId, filter) });
+    },
 
     setTool: (tool) => changeTool(tool),
 
@@ -900,12 +919,14 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
 });
 
 /** 다른 창에서 받아 둔 상태입니다(탭 id → 내부 자료). 탭이 생기면 옮기고 지웁니다. */
-const adopted = new Map<string, { data: TabData; listed: boolean }>();
+const adopted = new Map<string, { data: TabData; listed: boolean; filter?: AnnotationFilter }>();
 
 /** 탭의 주석 상태를 넘길 모양으로 꺼냅니다. 보내지 못한 연산이 없어야 합니다(`settleTab`). 탭이 없으면 null 입니다. */
 export function exportAnnotTab(tabId: string): AnnotTabSnapshot | null {
   const data = tabData.get(tabId);
   if (!data) return null;
+  const { listings, listFilters } = useAnnotStore.getState();
+  const filter = listFilters.get(tabId);
   return {
     saved: [...data.saved],
     pending: data.pending,
@@ -913,7 +934,8 @@ export function exportAnnotTab(tabId: string): AnnotTabSnapshot | null {
     redo: data.redo,
     position: data.position,
     savedPosition: data.savedPosition,
-    listed: useAnnotStore.getState().listings.get(tabId)?.status === 'done',
+    listed: listings.get(tabId)?.status === 'done',
+    ...(filter && { filter: { kinds: [...filter.kinds], colors: [...filter.colors], query: filter.query } }),
   };
 }
 
@@ -923,6 +945,7 @@ export function exportAnnotTab(tabId: string): AnnotTabSnapshot | null {
  * 다른 단계와 우연히 같아져 미저장이 아닌 것으로 보이지 않게 합니다.
  */
 export function importAnnotTab(tabId: string, docId: number, snapshot: AnnotTabSnapshot): void {
+  const { filter } = snapshot;
   const ids = new Map<string, string>([['base', 'base']]);
   const renew = (id: string): string => {
     const known = ids.get(id);
@@ -944,6 +967,7 @@ export function importAnnotTab(tabId: string, docId: number, snapshot: AnnotTabS
       listingStarted: snapshot.listed,
     },
     listed: snapshot.listed,
+    ...(filter && { filter: { kinds: new Set(filter.kinds), colors: new Set(filter.colors), query: filter.query } }),
   });
 }
 
@@ -978,6 +1002,7 @@ function syncWithDocs(tabs: readonly DocTab[]): void {
   let changed = false;
   const nextTabs = new Map(state.tabs);
   const nextListings = new Map(state.listings);
+  const listFilters = new Map(state.listFilters);
   let recovery = state.recovery;
 
   for (const tab of tabs) {
@@ -989,6 +1014,7 @@ function syncWithDocs(tabs: readonly DocTab[]): void {
       nextTabs.set(tab.id, tabStateOf(received.data));
       const totalPages = tab.doc.pageCount;
       if (received.listed) nextListings.set(tab.id, { status: 'done', scannedPages: totalPages, totalPages });
+      if (received.filter) listFilters.set(tab.id, received.filter);
       changed = true;
       continue;
     }
@@ -1005,10 +1031,11 @@ function syncWithDocs(tabs: readonly DocTab[]): void {
     tabData.delete(tabId);
     nextTabs.delete(tabId);
     nextListings.delete(tabId);
+    listFilters.delete(tabId);
     recovery = recovery.filter((prompt) => prompt.tabId !== tabId);
     changed = true;
   }
-  if (changed) useAnnotStore.setState({ tabs: nextTabs, listings: nextListings, recovery });
+  if (changed) useAnnotStore.setState({ tabs: nextTabs, listings: nextListings, listFilters, recovery });
 }
 
 useDocsStore.subscribe((state, previous) => {
@@ -1041,6 +1068,7 @@ export function resetAnnotStore(): void {
     styles: loadStyles(),
     tabs: new Map(),
     listings: new Map(),
+    listFilters: new Map(),
     recovery: [],
   });
   syncWithDocs(useDocsStore.getState().tabs);

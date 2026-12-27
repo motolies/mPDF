@@ -1060,6 +1060,20 @@ describe('모양 기억과 탭 정리', () => {
     expect(strokeWidthLimits(['ink', 'marker'])).toEqual({ min: 4, max: 12 });
   });
 
+  it('주석 검색과 발췌 조건은 문서별로 유지하고 탭을 닫으면 지웁니다', async () => {
+    setBackend(annotBackend().backend);
+    const first = await openTab();
+    const filter = { query: '단원 2', colors: new Set(['#ffd400']), kinds: new Set(['note'] as const) };
+    useAnnotStore.getState().setListFilter(first, filter);
+    const second = await openTab('/b.pdf');
+    expect(useAnnotStore.getState().listFilters.has(second)).toBe(false);
+    useDocsStore.getState().activateTab(first);
+    expect(useAnnotStore.getState().listFilters.get(first)).toEqual(filter);
+    expect(useDocsStore.getState().tabs.find((tab) => tab.id === first)?.dirty).toBe(false);
+    await useDocsStore.getState().closeTab(first);
+    expect(useAnnotStore.getState().listFilters.has(first)).toBe(false);
+  });
+
   it('탭이 닫히면 그 탭의 주석 상태를 지웁니다', async () => {
     setBackend(annotBackend().backend);
     const tabId = await openTab();

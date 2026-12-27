@@ -1,19 +1,12 @@
 // 주석 목록 패널의 줄 계산입니다(쪽 머리줄 + 주석 줄, 종류·색·내용 필터, 위에 붙는 머리줄).
 import type { AnnotKind, Annotation } from '../ipc';
+import type { AnnotationFilter } from '../store/annots';
 import { ALL_KINDS, COLOR_PRESETS } from '../store/annot-styles';
 import { KIND_LABELS } from './annot-meta';
 import { scrollToRow } from './virtual-list';
 
 /** 목록의 한 줄입니다. */
 export type AnnotationRow = { type: 'header'; page: number; count: number } | { type: 'item'; annotation: Annotation };
-
-/** 목록 필터입니다. 비어 있는 묶음은 거르지 않습니다(종류끼리·색끼리는 '또는', 묶음 사이는 '그리고'). */
-export interface AnnotationFilter {
-  kinds: ReadonlySet<AnnotKind>;
-  /** 소문자로 맞춘 색(`colorKey`)입니다. */
-  colors: ReadonlySet<string>;
-  query: string;
-}
 
 /** 거르지 않는 필터입니다. */
 export const NO_FILTER: AnnotationFilter = { kinds: new Set(), colors: new Set(), query: '' };
