@@ -72,10 +72,10 @@ function annotationsDirty(tabId: string): boolean {
   return Boolean(useAnnotStore.getState().tabs.get(tabId)?.dirty);
 }
 
-/** 뷰어의 현재 쪽입니다. 뷰어가 없으면 개요의 포커스 쪽, 그것도 없으면 0 입니다. */
+/** 쪽 편집 후 복원할 기본 화면의 현재 쪽입니다. 뷰어가 없으면 개요의 포커스 쪽, 그것도 없으면 0 입니다. */
 function currentPage(tabId: string): number {
   try {
-    const view = getViewer(tabId)?.getSavedView();
+    const view = getViewer(tabId, 'primary')?.getSavedView();
     if (view) return view.page;
   } catch (error) {
     console.warn('현재 쪽을 읽지 못했습니다', error);
@@ -256,7 +256,7 @@ export async function applyPageEditsFlow(tabId: string, mode: ApplyMode): Promis
 async function moveViewerTo(tabId: string, page: number): Promise<void> {
   await nextFrame();
   await nextFrame();
-  const viewer = getViewer(tabId);
+  const viewer = getViewer(tabId, 'primary');
   viewer?.invalidate();
   viewer?.goToPage(page);
 }

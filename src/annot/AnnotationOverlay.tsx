@@ -37,6 +37,7 @@ import {
 } from '../ipc';
 import type { ViewPoint, ViewRect } from '../lib/coords';
 import type { PageOverlayContext } from '../viewer/contract';
+import { getActivePane, useActivePane } from '../viewer/panes';
 import type { Tool } from './contract';
 import { editCapabilities, handlePosition, moveAnnotations, resizeAnnotation, touchModified, type HandleId } from './edit';
 import { ERASER_RADIUS_PX, eraseAlong, eraseOps, erasePreview, NO_ERASE_MARKS, type EraseMarks } from './eraser';
@@ -245,6 +246,7 @@ function ConnectedOverlay(context: PageOverlayContext): ReactNode {
     if (!loaded) annotStore().getState().ensurePage(tab.id, page);
   }, [loaded, tab.id, page]);
   if (!pageInfo) return null;
+  if (context.pane === 'reference') return <ReferenceOverlay {...context} pageInfo={pageInfo} />;
   return <OverlaySurface {...context} pageInfo={pageInfo} />;
 }
 
@@ -260,6 +262,74 @@ function warnMissingStore(): void {
 /** 뷰어의 `renderPageOverlay` 로 그대로 넘길 수 있는 고정 함수입니다(같은 함수라 쪽이 다시 그려지지 않음). */
 export function renderAnnotationOverlay(context: PageOverlayContext): ReactNode {
   return <AnnotationOverlay {...context} />;
+}
+
+/** 참고 화면은 같은 쪽 배열만 구독합니다. 선택·입력·끌기 처리기와 키보드 포커스 자리는 만들지 않습니다. */
+function ReferenceOverlay({
+  tab, page, pageInfo, scale, widthPx, heightPx,
+}: PageOverlayContext & { pageInfo: PageInfo }) {
+  const annotations = useAnnot((state) => state.tabs.get(tab.id)?.byPage.get(page)) ?? EMPTY;
+  const text = useTextRenderInfo();
+  const geometry = useMemo(() => createOverlayGeometry(pageInfo, scale), [pageInfo, scale]);
+  if (!annotations.length) return null;
+  return (
+    <div className="annot-overlay" data-tool="hand" aria-hidden="true">
+      <AnnotationLayers annotations={annotations} text={text} geometry={geometry} widthPx={widthPx} heightPx={heightPx} />
+    </div>
+  );
+}
+
+/** 두 화면이 공유하는 주석 그림입니다. 형광펜만 종이에 곱하기로 섞습니다. */
+function AnnotationLayers({
+  annotations, erasing = EMPTY, editingId, text, geometry, widthPx, heightPx, children,
+}: {
+  annotations: readonly Annotation[];
+  erasing?: readonly Annotation[];
+  editingId?: string | null;
+  text: TextRenderInfo;
+  geometry: OverlayGeometry;
+  widthPx: number;
+  heightPx: number;
+  children?: ReactNode;
+}) {
+  const highlights = annotations.filter(isHighlightKind);
+  const others = annotations.filter((annotation) => !isHighlightKind(annotation));
+  const erasingHighlights = erasing.filter(isHighlightKind);
+  const erasingOthers = erasing.filter((annotation) => !isHighlightKind(annotation));
+  const matrix = matrixToSvg(geometry.matrix);
+  return (
+    <>
+      <svg className="annot-svg annot-svg--multiply" width={widthPx} height={heightPx} aria-hidden="true">
+        <g transform={matrix}>
+          {highlights.map((annotation) => (
+            <AnnotationShape key={annotation.id} annotation={annotation} text={text} />
+          ))}
+          {erasingHighlights.length > 0 ? (
+            <g className="annot-erasing">
+              {erasingHighlights.map((annotation) => (
+                <AnnotationShape key={annotation.id} annotation={annotation} text={text} />
+              ))}
+            </g>
+          ) : null}
+        </g>
+      </svg>
+      <svg className="annot-svg" width={widthPx} height={heightPx} aria-hidden="true">
+        <g transform={matrix}>
+          {others.map((annotation) => (
+            <AnnotationShape key={annotation.id} annotation={annotation} text={text} hideText={annotation.id === editingId} />
+          ))}
+          {erasingOthers.length > 0 ? (
+            <g className="annot-erasing">
+              {erasingOthers.map((annotation) => (
+                <AnnotationShape key={annotation.id} annotation={annotation} text={text} />
+              ))}
+            </g>
+          ) : null}
+          {children}
+        </g>
+      </svg>
+    </>
+  );
 }
 
 /** 쪽 정보가 있는 오버레이 본체입니다. */
@@ -293,7 +363,8 @@ function OverlaySurface({
   const bounds = useMemo(() => pageBounds(pageInfo), [pageInfo]);
   const rootRef = useRef<HTMLDivElement>(null);
   const docId = tab.doc.docId;
-  const { controller: extract, state: extractState } = useExtract(rootRef, extracting, {
+  const activePane = useActivePane(tabId);
+  const { controller: extract, state: extractState } = useExtract(rootRef, extracting && activePane === 'primary', {
     docId,
     page,
     hasText: pageInfo.hasText,
@@ -378,7 +449,7 @@ function OverlaySurface({
       const store = annotStore().getState();
       const next = toolAfterCreate(before, store.toolSticky, store.restTool);
       if (store.tool !== next) store.setTool(next);
-      if (toolMode(next) === 'hand') return;
+      if (toolMode(next) === 'hand' || getActivePane(tabId) === 'reference') return;
       store.select(tabId, annotation.id);
       // 새 주석에 바로 키보드 포커스를 줘 방향키·Enter·Delete 를 곧장 쓰게 합니다.
       focusOnSelectRef.current = true;
@@ -1057,6 +1128,14 @@ function OverlaySurface({
     if (target && !target.foreign && (target.kind === 'freeText' || target.kind === 'note')) startEditing(target, false);
   }, [storeEditingId, annotations, startEditing, readOnly]);
 
+  // 끌기 도중 키보드로 참고 화면에 들어가면 기본 화면의 임시 선택을 남기지 않습니다.
+  useLayoutEffect(() => {
+    if (activePane !== 'reference') return;
+    focusOnSelectRef.current = false;
+    nudgeRef.current = null;
+    cancelInteraction();
+  }, [activePane, cancelInteraction]);
+
   // 손·꺼내기 도구로 바뀌면 진행 중인 끌기·방향키 이동을 기록하지 않고 취소합니다(Esc 로 끌기를 취소할 때와 같음).
   useEffect(() => {
     if (!readOnly) return;
@@ -1190,11 +1269,6 @@ function OverlaySurface({
   const draft = interaction ? draftPreview(interaction, draftContextPreview(page, tool), bounds) : null;
   if (draft) shown.push(draft);
   if (editor?.isNew && editor.annotation.kind === 'note') shown.push(editor.annotation);
-  const highlights = shown.filter(isHighlightKind);
-  const others = shown.filter((annotation) => !isHighlightKind(annotation));
-  const erasingHighlights = erasing.filter(isHighlightKind);
-  const erasingOthers = erasing.filter((annotation) => !isHighlightKind(annotation));
-  const matrix = matrixToSvg(geometry.matrix);
   const selectedShown = selected ? previewOf(selected) : null;
   const groupShown = group.map(previewOf);
   const drawing = behavior === 'draw';
@@ -1237,47 +1311,29 @@ function OverlaySurface({
       }}
       onDoubleClick={onDoubleClick}
     >
-      <svg className="annot-svg annot-svg--multiply" width={widthPx} height={heightPx} aria-hidden="true">
-        <g transform={matrix}>
-          {highlights.map((annotation) => (
-            <AnnotationShape key={annotation.id} annotation={annotation} text={text} />
-          ))}
-          {erasingHighlights.length > 0 ? (
-            <g className="annot-erasing">
-              {erasingHighlights.map((annotation) => (
-                <AnnotationShape key={annotation.id} annotation={annotation} text={text} />
-              ))}
-            </g>
-          ) : null}
-        </g>
-      </svg>
-      <svg className="annot-svg" width={widthPx} height={heightPx} aria-hidden="true">
-        <g transform={matrix}>
-          {others.map((annotation) => (
-            <AnnotationShape key={annotation.id} annotation={annotation} text={text} hideText={annotation.id === editingId} />
-          ))}
-          {erasingOthers.length > 0 ? (
-            <g className="annot-erasing">
-              {erasingOthers.map((annotation) => (
-                <AnnotationShape key={annotation.id} annotation={annotation} text={text} />
-              ))}
-            </g>
-          ) : null}
-          {interaction?.type === 'text' && interaction.mode === 'text' && interaction.quads.length === 0 ? (
-            <TextSelectionHint interaction={interaction} />
-          ) : null}
-          {extractQuads.map((quad, index) => (
-            <rect
-              key={index}
-              className="annot-text-hint"
-              x={quad.left}
-              y={quad.bottom}
-              width={quad.right - quad.left}
-              height={quad.top - quad.bottom}
-            />
-          ))}
-        </g>
-      </svg>
+      <AnnotationLayers
+        annotations={shown}
+        erasing={erasing}
+        editingId={editingId}
+        text={text}
+        geometry={geometry}
+        widthPx={widthPx}
+        heightPx={heightPx}
+      >
+        {interaction?.type === 'text' && interaction.mode === 'text' && interaction.quads.length === 0 ? (
+          <TextSelectionHint interaction={interaction} />
+        ) : null}
+        {extractQuads.map((quad, index) => (
+          <rect
+            key={index}
+            className="annot-text-hint"
+            x={quad.left}
+            y={quad.bottom}
+            width={quad.right - quad.left}
+            height={quad.top - quad.bottom}
+          />
+        ))}
+      </AnnotationLayers>
       {selectedShown ? <SelectionChrome annotation={selectedShown} geometry={geometry} width={widthPx} height={heightPx} /> : null}
       {groupShown.length > 0 ? (
         <GroupSelectionChrome annotations={groupShown} geometry={geometry} width={widthPx} height={heightPx} />

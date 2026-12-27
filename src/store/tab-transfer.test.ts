@@ -5,6 +5,7 @@ vi.mock('../viewer', () => import('../chrome/testing/viewer-double'));
 import { createRecordingHandle, installViewerHandle, resetViewerDouble } from '../chrome/testing/viewer-double';
 import { setBackend, type Annotation, type Backend } from '../ipc';
 import { createMockBackend } from '../ipc/mock';
+import { isSplit, setActivePane, toggleSplit } from '../viewer/panes';
 import { hasUnsavedAnnotationOps, resetAnnotStore, useAnnotStore } from './annots';
 import { resetBookmarkStore, useBookmarkStore } from './bookmarks';
 import { registerCloseGuard, resetCloseGuards } from './close-guard';
@@ -265,6 +266,26 @@ describe('책갈피와 문서 상태 묶음', () => {
 });
 
 describe('보기와 이동 기록', () => {
+  it('참고 화면을 쓰던 탭을 다른 창으로 옮기면 기본 화면의 위치와 기록만 복원합니다', async () => {
+    const tabId = (await useDocsStore.getState().openPath('/a.pdf'))!;
+    const primary = createRecordingHandle({ page: 3, pageOffset: 0.2, zoomMode: 'custom', zoom: 1.5 });
+    installViewerHandle(tabId, primary);
+    jumpTo(tabId, 17);
+    primary.view = { ...primary.view, page: 17 };
+    toggleSplit(tabId);
+    installViewerHandle(tabId, createRecordingHandle({ ...primary.view, page: 28, zoom: 2 }), 'reference');
+    setActivePane(tabId, 'reference');
+    jumpTo(tabId, 39);
+    const moved = await moveToOtherWindow(tabId);
+    expect(isSplit(moved)).toBe(false);
+    expect(useDocsStore.getState().initialViews[moved]).toEqual(primary.view);
+    const handle = createRecordingHandle();
+    installViewerHandle(moved, handle);
+    expect(goBack(moved)).toBe(true);
+    expect(handle.calls.at(-1)?.args).toEqual([{ ...primary.view, page: 3 }]);
+    expect(goBack(moved)).toBe(false);
+  });
+
   it('보기 회전·책 설정·읽던 자리·이동 기록이 그대로 갑니다', async () => {
     const tabId = (await useDocsStore.getState().openPath('/a.pdf')) ?? '';
     const view = { page: 20, pageOffset: 0.4, zoomMode: 'custom', zoom: 1.7 } as const;

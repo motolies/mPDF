@@ -8,6 +8,7 @@
 // macOS 메뉴로 undo/redo 가 와도 포커스가 입력란이면 주석 대신 입력란의 기본 실행 취소를 실행합니다.
 import type { Tool } from '../annot/contract';
 import { useAnnotStore, useDocsStore, useUiStore } from '../store';
+import { getActivePane, subscribePanes } from '../viewer/panes';
 import { TOOL_META } from './annot-meta';
 import { endTextEditing, nextFrame } from './close-flow';
 import { registerCommand, runCommand } from './commands';
@@ -37,6 +38,15 @@ async function saveTab(tabId: string, mode: 'save' | 'save-as'): Promise<boolean
 /** 주석 명령을 명령 표에 등록하고, 해제 함수를 돌려줍니다. 모달 대화상자가 떠 있으면 명령을 무시합니다. */
 export function registerAnnotCommands(): () => void {
   const offs = [
+    // 기본 화면의 편집기는 편집 대상 해제를 감지해 입력한 글을 확정합니다.
+    subscribePanes(() => {
+      const tabId = activeTabId();
+      if (!tabId || getActivePane(tabId) !== 'reference') return;
+      const store = useAnnotStore.getState();
+      endTextEditing([tabId]);
+      store.cancelPreview(tabId);
+      store.select(tabId, null);
+    }),
     registerCommand('save', () => {
       const tabId = activeTabId();
       if (tabId && !isModalOpen()) void saveTab(tabId, 'save');
@@ -49,13 +59,13 @@ export function registerAnnotCommands(): () => void {
       if (isModalOpen()) return;
       if (isEditingText()) return nativeEdit('undo');
       const tabId = activeTabId();
-      if (tabId) useAnnotStore.getState().undo(tabId);
+      if (tabId && getActivePane(tabId) === 'primary') useAnnotStore.getState().undo(tabId);
     }),
     registerCommand('redo', () => {
       if (isModalOpen()) return;
       if (isEditingText()) return nativeEdit('redo');
       const tabId = activeTabId();
-      if (tabId) useAnnotStore.getState().redo(tabId);
+      if (tabId && getActivePane(tabId) === 'primary') useAnnotStore.getState().redo(tabId);
     }),
   ];
   return () => offs.forEach((off) => off());
@@ -67,6 +77,7 @@ export function registerAnnotCommands(): () => void {
  */
 export function escapeAnnotationStep(): boolean {
   const tabId = activeTabId();
+  if (tabId && getActivePane(tabId) === 'reference') return false;
   const store = useAnnotStore.getState();
   const state = tabId ? store.tabs.get(tabId) : undefined;
   if (tabId && state?.editingId) {
@@ -122,7 +133,13 @@ const hasActiveTab = () => activeTabId() !== null;
  * 주석 편집 단축키를 받을 수 있는지 확인합니다.
  * 쪽 개요가 문서를 덮고 있는 동안에는 도구 글자·Esc·Delete 가 개요의 키(쪽 선택·삭제)와 겹치지 않게 끕니다.
  */
-const annotKeysActive = () => hasActiveTab() && !useUiStore.getState().overviewOpen;
+const annotKeysActive = () => {
+  const tabId = activeTabId();
+  return tabId !== null && getActivePane(tabId) === 'primary' && !useUiStore.getState().overviewOpen;
+};
+
+/** 쪽 개요는 자체 실행 취소를 사용합니다. 참고 화면에서 주석을 되돌리지는 않습니다. */
+const historyKeysActive = () => annotKeysActive() || (hasActiveTab() && useUiStore.getState().overviewOpen);
 
 /** 주석 단축키를 등록하고, 해제 함수를 돌려줍니다. */
 export function registerAnnotShortcuts(manager: ShortcutManager = getShortcutManager()): () => void {
@@ -165,11 +182,11 @@ export function registerAnnotShortcuts(manager: ShortcutManager = getShortcutMan
       description: '다른 이름으로 저장',
     }),
     // 실행 취소는 입력란에서는 발동하지 않아 입력란 기본 실행 취소가 동작합니다.
-    manager.register({ keys: 'Mod+Z', run: () => runCommand('undo', 'shortcut'), when: hasActiveTab, allowRepeat: true, description: '실행 취소' }),
+    manager.register({ keys: 'Mod+Z', run: () => runCommand('undo', 'shortcut'), when: historyKeysActive, allowRepeat: true, description: '실행 취소' }),
     manager.register({
       keys: 'Mod+Shift+Z',
       run: () => runCommand('redo', 'shortcut'),
-      when: hasActiveTab,
+      when: historyKeysActive,
       allowRepeat: true,
       description: '다시 실행',
     }),

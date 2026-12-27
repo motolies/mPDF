@@ -8,6 +8,7 @@ import type { Tool } from '../annot/contract';
 import { useAnnotStore, useDocsStore, useUiStore, type CropState, type DocView } from '../store';
 import type { PageLayoutMode, ViewerState } from '../viewer/contract';
 import { getViewer } from '../viewer';
+import { toggleSplit } from '../viewer/panes';
 import { MARKUP_TOOLS, SHAPE_TOOLS, TOOL_META } from './annot-meta';
 import { FOCUS_SHORTCUT, OVERVIEW_SHORTCUT, readingFullscreenShortcut, toggleFocusMode } from './app-actions';
 import { openBookPageDialog } from './BookPageDialog';
@@ -88,6 +89,7 @@ export interface ViewMenuState {
   magnifier: boolean;
   /** 전체 화면으로 읽는 중인지입니다. */
   readingFullscreen: boolean;
+  split: boolean;
 }
 
 /**
@@ -95,7 +97,7 @@ export interface ViewMenuState {
  * 보기 방식·표지·여백 잘라 보기·책 쪽 번호는 그 책에 기억하고, 돋보기·보기 회전·전체 화면은 기억하지 않습니다.
  * 도구 막대에서 접히면 같은 항목이 더보기 메뉴에 들어갑니다.
  */
-export function viewMenuEntries({ tabId, view, magnifier, readingFullscreen }: ViewMenuState): MenuEntry[] {
+export function viewMenuEntries({ tabId, view, magnifier, readingFullscreen, split }: ViewMenuState): MenuEntry[] {
   const disabled = tabId === null;
   return [
     ...LAYOUT_MODES.map(
@@ -111,6 +113,17 @@ export function viewMenuEntries({ tabId, view, magnifier, readingFullscreen }: V
       }),
     ),
     { kind: 'separator', id: 'sep-view-options' },
+    {
+      kind: 'item',
+      id: 'split-view',
+      label: '나란히 보기',
+      role: 'checkbox',
+      checked: split,
+      disabled,
+      onSelect: () => {
+        if (tabId) toggleSplit(tabId);
+      },
+    },
     {
       kind: 'item',
       id: 'cover-alone',
@@ -194,6 +207,7 @@ export interface ToolbarState {
   sidebarOpen: boolean;
   bookmarked: boolean;
   overviewOpen: boolean;
+  reference: boolean;
   focusMode: boolean;
   tool: Tool;
   /** 도구 유지가 켜져 있는지입니다. */
@@ -219,7 +233,7 @@ function activeViewer() {
 export function foldedMenuEntries(folded: ReadonlySet<FoldId>, state: ToolbarState, viewEntries: readonly MenuEntry[]): MenuEntry[] {
   if (folded.size === 0) return [];
   const entries: MenuEntry[] = [];
-  const toolsDisabled = !state.hasDoc || state.overviewOpen;
+  const toolsDisabled = !state.hasDoc || state.overviewOpen || state.reference;
 
   /** 주석 도구 하나의 항목입니다. */
   const toolEntry = (tool: Tool): MenuItemEntry => {

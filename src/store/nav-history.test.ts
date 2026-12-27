@@ -10,6 +10,7 @@ import {
 } from '../chrome/testing/viewer-double';
 import { setBackend, type SavedView } from '../ipc';
 import { createMockBackend } from '../ipc/mock';
+import { closeSplit, setActivePane, toggleSplit } from '../viewer/panes';
 import { resetDocsStore, useDocsStore } from './docs';
 import {
   NAV_HISTORY_LIMIT,
@@ -115,6 +116,38 @@ describe('jumpTo', () => {
 });
 
 describe('goBack / goForward', () => {
+  it('화면마다 이동 기록을 쌓고 분할을 닫으면 참고 화면 기록만 지웁니다', () => {
+    const primary = followingHandle(view(3, 0.5));
+    const reference = followingHandle(view(15, 0.2));
+    installViewerHandle(TAB, primary);
+    installViewerHandle(TAB, reference, 'reference');
+    toggleSplit(TAB);
+    try {
+      jumpTo(TAB, 40);
+      setActivePane(TAB, 'reference');
+      expect(goBack(TAB)).toBe(false);
+      jumpTo(TAB, 60);
+      expect(goBack(TAB)).toBe(true);
+      expect(reference.view).toEqual(view(15, 0.2));
+      expect(primary.view).toEqual(view(40));
+      setActivePane(TAB, 'primary');
+      expect(goForward(TAB)).toBe(false);
+      expect(goBack(TAB)).toBe(true);
+      expect(primary.view).toEqual(view(3, 0.5));
+      setActivePane(TAB, 'reference');
+      expect(goForward(TAB)).toBe(true);
+      expect(reference.view).toEqual(view(60));
+      closeSplit(TAB);
+      expect(goForward(TAB)).toBe(true);
+      expect(primary.view).toEqual(view(40));
+      toggleSplit(TAB);
+      setActivePane(TAB, 'reference');
+      expect(navHistoryOf(TAB)).toEqual({ canBack: false, canForward: false });
+    } finally {
+      closeSplit(TAB);
+    }
+  });
+
   it('지금 위치를 반대쪽 더미에 쌓으며 차례로 되돌리고, 갈 곳이 없으면 false 입니다', () => {
     const handle = followingHandle(view(0));
     installViewerHandle(TAB, handle);

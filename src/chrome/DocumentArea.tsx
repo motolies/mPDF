@@ -5,7 +5,7 @@
 // 보기 방식·표지·보기 회전·여백 잘라 보기는 탭(책)마다 다르므로 탭마다 따로 뷰어에 넘기고(`useDocView`),
 // 종이색·넘김 등 앱 전체 설정과 손 도구 여부는 모든 탭이 함께 씁니다. 돋보기는 보이는 탭에만 켭니다.
 // 쪽 오버레이에는 주석 오버레이와 함께 여백 잘라 보기의 주석 보호(`CropGuard`, 그리는 것 없음)를 쪽마다 둡니다.
-import { memo, useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import type { PageLink, SavedView } from '../ipc';
 import {
@@ -18,10 +18,12 @@ import {
   useUiStore,
   type DocTab,
 } from '../store';
-import { Viewer, useViewerState } from '../viewer';
+import { Viewer, getViewer, useViewerState } from '../viewer';
 import type { PageOverlayContext, ViewerOptions } from '../viewer/contract';
+import { closeSplit, getActivePane, setActivePane, useActivePane, useSplit, type ViewerPane } from '../viewer/panes';
 import { CropGuard } from './CropGuard';
-import { returnFocusToDocument } from './focus-document';
+import { enteredByKeyboard, returnFocusToDocument } from './focus-document';
+import { CloseIcon } from './icons';
 import { docPanelDomId, docTabDomId } from './ids';
 import { OverviewHost } from './OverviewHost';
 import { PropertiesBar } from './PropertiesBar';
@@ -135,6 +137,12 @@ const DocPane = memo(function DocPane({
   renderPageOverlay,
 }: DocPaneProps) {
   const view = useDocView(tab.id);
+  const split = useSplit(tab.id);
+  const current = useActivePane(tab.id);
+  const [width, setWidth] = useState(50);
+  useLayoutEffect(() => {
+    if (!split) setWidth(50);
+  }, [split]);
   const options = useMemo<ViewerOptions>(
     () => ({
       ...shared,
@@ -148,6 +156,56 @@ const DocPane = memo(function DocPane({
   const tabId = tab.id;
   const onLinkActivate = useCallback((link: PageLink) => activateLink(tabId, link), [tabId]);
 
+  const referenceOptions = useMemo(() => ({ ...options, dragToPan: true }), [options]);
+
+  /** 머리줄과 손 도구를 누른 경우에도 이전 화면에 키보드 포커스가 남지 않도록 합니다. */
+  const activate = (pane: ViewerPane) => {
+    if (getActivePane(tabId) === pane) return;
+    setActivePane(tabId, pane);
+    getViewer(tabId, pane)?.focus();
+  };
+
+  /** 두 화면에서 같은 문서 세션과 쪽 배치, 주석 데이터를 사용합니다. */
+  const column = (pane: ViewerPane) => (
+    <div
+      key={pane}
+      className="doc-column"
+      data-active={split && current === pane ? '' : undefined}
+      onPointerDownCapture={() => activate(pane)}
+      onFocusCapture={() => setActivePane(tabId, pane)}
+    >
+      {split ? (
+        <div className="doc-column__title">
+          <span>{pane === 'primary' ? '기본 화면' : '참고 화면'}</span>
+          {pane === 'reference' ? (
+            <button
+              type="button"
+              className="tool-button"
+              aria-label="참고 화면 닫기"
+              data-tooltip="참고 화면 닫기"
+              onClick={() => {
+                closeSplit(tabId);
+                getViewer(tabId, 'primary')?.focus();
+              }}
+            >
+              <CloseIcon width={14} height={14} />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      <Viewer
+        key={pane}
+        pane={pane}
+        tab={tab}
+        initialView={initialView}
+        layoutMode={view.layoutMode}
+        options={pane === 'primary' ? options : referenceOptions}
+        renderPageOverlay={renderPageOverlay}
+        onLinkActivate={onLinkActivate}
+      />
+    </div>
+  );
+
   return (
     <section
       role={labelledByTab ? 'tabpanel' : undefined}
@@ -158,19 +216,58 @@ const DocPane = memo(function DocPane({
       hidden={!active}
       inert={covered}
       className="doc-pane"
+      style={split ? { gridTemplateColumns: `minmax(0, ${width}fr) 7px minmax(0, ${100 - width}fr)` } : undefined}
     >
-      <Viewer
-        tab={tab}
-        initialView={initialView}
-        layoutMode={view.layoutMode}
-        options={options}
-        renderPageOverlay={renderPageOverlay}
-        onLinkActivate={onLinkActivate}
-      />
+      {column('primary')}
+      {split ? <SplitDivider width={width} onChange={setWidth} /> : null}
+      {split ? column('reference') : null}
       <ViewAutosave tabId={tab.id} />
     </section>
   );
 });
+
+/** 두 화면 모두 문서 영역의 4분의 1 이상 남깁니다. */
+function clampWidth(width: number): number {
+  return Math.max(25, Math.min(75, width));
+}
+
+/** 사이드바 구분선과 같은 키보드 규칙으로 기본 화면의 너비를 조절합니다. */
+function SplitDivider({ width, onChange }: { width: number; onChange: (width: number) => void }) {
+  return (
+    <div
+      className="doc-divider"
+      role="separator"
+      aria-label="기본 화면 너비"
+      aria-orientation="vertical"
+      aria-valuenow={Math.round(width)}
+      aria-valuetext={`${Math.round(width)}%`}
+      aria-valuemin={25}
+      aria-valuemax={75}
+      tabIndex={0}
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        const divider = event.currentTarget;
+        if (!divider.hasPointerCapture(event.pointerId)) return;
+        const bounds = divider.parentElement?.getBoundingClientRect();
+        if (!bounds || bounds.width <= divider.offsetWidth) return;
+        const left = event.clientX - bounds.left - divider.offsetWidth / 2;
+        onChange(clampWidth(100 * left / (bounds.width - divider.offsetWidth)));
+      }}
+      onDoubleClick={() => onChange(50)}
+      onKeyDown={(event) => {
+        if (!enteredByKeyboard(event.currentTarget)) return;
+        const next = { ArrowLeft: width - 5, ArrowRight: width + 5, Home: 25, End: 75 }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        onChange(clampWidth(next));
+      }}
+    />
+  );
+}
 
 /**
  * 활성 탭이 바뀌면 그 탭의 문서로 포커스를 돌려줍니다. 뷰어는 같은 커밋에서 붙으므로(자식 effect 가 먼저) 핸들이 준비돼 있습니다.
@@ -190,7 +287,7 @@ function useActiveTabFocus(tabs: readonly DocTab[], activeTabId: string | null):
 
 /** 쪽·배율이 바뀌면 보기 위치 저장을 예약합니다(디바운스). 처음 복원된 상태는 저장하지 않습니다. */
 function ViewAutosave({ tabId }: { tabId: string }) {
-  const state = useViewerState(tabId);
+  const state = useViewerState(tabId, 'primary');
   const page = state?.page;
   const zoom = state?.zoom;
   const zoomMode = state?.zoomMode;

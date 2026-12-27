@@ -1,12 +1,13 @@
 // 뷰어(`src/viewer`)가 바깥(크롬·주석 트랙)에 제공하는 것의 계약입니다.
 // `src/viewer/index.ts` 는 아래 세 가지를 이 타입대로 내보내야 합니다.
 //   - `Viewer`         : React 컴포넌트, props 는 `ViewerProps`
-//   - `useViewerState` : (tabId: string) => ViewerState | null   (값이 바뀌면 다시 그리는 훅)
-//   - `getViewer`      : (tabId: string) => ViewerHandle | null  (명령을 내리는 핸들)
+//   - `useViewerState` : (tabId: string, pane?: ViewerPane) => ViewerState | null   (값이 바뀌면 다시 그리는 훅)
+//   - `getViewer`      : (tabId: string, pane?: ViewerPane) => ViewerHandle | null  (명령을 내리는 핸들)
 import type { ReactNode } from 'react';
 
 import type { PageInfo, PageInsets, PageLink, PdfRect, SavedView, SearchHit, ViewRotation, ZoomMode } from '../ipc';
 import type { DocTab } from '../store/contract';
+import type { ViewerPane } from './panes';
 
 /**
  * 쪽 배치 방식입니다.
@@ -83,6 +84,8 @@ export type NavKey =
 
 /** `Viewer` 컴포넌트의 props 입니다. */
 export interface ViewerProps {
+  /** 참고 화면은 같은 세션의 기본 화면과 별도로 탐색합니다. */
+  pane?: ViewerPane;
   tab: DocTab;
   /**
    * 처음 열 때 복원할 보기 상태입니다. 없으면 첫 쪽, 폭 맞춤입니다.
@@ -113,6 +116,8 @@ export interface ViewerProps {
 
 /** 쪽 오버레이를 그릴 때 필요한 정보입니다. */
 export interface PageOverlayContext {
+  /** 생략하면 기본 화면입니다. 참고 화면은 읽기 전용입니다. */
+  pane?: ViewerPane;
   tab: DocTab;
   page: number;
   /**

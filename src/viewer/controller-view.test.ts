@@ -5,14 +5,16 @@
 // 렌더 요청은 스케줄러에 넘기는 "원하는 작업 전체"(`RenderScheduler.sync`)를 엿봐 확인합니다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { PageInsets, PageSize, PdfRect, SavedView } from '../ipc';
+import type { Backend, PageInsets, PageSize, PdfRect, SavedView } from '../ipc';
 import { createMockBackend } from '../ipc/mock';
 import { createPageTransform, withViewRotation } from '../lib/coords';
 import type { DocTab } from '../store/contract';
 import { ARRIVAL_CUE_MS } from './constants';
 import type { PageLayoutMode, ViewerOptions } from './contract';
-import { ViewerController } from './controller';
+import { ViewerController, type SplitStart } from './controller';
 import { findPageAt, sheetBox, type DocLayout } from './layout';
+import { closeSplit, getActivePane, isSplit, setActivePane, toggleSplit, type ViewerPane } from './panes';
+import { getSplitStart, getViewer, getViewerState, onViewerRegistered, registerViewer, viewerDebugStats } from './registry';
 import { RenderScheduler, type RenderJob } from './scheduler';
 
 const A4: PageSize = { width: 595, height: 842 };
@@ -111,14 +113,18 @@ function quietBackend() {
 /** 컨트롤러를 만들어 가짜 스크롤 요소에 붙이고 처음 보기 상태까지 반영합니다. */
 function mount(
   mode: PageLayoutMode,
-  view: SavedView | null,
+  view: SavedView | SplitStart | null,
   options: ViewerOptions = {},
   count = 20,
   size: PageSize = A4,
+  backend: Backend = quietBackend(),
+  pane: ViewerPane = 'primary',
+  width = VIEW_WIDTH,
 ): Mounted {
-  const controller = new ViewerController(makeTab(count, size), view, mode, options, quietBackend());
+  const controller = new ViewerController(makeTab(count, size), view, mode, options, backend, pane);
   let committed: DocLayout = controller.getSnapshot().layout;
   const el = new FakeViewport(() => committed);
+  el.clientWidth = width;
   const commit = () => {
     const snapshot = controller.getSnapshot();
     committed = snapshot.layout;
@@ -209,6 +215,105 @@ beforeEach(() => {
 afterEach(() => {
   for (const controller of mounted.splice(0)) controller.unmount();
   vi.unstubAllGlobals();
+});
+
+describe('한 문서 나란히 보기', () => {
+  it('활성 화면의 핸들과 상태만 바뀌며 이전 화면에 남은 포커스가 탐색 키를 가로채지 않습니다', () => {
+    const primary = mount('single', { ...ZOOM_1, page: 4 });
+    const removePrimary = registerViewer('tab', primary.controller);
+    toggleSplit('tab');
+    const reference = mount('single', getSplitStart('tab'), {}, 20, A4, quietBackend(), 'reference');
+    const removeReference = registerViewer('tab', reference.controller, 'reference');
+    try {
+      expect(getViewerState('tab', 'reference')?.page).toBe(4);
+      expect(getViewer('tab')).toBe(primary.controller.handle);
+      setActivePane('tab', 'reference');
+      expect(getViewer('tab')).toBe(reference.controller.handle);
+      expect(getActivePane('other')).toBe('primary');
+      getViewer('tab')?.setZoom(1.75);
+      getViewer('tab')?.goToPage(9);
+      reference.commit();
+      expect(getViewerState('tab')).toMatchObject({ page: 9, zoom: 1.75 });
+      const key = () => Object.assign(new Event('keydown', { cancelable: true }), { key: 'ArrowRight' });
+      expect(primary.el.dispatchEvent(key())).toBe(true);
+      expect(reference.el.dispatchEvent(key())).toBe(false);
+      expect(getViewerState('tab')?.page).toBe(10);
+      expect(getViewerState('tab', 'primary')).toMatchObject({ page: 4, zoom: 1 });
+      closeSplit('tab');
+      setActivePane('tab', 'reference');
+      expect(isSplit('tab')).toBe(false);
+      expect(getViewerState('tab')).toMatchObject({ page: 4, zoom: 1 });
+    } finally {
+      removeReference();
+      removePrimary();
+      closeSplit('tab');
+    }
+  });
+
+  it.each(['continuous', 'single', 'spread'] as const)('%s에서 확대해 가로로 옮긴 위치와 지정한 쪽까지 복사합니다', (mode) => {
+    const primary = mount(mode, ZOOM_2, { spreadCoverAlone: true });
+    primary.controller.handle.goToPage(8);
+    primary.commit();
+    primary.el.scrollLeft = mode === 'spread' ? 1300 : 80;
+    primary.el.scrollTop += 123;
+    const start = primary.controller.getSplitStart();
+    const reference = mount(mode, start, { spreadCoverAlone: true }, 20, A4, quietBackend(), 'reference', 395);
+    const anchor = reference.controller.getSplitStart().anchor;
+    expect(anchor?.page).toBe(start.anchor?.page);
+    expect(anchor?.fx).toBeCloseTo(start.anchor!.fx, 9);
+    expect(anchor?.fy).toBeCloseTo(start.anchor!.fy, 9);
+    expect(reference.controller.getState().page).toBe(8);
+    // 기록용 값에는 가로 위치와 펼침 안에서 따로 고른 쪽을 넣지 않습니다.
+    expect(reference.controller.getSavedView()).toEqual(start.view);
+    reference.controller.unmount();
+    reference.controller.mount(reference.el as unknown as HTMLElement);
+    reference.commit();
+    expect(reference.controller.getSplitStart().anchor?.fx).toBeCloseTo(start.anchor!.fx, 9);
+    expect(reference.controller.getState().page).toBe(8);
+  });
+
+  it('반복해서 열고 닫을 때 참고 화면의 렌더 요청만 취소하고 등록을 해제합니다', () => {
+    const issued: number[] = [];
+    const cancelled: number[] = [];
+    const backend: Backend = {
+      ...quietBackend(),
+      renderTile: (request) => {
+        issued.push(request.requestId);
+        return new Promise<never>(() => {});
+      },
+      cancelRenders: async (_, ids) => { cancelled.push(...ids); },
+    };
+    const primary = mount('single', FIT_PAGE, {}, 20, A4, backend);
+    const removePrimary = registerViewer('tab', primary.controller);
+    const registered = vi.fn();
+    const off = onViewerRegistered(registered);
+    try {
+      wantedJobs(primary);
+      const original = issued.length;
+      expect(original).toBeGreaterThan(0);
+      for (let i = 0; i < 3; i++) {
+        toggleSplit('tab');
+        const reference = mount('single', FIT_PAGE, {}, 20, A4, backend, 'reference');
+        const remove = registerViewer('tab', reference.controller, 'reference');
+        wantedJobs(reference);
+        expect(registered).toHaveBeenLastCalledWith('tab', reference.controller.handle);
+        expect(viewerDebugStats('tab', 'reference')?.inFlight).toBeGreaterThan(0);
+        closeSplit('tab');
+        reference.controller.unmount();
+        remove();
+        expect(viewerDebugStats('tab', 'reference')).toBeNull();
+        expect(getViewer('tab')).toBe(primary.controller.handle);
+        expect(viewerDebugStats('tab')?.inFlight).toBe(original);
+        expect(new Set(issued).size).toBe(issued.length);
+        expect(cancelled).toEqual(issued.slice(original));
+      }
+      expect(registered).toHaveBeenCalledTimes(3);
+    } finally {
+      off();
+      removePrimary();
+      closeSplit('tab');
+    }
+  });
 });
 
 describe('restoreView', () => {

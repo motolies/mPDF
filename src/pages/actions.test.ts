@@ -5,6 +5,7 @@ vi.mock('../viewer', () => import('../chrome/testing/viewer-double'));
 import { createRecordingHandle, installViewerHandle, resetViewerDouble } from '../chrome/testing/viewer-double';
 import { IpcFailure, setBackend, type Annotation, type Backend, type DocState, type PageEdit } from '../ipc';
 import { createMockBackend } from '../ipc/mock';
+import { isSplit, setActivePane, toggleSplit } from '../viewer/panes';
 import { DEFAULT_STYLES } from '../store/annot-styles';
 import { resetAnnotStore, useAnnotStore } from '../store/annots';
 import { resetBookmarkStore, useBookmarkStore } from '../store/bookmarks';
@@ -146,6 +147,23 @@ afterEach(() => {
 });
 
 describe('쪽 편집 적용', () => {
+  it('참고 화면이 활성일 때 적용하면 분할을 닫고 기본 화면의 위치로 옮깁니다', async () => {
+    const { calls } = setup();
+    const tabId = await openTab();
+    const primary = createRecordingHandle({ page: 3, pageOffset: 0, zoomMode: 'fit-width', zoom: 1 });
+    const reference = createRecordingHandle({ ...primary.view, page: 8 });
+    installViewerHandle(tabId, primary);
+    installViewerHandle(tabId, reference, 'reference');
+    toggleSplit(tabId);
+    setActivePane(tabId, 'reference');
+    usePagesStore.getState().edit(tabId, (state) => moveItems(state, new Set([3]), 0));
+    expect(await applyPageEditsFlow(tabId, 'replace')).toBe(true);
+    expect(isSplit(tabId)).toBe(false);
+    expect(calls.applied[0]?.docState?.view?.page).toBe(0);
+    await vi.waitFor(() => expect(primary.calls.at(-1)).toEqual({ method: 'goToPage', args: [0] }));
+    expect(reference.calls).toEqual([]);
+  });
+
   it('순서·회전을 적용하면 묻지 않고 파일에 쓰고, 옮긴 책갈피를 함께 기록하고, 현재 쪽을 옮기고, 편집을 새로 시작합니다', async () => {
     const { calls } = setup({}, docState([3, 9], { view: { page: 3, pageOffset: 0.4, savedAt: 1 } }));
     const tabId = await openTab();

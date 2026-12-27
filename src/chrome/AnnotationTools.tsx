@@ -6,6 +6,7 @@
 // 쪽 개요가 열린 동안에는 주석 도구를 쓸 수 없습니다(개요가 문서를 덮고 있어 그릴 곳이 없음).
 import type { Tool } from '../annot/contract';
 import { useAnnotStore, useDocsStore, useUiStore } from '../store';
+import { useActivePane } from '../viewer/panes';
 import { MARKUP_TOOLS, SHAPE_TOOLS, TOOL_META } from './annot-meta';
 import { runCommand } from './commands';
 import { PinIcon, RedoIcon, SaveIcon, UndoIcon } from './icons';
@@ -44,7 +45,8 @@ export function AnnotationTools() {
   // 저장 단추는 주석뿐 아니라 책갈피·책 쪽 번호 맞춤의 변경에도 켜집니다.
   const unsaved = useDocsStore((state) => state.tabs.find((item) => item.id === activeTabId)?.dirty ?? false);
   const hasDoc = activeTabId !== null;
-  const toolsDisabled = !hasDoc || overviewOpen;
+  const reference = useActivePane(activeTabId) === 'reference';
+  const toolsDisabled = !hasDoc || overviewOpen || reference;
 
   const single = (item: Tool) => {
     const meta = TOOL_META[item];
@@ -111,10 +113,10 @@ export function AnnotationTools() {
       </div>
       <span role="separator" aria-orientation="vertical" className="toolbar__separator" />
       <div role="group" aria-label="편집" className="toolbar__group">
-        <ToolButton label="실행 취소" shortcut="Mod+Z" disabled={!tab?.canUndo} onClick={() => runCommand('undo', 'ui')}>
+        <ToolButton label="실행 취소" shortcut="Mod+Z" disabled={reference || !tab?.canUndo} onClick={() => runCommand('undo', 'ui')}>
           <UndoIcon />
         </ToolButton>
-        <ToolButton label="다시 실행" shortcut="Mod+Shift+Z" disabled={!tab?.canRedo} onClick={() => runCommand('redo', 'ui')}>
+        <ToolButton label="다시 실행" shortcut="Mod+Shift+Z" disabled={reference || !tab?.canRedo} onClick={() => runCommand('redo', 'ui')}>
           <RedoIcon />
         </ToolButton>
         <SplitMenuButton

@@ -5,6 +5,7 @@ vi.mock('../viewer', () => import('../chrome/testing/viewer-double'));
 import { createRecordingHandle, installViewerHandle, resetViewerDouble } from '../chrome/testing/viewer-double';
 import { EMPTY_DOC_SETTINGS, setBackend, type Backend, type Bookmark, type DocState, type SavedView } from '../ipc';
 import { createMockBackend } from '../ipc/mock';
+import { setActivePane, toggleSplit } from '../viewer/panes';
 import { hasUnsavedAnnotationOps, resetAnnotStore, useAnnotStore } from './annots';
 import { useBookmarkStore } from './bookmarks';
 import { adoptWrittenDocState, currentDocState } from './doc-state';
@@ -151,6 +152,17 @@ describe('미저장 판정과 코어 전송', () => {
 });
 
 describe('저장', () => {
+  it('참고 화면이 활성일 때도 PDF 안의 읽던 자리는 기본 화면만 기록합니다', async () => {
+    const env = await stateBackend();
+    const tabId = await openTab(view);
+    toggleSplit(tabId);
+    installViewerHandle(tabId, createRecordingHandle({ ...view, page: 21, pageOffset: 0.8 }), 'reference');
+    setActivePane(tabId, 'reference');
+    await useBookmarkStore.getState().toggle(tabId, 21);
+    expect(await save(tabId)).toBe(true);
+    expect(await env.inFile()).toMatchObject({ bookmarks: [{ page: 21 }], view: { page: 7, pageOffset: 0.25 } });
+  });
+
   it('미저장 책갈피를 지금 자리와 함께 쓰고, 탭의 문서 정보와 미저장 표시를 맞춥니다', async () => {
     const env = await stateBackend();
     const tabId = await openTab(view);

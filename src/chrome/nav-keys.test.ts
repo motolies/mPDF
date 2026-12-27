@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../viewer', () => import('./testing/viewer-double'));
 
 import type { NavKey } from '../viewer/contract';
+import { closeSplit, setActivePane, toggleSplit } from '../viewer/panes';
 import { setBackend } from '../ipc';
 import { createMockBackend } from '../ipc/mock';
 import { createMemoryStorage, resetDocsStore, setPrefStorage, useDocsStore, useUiStore } from '../store';
@@ -271,6 +272,23 @@ describe('registerNavigationKeys (전역 쪽 넘김 키)', () => {
       ['End', false],
       [' ', false],
       [' ', true],
+    ]);
+  });
+
+  it('나란히 보기에서 전역 쪽 넘김은 활성 화면만 처리하고 분할 종료 즉시 기본 화면으로 돌아갑니다', () => {
+    const reference = createRecordingHandle();
+    toggleSplit(tabId);
+    installViewerHandle(tabId, reference, 'reference');
+    expect(manager.handleKeyDown(key('ArrowRight'))).toBe(true);
+    setActivePane(tabId, 'reference');
+    expect(manager.handleKeyDown(key('PageDown'))).toBe(true);
+    expect(manager.handleKeyDown(key('End'))).toBe(true);
+    closeSplit(tabId);
+    expect(manager.handleKeyDown(key('Home'))).toBe(true);
+    expect(navCalls()).toEqual([['ArrowRight', false], ['Home', false]]);
+    expect(reference.calls).toEqual([
+      { method: 'navigateByKey', args: ['PageDown', false] },
+      { method: 'navigateByKey', args: ['End', false] },
     ]);
   });
 

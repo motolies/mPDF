@@ -19,6 +19,7 @@ import {
   useAnnotStore,
   useDocsStore,
 } from '../store';
+import { useActivePane } from '../viewer/panes';
 import { KIND_LABELS, TOOL_META, commonStyleFields, styleFieldsFor, type StyleFields } from './annot-meta';
 import { confirmDeleteAnnotations } from './delete-confirm';
 import { TrashIcon } from './icons';
@@ -52,7 +53,8 @@ function useTarget(): Target | null {
   // 탭 상태가 그대로면 같은 배열을 돌려주므로 얕은 비교 없이 구독합니다.
   const selection = useAnnotStore((state) => (activeTabId ? state.selectedAnnotations(activeTabId) : EMPTY_SELECTION));
   const latest = useAnnotStore((state) => (activeTabId ? state.selectedAnnotation(activeTabId) : null));
-  if (!activeTabId) return null;
+  const pane = useActivePane(activeTabId);
+  if (!activeTabId || pane === 'reference') return null;
   if (tool === 'select') {
     const own = selection.filter((annotation) => !annotation.foreign);
     const only = own.length === 1 ? own[0] : undefined;

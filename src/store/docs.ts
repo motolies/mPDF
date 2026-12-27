@@ -1,5 +1,5 @@
 // 열린 문서 탭, 최근 파일, 사용자에게 보일 알림의 스토어입니다.
-// 백엔드는 `getBackend()` 로만 부르고, 뷰어에는 `getViewer(tabId)` 핸들로만 접근합니다.
+// 백엔드는 `getBackend()` 로만 부르고, 읽던 자리는 기본 화면에서만 읽습니다.
 import { create } from 'zustand';
 
 import {
@@ -15,6 +15,7 @@ import {
   type StateView,
 } from '../ipc';
 import { getViewer } from '../viewer';
+import { closeSplit } from '../viewer/panes';
 import { getCloseGuardFallback, hasCloseGuards, runCloseGuards } from './close-guard';
 import type { DocTab } from './contract';
 import { useSettingsStore } from './settings';
@@ -369,10 +370,10 @@ function cancelScheduledSave(tabId: string): void {
   }
 }
 
-/** 뷰어 핸들에서 저장할 보기 상태를 읽습니다. 뷰어가 아직 없거나 실패하면 null 입니다. */
+/** 자동 저장·PDF 안의 읽던 자리·창 간 이동에 쓸 기본 화면의 보기 상태를 읽습니다. 뷰어가 아직 없거나 실패하면 null 입니다. */
 export function readViewerView(tabId: string): SavedView | null {
   try {
-    return getViewer(tabId)?.getSavedView() ?? null;
+    return getViewer(tabId, 'primary')?.getSavedView() ?? null;
   } catch (error) {
     console.warn('보기 상태를 읽지 못했습니다', error);
     return null;
@@ -458,6 +459,7 @@ export const useDocsStore = create<DocsState>()((set, get) => {
 
   /** 탭과 딸린 상태를 목록에서 뺍니다. 활성 탭이었으면 그 자리의 탭(없으면 앞 탭)을 활성화합니다. */
   function removeTab(tabId: string): void {
+    closeSplit(tabId);
     cancelScheduledSave(tabId);
     dirtySources.delete(tabId);
     set((state) => {
@@ -741,6 +743,8 @@ export const useDocsStore = create<DocsState>()((set, get) => {
     },
 
     refreshTab: async (tabId, info) => {
+      // 쪽 편집은 이미 적용됐으므로 쪽 크기를 다시 읽는 중에도 옛 참고 화면을 남기지 않습니다.
+      closeSplit(tabId);
       if (!get().tabs.some((tab) => tab.id === tabId)) return false;
       let pageSizes: PageSize[];
       try {
@@ -931,6 +935,7 @@ export const useDocsStore = create<DocsState>()((set, get) => {
 
 /** 스토어와 모듈 상태(타이머, 저장 기록)를 처음으로 되돌립니다(테스트용). */
 export function resetDocsStore(): void {
+  for (const tab of useDocsStore.getState().tabs) closeSplit(tab.id);
   for (const timer of saveTimers.values()) clearTimeout(timer);
   for (const timer of noticeTimers.values()) clearTimeout(timer);
   noticeTimers.clear();

@@ -15,6 +15,7 @@ import {
   useDocsStore,
   useUiStore,
 } from '../store';
+import { closeSplit, setActivePane, toggleSplit } from '../viewer/panes';
 import { escapeAnnotationStep, registerAnnotCommands, registerAnnotShortcuts } from './annot-commands';
 import { resetCommands, runCommand } from './commands';
 import { createShortcutManager, type ShortcutEvent, type ShortcutManager } from './shortcuts';
@@ -84,6 +85,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   offs.forEach((off) => off());
+  closeSplit(tabId);
   vi.unstubAllGlobals();
   setBackend(null);
   setPrefStorage(null);
@@ -248,5 +250,40 @@ describe('쪽 개요가 열린 동안', () => {
     useUiStore.setState({ overviewOpen: false });
     expect(manager.handleKeyDown(key('KeyE'))).toBe(true);
     expect(useAnnotStore.getState().tool).toBe('eraser');
+  });
+});
+
+describe('참고 화면은 읽기 전용', () => {
+  it('기본 화면의 편집과 선택을 풀고 도구·삭제·실행 취소를 차단합니다', () => {
+    const store = useAnnotStore.getState();
+    store.select(tabId, 'mine');
+    store.setEditing(tabId, 'mine');
+    toggleSplit(tabId);
+    expect(tab()?.editingId).toBe('mine');
+    setActivePane(tabId, 'reference');
+    expect(tab()).toMatchObject({ editingId: null, selectedId: null, selectedIds: [] });
+
+    // 왼쪽에서 늦게 끝난 입력이 뒤늦게 선택이나 편집기를 다시 열지 않아야 합니다.
+    store.select(tabId, 'mine');
+    store.selectMany(tabId, ['mine']);
+    store.setEditing(tabId, 'mine');
+    expect(tab()).toMatchObject({ editingId: null, selectedId: null, selectedIds: [] });
+    for (const code of ['KeyP', 'KeyN', 'KeyE', 'Delete', 'Backspace', 'Escape']) {
+      expect(manager.handleKeyDown(key(code))).toBe(false);
+    }
+    expect(manager.handleKeyDown(key('KeyZ', { metaKey: true }))).toBe(false);
+    runCommand('undo', 'menu');
+    expect(tab()?.canUndo).toBe(true);
+    expect(tab()?.byPage.get(0)?.some((a) => a.id === 'mine')).toBe(true);
+
+    setActivePane(tabId, 'primary');
+    store.select(tabId, 'mine');
+    expect(manager.handleKeyDown(key('Delete'))).toBe(true);
+    expect(tab()?.byPage.get(0)?.some((a) => a.id === 'mine')).toBe(false);
+    runCommand('undo', 'menu');
+    setActivePane(tabId, 'reference');
+    runCommand('redo', 'menu');
+    expect(tab()?.canRedo).toBe(true);
+    expect(tab()?.byPage.get(0)?.some((a) => a.id === 'mine')).toBe(true);
   });
 });

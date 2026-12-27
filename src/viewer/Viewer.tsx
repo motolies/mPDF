@@ -1,7 +1,6 @@
 // 문서 뷰어 컴포넌트입니다(계약: `contract.ts` 의 `ViewerProps`).
 import {
   useCallback,
-  useEffect,
   useLayoutEffect,
   useMemo,
   useState,
@@ -15,7 +14,7 @@ import { unitIndexOf } from './layout';
 import { Magnifier } from './Magnifier';
 import { resolveViewerOptions } from './options';
 import { PageView } from './PageView';
-import { registerViewer } from './registry';
+import { getSplitStart, registerViewer } from './registry';
 import './viewer.css';
 
 /**
@@ -32,6 +31,7 @@ export function Viewer(props: ViewerProps): ReactElement {
  * 돋보기는 스크롤 요소가 붙은 뒤에만 올립니다(정보원이 실제 요소를 가리켜야 함).
  */
 function ViewerSurface({
+  pane = 'primary',
   tab,
   initialView = null,
   layoutMode = 'continuous',
@@ -39,7 +39,11 @@ function ViewerSurface({
   renderPageOverlay,
   onLinkActivate,
 }: ViewerProps): ReactElement {
-  const [controller] = useState(() => new ViewerController(tab, initialView, layoutMode, options));
+  const [controller] = useState(() => {
+    // 분할 직전의 기본 화면을 한 번만 복사합니다. 이후에는 스크롤과 맞춤 배율이 서로 독립적입니다.
+    const start = pane === 'reference' ? getSplitStart(tab.id) ?? initialView : initialView;
+    return new ViewerController(tab, start, layoutMode, options, undefined, pane);
+  });
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
 
@@ -51,7 +55,7 @@ function ViewerSurface({
   useLayoutEffect(() => controller.setOverlayEnabled(renderPageOverlay !== undefined), [controller, renderPageOverlay]);
   useLayoutEffect(() => controller.setLinksEnabled(onLinkActivate !== undefined), [controller, onLinkActivate]);
   useLayoutEffect(() => controller.afterCommit(snapshot), [controller, snapshot]);
-  useEffect(() => registerViewer(tab.id, controller), [controller, tab.id]);
+  useLayoutEffect(() => registerViewer(tab.id, controller, pane), [controller, tab.id, pane]);
 
   const containerRef = useCallback(
     (node: HTMLDivElement) => {
@@ -82,6 +86,7 @@ function ViewerSurface({
         <PageView
           key={page}
           controller={controller}
+          pane={pane}
           tab={tab}
           page={page}
           offsetX={offsetX}
@@ -111,7 +116,8 @@ function ViewerSurface({
       className="mpdf-viewer"
       tabIndex={0}
       role="region"
-      aria-label={`${tab.title} 문서 보기`}
+      aria-label={`${tab.title} ${pane === 'primary' ? '문서 보기' : '참고 화면, 읽기 전용'}`}
+      data-pane={pane}
       data-layout={mode}
       data-paper={paperTone === 'none' ? undefined : paperTone}
       data-turn={turn !== 0 ? (turn > 0 ? 'next' : 'prev') : undefined}

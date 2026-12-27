@@ -24,6 +24,7 @@ import {
   type ThemePreference,
 } from '../store';
 import { getViewer, useViewerState } from '../viewer';
+import { useActivePane, useSplit } from '../viewer/panes';
 import { SAVE_AS_SHORTCUT } from './AnnotationTools';
 import {
   FOCUS_SHORTCUT,
@@ -143,7 +144,9 @@ export function Toolbar({ toolSlot, endSlot }: ToolbarProps) {
   // 열린 문서가 없으면 설정의 기본값이 켜져 있어도 꺼진 모양으로 둡니다(잴 문서가 없음).
   const cropState: CropState = hasDoc ? view.cropState : 'off';
 
-  const viewEntries = viewMenuEntries({ tabId: activeTabId, view, magnifier: magnifierPinned, readingFullscreen });
+  const split = useSplit(activeTabId);
+  const reference = useActivePane(activeTabId) === 'reference';
+  const viewEntries = viewMenuEntries({ tabId: activeTabId, view, magnifier: magnifierPinned, readingFullscreen, split });
 
   const state: ToolbarState = {
     hasDoc,
@@ -151,6 +154,7 @@ export function Toolbar({ toolSlot, endSlot }: ToolbarProps) {
     sidebarOpen,
     bookmarked,
     overviewOpen,
+    reference,
     focusMode,
     tool,
     sticky,

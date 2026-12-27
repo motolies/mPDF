@@ -10,6 +10,7 @@ import { create } from 'zustand';
 import type { AnnotStore, AnnotTabState, RestTool, Tool } from '../annot/contract';
 import { isReadOnlyTool, toolAfterCreate, toolAfterRestChange, toolForSelecting } from '../annot/tool-mode';
 import { getBackend, type AnnotKind, type AnnotOp, type AnnotStyle, type Annotation } from '../ipc';
+import { getActivePane } from '../viewer/panes';
 import { applyOpsToPages, findAnnotation, overlayPage, prepareCommit } from './annot-ops';
 import {
   kindsForTool,
@@ -553,11 +554,13 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
     },
 
     select: (tabId, id) => {
+      if (id !== null && getActivePane(tabId) === 'reference') return;
       if (id !== null && get().tabs.has(tabId)) leaveHandForSelecting();
       setSelection(tabId, id === null ? NO_IDS : [id]);
     },
 
     selectMany: (tabId, ids) => {
+      if (ids.length > 0 && getActivePane(tabId) === 'reference') return;
       const state = get().tabs.get(tabId);
       if (!state) return;
       // 읽기 전용·모르는 id 는 빼고, 같은 id 는 한 번만 둡니다.
@@ -574,6 +577,7 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
     },
 
     setEditing: (tabId, id) => {
+      if (id !== null && getActivePane(tabId) === 'reference') return;
       if (id !== null && get().tabs.has(tabId)) leaveHandForSelecting();
       patchTab(tabId, { editingId: id });
     },
@@ -714,6 +718,7 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
     },
 
     deleteSelected: (tabId) => {
+      if (getActivePane(tabId) === 'reference') return;
       const state = get().tabs.get(tabId);
       if (!state || state.editingId) return;
       const ops: AnnotOp[] = get()

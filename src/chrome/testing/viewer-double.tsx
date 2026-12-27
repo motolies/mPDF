@@ -7,12 +7,13 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 
 import type { PdfRect, SavedView, SearchHit, ZoomMode } from '../../ipc';
 import type { NavKey, ViewerHandle, ViewerProps, ViewerState } from '../../viewer/contract';
+import { getActivePane, useActivePane, type ViewerPane } from '../../viewer/panes';
 
 export { CROP_VERSION, boxForPage, cropsNothing, expandCropInsets, unifyCropBoxes, usableCrop } from '../../viewer/crop-plan';
 export { rotateInsets } from '../../viewer/layout';
 
-const handles = new Map<string, ViewerHandle>();
-const states = new Map<string, ViewerState>();
+const handles = { primary: new Map<string, ViewerHandle>(), reference: new Map<string, ViewerHandle>() };
+const states = { primary: new Map<string, ViewerState>(), reference: new Map<string, ViewerState>() };
 const listeners = new Set<() => void>();
 
 /** 상태 구독자에게 변경을 알립니다. */
@@ -27,36 +28,39 @@ function subscribe(listener: () => void): () => void {
 }
 
 /** 계약: 명령 핸들을 돌려줍니다. */
-export function getViewer(tabId: string): ViewerHandle | null {
-  return handles.get(tabId) ?? null;
+export function getViewer(tabId: string, pane = getActivePane(tabId)): ViewerHandle | null {
+  return handles[pane].get(tabId) ?? null;
 }
 
 /** 계약: 지금 뷰어 상태를 돌려줍니다. */
-export function getViewerState(tabId: string): ViewerState | null {
-  return states.get(tabId) ?? null;
+export function getViewerState(tabId: string, pane = getActivePane(tabId)): ViewerState | null {
+  return states[pane].get(tabId) ?? null;
 }
 
 /** 계약: 뷰어 상태를 구독합니다. */
-export function useViewerState(tabId: string): ViewerState | null {
-  return useSyncExternalStore(subscribe, () => states.get(tabId) ?? null);
+export function useViewerState(tabId: string, pane?: ViewerPane): ViewerState | null {
+  const active = useActivePane(tabId);
+  return useSyncExternalStore(subscribe, () => getViewerState(tabId, pane ?? active));
 }
 
 /** 테스트에서 탭의 핸들을 직접 등록합니다. */
-export function installViewerHandle(tabId: string, handle: ViewerHandle): void {
-  handles.set(tabId, handle);
+export function installViewerHandle(tabId: string, handle: ViewerHandle, pane: ViewerPane = 'primary'): void {
+  handles[pane].set(tabId, handle);
 }
 
 /** 테스트에서 탭의 상태를 직접 바꿉니다. */
-export function setViewerStateForTest(tabId: string, state: ViewerState | null): void {
-  if (state) states.set(tabId, state);
-  else states.delete(tabId);
+export function setViewerStateForTest(tabId: string, state: ViewerState | null, pane: ViewerPane = 'primary'): void {
+  if (state) states[pane].set(tabId, state);
+  else states[pane].delete(tabId);
   emit();
 }
 
 /** 등록한 핸들·상태를 모두 지웁니다. */
 export function resetViewerDouble(): void {
-  handles.clear();
-  states.clear();
+  for (const pane of ['primary', 'reference'] as const) {
+    handles[pane].clear();
+    states[pane].clear();
+  }
   emit();
 }
 
@@ -110,7 +114,7 @@ const SIDE_PADDING = 24;
  * 화면 확인용 간이 뷰어입니다. 쪽을 단색 상자로 세로로 늘어놓고 스크롤 위치로 현재 쪽을 계산합니다.
  * 실제 렌더링은 하지 않습니다.
  */
-export function Viewer({ tab, initialView, layoutMode = 'continuous' }: ViewerProps) {
+export function Viewer({ tab, initialView, layoutMode = 'continuous', pane = 'primary' }: ViewerProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [zoomMode, setZoomModeState] = useState<ZoomMode>(initialView?.zoomMode ?? 'fit-width');
@@ -149,7 +153,7 @@ export function Viewer({ tab, initialView, layoutMode = 'continuous' }: ViewerPr
       zoomMode: mode,
       zoom: z,
     };
-    states.set(tab.id, { page, pageCount: tab.doc.pageCount, zoom: z, zoomMode: mode, layoutMode: layout });
+    states[pane].set(tab.id, { page, pageCount: tab.doc.pageCount, zoom: z, zoomMode: mode, layoutMode: layout });
     emit();
   };
 
@@ -226,14 +230,14 @@ export function Viewer({ tab, initialView, layoutMode = 'continuous' }: ViewerPr
       setSearchHits: (hits, active) => setSearch({ hits, active }),
       invalidate: () => {},
     };
-    handles.set(tab.id, handle);
+    handles[pane].set(tab.id, handle);
     return () => {
-      handles.delete(tab.id);
-      states.delete(tab.id);
+      handles[pane].delete(tab.id);
+      states[pane].delete(tab.id);
       emit();
     };
     // 핸들은 최신 값을 ref 로 읽으므로 탭이 바뀔 때만 다시 등록합니다.
-  }, [tab.id]);
+  }, [tab.id, pane]);
 
   useEffect(publish, [zoom, zoomMode, layoutMode]);
 

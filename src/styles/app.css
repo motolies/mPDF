@@ -103,3 +103,87 @@
   z-index: 29;
   block-size: 6px;
 }
+
+/* 한 문서에서 독립적으로 탐색하는 기본 화면과 참고 화면입니다. */
+.doc-column {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.doc-column > .mpdf-viewer {
+  flex: 1;
+}
+
+.doc-column__title {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  block-size: 28px;
+  padding-inline: var(--space-2) 2px;
+  border-block-end: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.doc-column__title::before {
+  content: '';
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.doc-column[data-active] > .doc-column__title {
+  border-block-end-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.doc-column[data-active] > .doc-column__title::before {
+  background: currentColor;
+}
+
+.doc-column__title > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.doc-column__title .tool-button {
+  margin-inline-start: auto;
+  min-inline-size: 24px;
+  min-block-size: 24px;
+}
+
+.doc-divider {
+  display: grid;
+  place-items: center;
+  background: var(--color-border);
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.doc-divider::before {
+  content: '';
+  inline-size: 3px;
+  block-size: 36px;
+  border-radius: 3px;
+  background: var(--color-text-muted);
+}
+
+.doc-divider:hover::before,
+.doc-divider:active::before,
+.doc-divider:focus-visible::before {
+  background: var(--color-accent);
+}
+
+.doc-divider:focus-visible {
+  outline-offset: -2px;
+}

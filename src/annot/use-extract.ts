@@ -39,7 +39,7 @@ export function useExtract(
     placeRef.current = place;
   });
   const [controller] = useState(() => createExtractController(APP_ENV, () => placeRef.current));
-  const state = useSyncExternalStore(controller.subscribe, controller.getState);
+  const state = useSyncExternalStore(controller.subscribe, controller.getState, controller.getState);
 
   useEffect(() => {
     if (!active) controller.clear();

@@ -12,6 +12,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 
 import type { Annotation } from '../ipc';
 import { fileNameOf, jumpTo, useAnnotStore, useDocView, type DocTab } from '../store';
+import { setActivePane, useActivePane } from '../viewer/panes';
 import { exportAnnotatedPages, exportAnnotationSummary } from './annot-export';
 import { KIND_LABELS, kindIcon } from './annot-meta';
 import {
@@ -52,6 +53,7 @@ function rowId(tabId: string, annotationId: string): string {
 
 /** 주석 목록 패널입니다. */
 export function AnnotationListPanel({ tab }: { tab: DocTab }) {
+  const reference = useActivePane(tab.id) === 'reference';
   const byPage = useAnnotStore((state) => state.tabs.get(tab.id)?.byPage);
   const selectedId = useAnnotStore((state) => state.tabs.get(tab.id)?.selectedId ?? null);
   // 여러 개를 골랐으면(영역 끌기·Shift+클릭) 모두 강조합니다. 키보드 위치(activedescendant)는 마지막에 고른 것입니다.
@@ -110,6 +112,7 @@ export function AnnotationListPanel({ tab }: { tab: DocTab }) {
 
   /** 주석 위치로 이동하고 선택합니다. `record` 가 true 면 이동 기록에 남깁니다. */
   const reveal = (annotation: Annotation, record: boolean) => {
+    setActivePane(tab.id, 'primary');
     jumpTo(tab.id, annotation.page, annotation.rect, { record });
     useAnnotStore.getState().select(tab.id, annotation.id);
   };
@@ -242,7 +245,7 @@ export function AnnotationListPanel({ tab }: { tab: DocTab }) {
                 <span className="annot-item__page" aria-hidden="true">
                   {pageLabel(annotation.page, bookPageStart)}
                 </span>
-                {canDeleteAnnotation(annotation) ? (
+                {!reference && canDeleteAnnotation(annotation) ? (
                   // 키보드로는 목록에서 Delete 키로 지우므로 탭 순서에 넣지 않습니다(목록은 aria-activedescendant 로 다룸).
                   <button
                     type="button"

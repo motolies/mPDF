@@ -5,6 +5,7 @@ vi.mock('../viewer', () => import('../chrome/testing/viewer-double'));
 import { createRecordingHandle, installViewerHandle, resetViewerDouble } from '../chrome/testing/viewer-double';
 import { IpcFailure, setBackend, type Backend, type SavedView } from '../ipc';
 import { createMockBackend } from '../ipc/mock';
+import { getActivePane, isSplit, setActivePane, toggleSplit } from '../viewer/panes';
 import { registerCloseGuard, resetCloseGuards, type CloseGuard } from './close-guard';
 import { VIEW_SAVE_DELAY_MS, defaultInitialView, isStartCovering, onTabRefreshed, resetDocsStore, useDocsStore } from './docs';
 import { createMemoryStorage, setPrefStorage } from './prefs';
@@ -593,6 +594,28 @@ describe('최근 파일', () => {
 });
 
 describe('탭 닫기와 보기 위치 저장', () => {
+  it('탭을 옮겨 다니면 활성 화면을 기억하고 닫은 뒤 다시 열면 기본 화면 위치만 복원합니다', async () => {
+    const { backend, calls } = trackedBackend();
+    setBackend(backend);
+    const docs = useDocsStore.getState();
+    const tabId = (await docs.openPath('/a.pdf'))!;
+    const reference = createRecordingHandle({ ...viewA, page: 24, zoom: 2.8 });
+    installViewerHandle(tabId, createRecordingHandle(viewA));
+    installViewerHandle(tabId, reference, 'reference');
+    toggleSplit(tabId);
+    setActivePane(tabId, 'reference');
+    await docs.openPath('/b.pdf');
+    docs.activateTab(tabId);
+    expect(getActivePane(tabId)).toBe('reference');
+    expect(calls.filter((call) => call.name === 'saveView').map((call) => call.args)).toEqual([['/a.pdf', stamped(viewA)]]);
+    await docs.closeTab(tabId);
+    expect(isSplit(tabId)).toBe(false);
+    expect(reference.calls).toEqual([]);
+    const reopened = (await docs.openPath('/a.pdf'))!;
+    expect(isSplit(reopened)).toBe(false);
+    expect(useDocsStore.getState().initialViews[reopened]).toEqual(viewA);
+  });
+
   it('닫기 전에 getSavedView 로 읽은 값을 saveView 로 저장한 뒤 세션을 닫습니다', async () => {
     const { backend, calls } = trackedBackend();
     setBackend(backend);

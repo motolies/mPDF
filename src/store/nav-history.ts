@@ -2,7 +2,7 @@
 // - `jumpTo` 는 이동 전 위치(`ViewerHandle.getSavedView`)를 뒤로 가기 더미에 쌓고, 앞으로 가기 더미를 비웁니다.
 // - 지금 쪽에서 2쪽 이내로의 이동은 기록하지 않습니다(이웃 쪽 넘김과 같은 이동이라 되돌릴 자리로 남길 필요가 없음).
 // - `goBack`/`goForward` 는 지금 위치를 반대쪽 더미에 쌓고 `ViewerHandle.restoreView` 로 되돌립니다.
-// - 더미는 탭마다 최대 50개이며, 넘치면 가장 오래된 것부터 버립니다.
+// - 더미는 탭의 화면마다 최대 50개이며, 넘치면 가장 오래된 것부터 버립니다.
 // - 쪽 편집 뒤(`onTabRefreshed`, 쪽 번호가 가리키는 내용이 바뀜)와 탭을 닫을 때 그 탭의 기록을 비웁니다.
 import { useMemo } from 'react';
 import { create } from 'zustand';
@@ -10,6 +10,7 @@ import { create } from 'zustand';
 import type { PdfRect, SavedView } from '../ipc';
 import { getViewer } from '../viewer';
 import type { ViewerHandle } from '../viewer/contract';
+import { getActivePane, isSplit, subscribePanes, useActivePane, type ViewerPane } from '../viewer/panes';
 import { onTabAdopting, onTabRefreshed, useDocsStore } from './docs';
 
 /** 뒤로·앞으로 갈 수 있는지 여부입니다. */
@@ -18,20 +19,20 @@ export interface NavHistoryState {
   canForward: boolean;
 }
 
-/** 탭마다 쌓는 더미의 최대 길이입니다. */
+/** 탭의 화면마다 쌓는 더미의 최대 길이입니다. */
 export const NAV_HISTORY_LIMIT = 50;
 /** 이 쪽 수 이내의 이동은 기록하지 않습니다. */
 export const NAV_NEIGHBOR_PAGES = 2;
 
-/** 탭 하나의 이동 기록입니다. 배열 끝이 가장 최근입니다. */
+/** 한 화면의 이동 기록입니다. 배열 끝이 가장 최근입니다. */
 interface TabHistory {
   back: readonly SavedView[];
   forward: readonly SavedView[];
 }
 
 interface NavHistoryStore {
-  /** 탭 id → 이동 기록입니다. 기록이 없는 탭은 키가 없습니다. */
-  tabs: ReadonlyMap<string, TabHistory>;
+  /** 탭 id → 화면별 이동 기록입니다. 기록이 없는 탭은 키가 없습니다. */
+  tabs: ReadonlyMap<string, Partial<Record<ViewerPane, TabHistory>>>;
 }
 
 const useNavHistoryStore = create<NavHistoryStore>()(() => ({ tabs: new Map() }));
@@ -42,19 +43,22 @@ function pushLimited(stack: readonly SavedView[], view: SavedView): SavedView[] 
   return next.length > NAV_HISTORY_LIMIT ? next.slice(next.length - NAV_HISTORY_LIMIT) : next;
 }
 
-/** 탭의 기록을 바꿉니다. 두 더미가 모두 비면 키를 지웁니다. */
-function setTabHistory(tabId: string, history: TabHistory): void {
+/** 한 화면의 기록을 바꿉니다. 두 더미가 모두 비면 키를 지웁니다. */
+function setTabHistory(tabId: string, history: TabHistory, pane = getActivePane(tabId)): void {
   useNavHistoryStore.setState((state) => {
     const tabs = new Map(state.tabs);
-    if (history.back.length === 0 && history.forward.length === 0) tabs.delete(tabId);
-    else tabs.set(tabId, history);
+    const next = { ...tabs.get(tabId) };
+    if (history.back.length === 0 && history.forward.length === 0) delete next[pane];
+    else next[pane] = history;
+    if (next.primary || next.reference) tabs.set(tabId, next);
+    else tabs.delete(tabId);
     return { tabs };
   });
 }
 
-/** 탭의 기록을 읽습니다. 없으면 빈 기록입니다. */
-function historyOf(tabId: string): TabHistory {
-  return useNavHistoryStore.getState().tabs.get(tabId) ?? { back: [], forward: [] };
+/** 한 화면의 기록을 읽습니다. 없으면 빈 기록입니다. */
+function historyOf(tabId: string, pane = getActivePane(tabId)): TabHistory {
+  return useNavHistoryStore.getState().tabs.get(tabId)?.[pane] ?? { back: [], forward: [] };
 }
 
 /** 뷰어의 지금 보기 상태를 읽습니다. 읽지 못하면 null 입니다(그때는 기록하지 않고 이동만 함). */
@@ -120,32 +124,34 @@ export interface NavTabSnapshot {
   forward: SavedView[];
 }
 
-/** 탭의 이동 기록을 넘길 모양으로 꺼냅니다. */
+/** 다른 창에서 복원할 기본 화면의 이동 기록만 꺼냅니다. */
 export function exportNavTab(tabId: string): NavTabSnapshot {
-  const { back, forward } = historyOf(tabId);
+  const { back, forward } = historyOf(tabId, 'primary');
   return { back: [...back], forward: [...forward] };
 }
 
 /** 넘겨받은 이동 기록을 새 탭의 것으로 둡니다. 이 스토어는 탭이 생길 때 읽는 것이 없어 바로 넣습니다. */
 export function importNavTab(tabId: string, snapshot: NavTabSnapshot): void {
-  setTabHistory(tabId, snapshot);
+  setTabHistory(tabId, snapshot, 'primary');
 }
 
 /** 탭의 이동 기록을 비웁니다. */
 export function clearNavHistory(tabId: string): void {
-  if (useNavHistoryStore.getState().tabs.has(tabId)) setTabHistory(tabId, { back: [], forward: [] });
+  const tabs = new Map(useNavHistoryStore.getState().tabs);
+  if (tabs.delete(tabId)) useNavHistoryStore.setState({ tabs });
 }
 
 /** 탭의 뒤로·앞으로 가능 여부를 구독합니다(도구 줄 단추의 활성 상태). 두 값 중 하나가 바뀔 때만 다시 그립니다. */
 export function useNavHistory(tabId: string | null | undefined): NavHistoryState {
-  const canBack = useNavHistoryStore((state) => (tabId ? (state.tabs.get(tabId)?.back.length ?? 0) > 0 : false));
-  const canForward = useNavHistoryStore((state) => (tabId ? (state.tabs.get(tabId)?.forward.length ?? 0) > 0 : false));
+  const pane = useActivePane(tabId ?? null);
+  const canBack = useNavHistoryStore((state) => (tabId ? (state.tabs.get(tabId)?.[pane]?.back.length ?? 0) > 0 : false));
+  const canForward = useNavHistoryStore((state) => (tabId ? (state.tabs.get(tabId)?.[pane]?.forward.length ?? 0) > 0 : false));
   return useMemo(() => ({ canBack, canForward }), [canBack, canForward]);
 }
 
 /** 탭의 뒤로·앞으로 가능 여부를 지금 값으로 읽습니다(훅 밖에서 씀). */
 export function navHistoryOf(tabId: string | null | undefined): NavHistoryState {
-  const history = tabId ? useNavHistoryStore.getState().tabs.get(tabId) : undefined;
+  const history = tabId ? historyOf(tabId) : undefined;
   return { canBack: (history?.back.length ?? 0) > 0, canForward: (history?.forward.length ?? 0) > 0 };
 }
 
@@ -157,6 +163,13 @@ export function resetNavHistory(): void {
 // 쪽 편집으로 쪽 번호가 가리키는 내용이 바뀌면 그 탭의 기록을 비웁니다.
 onTabRefreshed((tabId) => clearNavHistory(tabId));
 onTabAdopting((tabId, _docId, stores) => importNavTab(tabId, stores.navHistory));
+
+// 참고 화면을 다시 열면 기본 화면의 현재 위치에서 새로 시작합니다.
+subscribePanes(() => {
+  for (const [tabId, histories] of useNavHistoryStore.getState().tabs) {
+    if (histories.reference && !isSplit(tabId)) setTabHistory(tabId, { back: [], forward: [] }, 'reference');
+  }
+});
 
 // 닫힌 탭의 기록을 지웁니다.
 useDocsStore.subscribe((state, previous) => {

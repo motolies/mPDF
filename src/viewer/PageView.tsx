@@ -11,6 +11,7 @@ import { LinkLayer } from './LinkLayer';
 /** 쪽 상자 props 입니다. 위치·크기는 CSS 픽셀입니다. */
 interface PageViewProps {
   controller: ViewerController;
+  pane: PageOverlayContext['pane'];
   tab: DocTab;
   page: number;
   /** 한 쪽씩·두 쪽 보기에서 쪽을 가로로 밀어 둘 거리(CSS 픽셀)입니다. 연속 배치에서는 없습니다. */
@@ -45,6 +46,7 @@ interface PageViewProps {
  */
 export const PageView = memo(function PageView({
   controller,
+  pane,
   tab,
   page,
   offsetX,
@@ -99,6 +101,7 @@ export const PageView = memo(function PageView({
         {renderOverlay ? (
           <div className="mpdf-page__overlay">
             {renderOverlay({
+              pane,
               tab,
               page,
               pageInfo,

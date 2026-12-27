@@ -10,6 +10,9 @@ import {
 } from '../chrome/testing/viewer-double';
 import { setBackend, type Backend, type SearchChunk, type SearchHit } from '../ipc';
 import { createMockBackend } from '../ipc/mock';
+import { ViewerController } from '../viewer/controller';
+import { setActivePane, toggleSplit } from '../viewer/panes';
+import { registerViewer } from '../viewer/registry';
 import { resetDocsStore, useDocsStore } from './docs';
 import { goBack, resetNavHistory } from './nav-history';
 import { SEARCH_CHUNK_PAGES, resetSearchStore, useSearchStore } from './search';
@@ -74,6 +77,47 @@ afterEach(() => {
 });
 
 describe('검색 진행', () => {
+  it('이미 나온 결과도 새 화면에 강조하고 이동은 활성 화면에만 기록합니다', async () => {
+    resetNavHistory();
+    const { backend, searches } = controlledBackend(60);
+    setBackend(backend);
+    const { tabId, handle } = await openWithHandle('/a.pdf');
+    const search = useSearchStore.getState();
+    search.openSearch();
+    search.setQuery('q');
+    const done = search.start(tabId);
+    const hits = [hit(10), hit(30)];
+    searches[0]?.resolve({ hits, nextPage: null });
+    await done;
+
+    toggleSplit(tabId);
+    const tab = useDocsStore.getState().tabs[0]!;
+    const controller = new ViewerController(tab, null, 'continuous', undefined, backend);
+    const unregister = registerViewer(tabId, controller, 'reference');
+    try {
+      expect(controller.getSnapshot().hits.size).toBe(2);
+      expect(controller.getState().page).toBe(0);
+    } finally {
+      unregister();
+    }
+
+    const reference = createRecordingHandle();
+    installViewerHandle(tabId, reference, 'reference');
+    setActivePane(tabId, 'reference');
+    search.next();
+    expect(argsOf(handle, 'goToPage')).toEqual([[10, hits[0]?.rects[0]]]);
+    expect(argsOf(reference, 'goToPage')).toEqual([[30, hits[1]?.rects[0]]]);
+    expect(argsOf(handle, 'setSearchHits').at(-1)).toEqual([hits, 1]);
+    expect(argsOf(reference, 'setSearchHits').at(-1)).toEqual([hits, 1]);
+    expect(goBack(tabId)).toBe(true);
+    expect(goBack(tabId)).toBe(false);
+    setActivePane(tabId, 'primary');
+    expect(goBack(tabId)).toBe(true);
+    search.closeSearch();
+    expect(argsOf(handle, 'setSearchHits').at(-1)).toEqual([[], null]);
+    expect(argsOf(reference, 'setSearchHits').at(-1)).toEqual([[], null]);
+  });
+
   it('쪽 묶음 단위로 이어 호출하며 결과를 점진적으로 채우고 뷰어에 강조를 넘깁니다', async () => {
     const { backend, searches } = controlledBackend(50);
     setBackend(backend);
@@ -299,6 +343,26 @@ describe('검색 진행', () => {
 });
 
 describe('쪽 편집 뒤 다시 검색', () => {
+  it('쪽 편집 전 검색 응답을 버리고 새 결과는 위치를 바꾸지 않고 강조합니다', async () => {
+    const { backend, searches } = controlledBackend(10);
+    setBackend(backend);
+    const { tabId, handle } = await openWithHandle('/a.pdf');
+    const search = useSearchStore.getState();
+    search.openSearch();
+    search.setQuery('계약');
+    const before = search.start(tabId);
+    const tab = useDocsStore.getState().tabs[0]!;
+    await useDocsStore.getState().refreshTab(tabId, { ...tab.doc, pageCount: 8 });
+    searches[0]?.resolve({ hits: [hit(9)], nextPage: null });
+    await before;
+    searches[1]?.resolve({ hits: [hit(5)], nextPage: null });
+    await vi.waitFor(() => expect(useSearchStore.getState().status).toBe('done'));
+    expect(argsOf(handle, 'goToPage')).toEqual([]);
+    expect(argsOf(handle, 'setSearchHits').at(-1)).toEqual([[hit(5)], 0]);
+    search.selectHit(0);
+    expect(argsOf(handle, 'goToPage')).toEqual([[5, hit(5).rects[0]]]);
+  });
+
   it('그 탭에 검색이 열려 있으면 같은 검색어로 다시 검색하고, 다른 탭의 갱신은 무시합니다', async () => {
     const { backend, searches } = controlledBackend(10);
     setBackend(backend);

@@ -211,6 +211,7 @@ describe('더보기 메뉴의 접힌 항목', () => {
     sidebarOpen: true,
     bookmarked: false,
     overviewOpen: false,
+    reference: false,
     focusMode: false,
     tool: 'circle',
     sticky: false,
@@ -256,6 +257,8 @@ describe('더보기 메뉴의 접힌 항목', () => {
 
     const covered = items(foldedMenuEntries(new Set<FoldId>(['tool-eraser']), { ...state, overviewOpen: true }, layoutEntries));
     expect(covered.find((entry) => entry.label === '지우개')?.disabled).toBe(true);
+    const reference = items(foldedMenuEntries(new Set<FoldId>(['tool-eraser', 'pin']), { ...state, reference: true }, layoutEntries));
+    expect(reference.map((entry) => entry.disabled)).toEqual([true, true]);
   });
 
   it('보기 방식이 접히면 묶음 이름과 보기 방식 메뉴의 항목이 그대로 들어갑니다', () => {
@@ -318,11 +321,12 @@ describe('보기 방식 메뉴', () => {
   const items = (entries: MenuEntry[]) => entries.filter((entry): entry is MenuItemEntry => entry.kind === 'item');
 
   it('세 가지 방식 뒤에 그 책의 보기 옵션을 두고, 켜고 끄는 항목은 지금 상태를 보여 줍니다', () => {
-    const entries = items(viewMenuEntries({ tabId: 'tab-1', view, magnifier: true, readingFullscreen: false }));
+    const entries = items(viewMenuEntries({ tabId: 'tab-1', view, magnifier: true, readingFullscreen: false, split: true }));
     expect(entries.map((entry) => entry.label)).toEqual([
       '연속 보기',
       '한 쪽씩 보기',
       '두 쪽 펼쳐 보기',
+      '나란히 보기',
       '첫 쪽을 표지로 따로 두기',
       '여백 잘라 보기',
       '돋보기',
@@ -332,6 +336,7 @@ describe('보기 방식 메뉴', () => {
       '책 쪽 번호 맞추기…',
     ]);
     expect(entries.find((entry) => entry.id === 'spread')).toMatchObject({ checked: true, shortcut: 'Mod+3' });
+    expect(entries.find((entry) => entry.id === 'split-view')).toMatchObject({ role: 'checkbox', checked: true });
     expect(entries.find((entry) => entry.id === 'cover-alone')).toMatchObject({ role: 'checkbox', checked: true });
     expect(entries.find((entry) => entry.id === 'crop-margins')).toMatchObject({ role: 'checkbox', checked: false, shortcut: 'Mod+K' });
     expect(entries.find((entry) => entry.id === 'magnifier')).toMatchObject({ role: 'checkbox', checked: true });
@@ -348,7 +353,7 @@ describe('보기 방식 메뉴', () => {
   });
 
   it('열린 문서가 없으면 문서에 작용하는 항목은 쓸 수 없고, 전체 화면으로 읽기는 쓸 수 있습니다', () => {
-    const entries = items(viewMenuEntries({ tabId: null, view, magnifier: false, readingFullscreen: true }));
+    const entries = items(viewMenuEntries({ tabId: null, view, magnifier: false, readingFullscreen: true, split: false }));
     expect(entries.filter((entry) => !entry.disabled).map((entry) => entry.id)).toEqual(['reading-fullscreen']);
     expect(entries.find((entry) => entry.id === 'reading-fullscreen')).toMatchObject({ checked: true });
   });

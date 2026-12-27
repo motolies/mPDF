@@ -76,6 +76,7 @@ import {
 import type { MagnifierSource } from './Magnifier';
 import { resolveViewerOptions, turnThresholds, type ResolvedViewerOptions } from './options';
 import { PageTurnTracker, type ScrollEdges } from './page-turn';
+import { getActivePane, type ViewerPane } from './panes';
 import { composePriority, RenderScheduler, type RenderJob, type RenderParams } from './scheduler';
 import { TileCache, type CachedTile, type TileKind } from './tile-cache';
 import { pageDeviceSize, previewScale, scaleKey, tileRect, tilesInRegion } from './tiles';
@@ -110,6 +111,14 @@ export interface ViewSnapshot {
   readonly viewRotation: ViewRotation;
   /** 두 쪽 보기에서 이동 직후 테두리를 강조할 쪽입니다. `token` 은 강조마다 달라 애니메이션을 새로 시작하게 합니다. */
   readonly cue: { readonly page: number; readonly token: number } | null;
+}
+
+/** 나란히 보기를 시작할 때만 복사하는 화면 위치입니다. 가로 기준점과 누른 쪽은 파일에 저장하지 않습니다. */
+export interface SplitStart {
+  view: SavedView;
+  anchor: LayoutAnchor | null;
+  unitFocus: number | null;
+  pinnedPage: number | null;
 }
 
 /** 상태 확인용 요약입니다(개발 하니스·디버깅). */
@@ -304,6 +313,7 @@ export class ViewerController {
 
   /** 처음 열 때(또는 다시 붙을 때) 되살릴 보기 상태입니다. */
   private restoreView: SavedView | null;
+  private restoreAnchor: LayoutAnchor | null = null;
   private viewApplied = false;
   private pendingScroll: { left: number; top: number; layout: DocLayout } | null = null;
   /**
@@ -374,11 +384,21 @@ export class ViewerController {
   /** 탭과 처음 보기 상태로 컨트롤러를 만듭니다. DOM 은 `mount` 때 붙습니다. */
   constructor(
     tab: DocTab,
-    initialView: SavedView | null,
+    start: SavedView | SplitStart | null,
     layoutMode: PageLayoutMode = 'continuous',
     options?: ViewerOptions,
     backend: Backend = getBackend(),
+    private readonly pane: ViewerPane = 'primary',
   ) {
+    let initialView: SavedView | null;
+    if (start && 'view' in start) {
+      initialView = start.view;
+      this.restoreAnchor = start.anchor;
+      this.unitFocus = start.unitFocus;
+      this.pinnedPage = start.pinnedPage;
+    } else {
+      initialView = start;
+    }
     this.tab = tab;
     this.backend = backend;
     this.layoutMode = layoutMode;
@@ -520,7 +540,11 @@ export class ViewerController {
   unmount(): void {
     const el = this.el;
     if (!el) return;
-    if (this.viewApplied) this.restoreView = this.getSavedView();
+    if (this.viewApplied) {
+      this.restoreView = this.getSavedView();
+      // Strict Mode에서 참고 화면이 다시 붙는 경우에도 가로 위치가 중앙으로 돌아가지 않아야 합니다.
+      if (this.pane === 'reference') this.restoreAnchor = this.anchorAtViewport(this.viewportWidth / 2, 0);
+    }
     this.viewApplied = false;
     this.endPan();
     this.suppressClick = false;
@@ -825,6 +849,16 @@ export class ViewerController {
     if (mode === 'fit-page') this.goToPage(page);
   }
 
+  /** 기본 화면이 너비 변경 때 보존할 위쪽 가운데 지점을 참고 화면에서도 똑같이 맞춥니다. */
+  getSplitStart(): SplitStart {
+    return {
+      view: this.getSavedView(),
+      anchor: this.viewApplied ? this.anchorAtViewport(this.viewportWidth / 2, 0) : null,
+      unitFocus: this.unitFocus,
+      pinnedPage: this.pinnedPage,
+    };
+  }
+
   /**
    * 지금 보기 상태를 저장용 값으로 돌려줍니다. 화면 위쪽 가장자리가 걸친 쪽과 그 쪽 안의 비율입니다.
    * 비율은 쪽 전체(잘리기 전) 높이 기준이라 여백 잘라 보기를 켜고 끈 뒤에 되돌려도 같은 내용 지점입니다.
@@ -859,6 +893,7 @@ export class ViewerController {
     const target: SavedView = { ...view, page };
     this.navigationToken += 1;
     this.pendingNavigation = null;
+    this.restoreAnchor = null;
     this.pinnedPage = null;
     this.unitFocus = null;
     this.clearTurn();
@@ -1365,7 +1400,8 @@ export class ViewerController {
     const view = this.restoreView;
     this.viewApplied = true;
     if (view) {
-      this.applyView(view);
+      this.applyView(view, this.restoreAnchor);
+      this.restoreAnchor = null;
     } else {
       if (this.zoomMode !== 'custom') this.zoom = this.fitZoomFor(this.zoomMode);
       this.relayout();
@@ -1379,16 +1415,17 @@ export class ViewerController {
 
   /**
    * 보기 상태(쪽·쪽 안 위치·배율)를 화면에 붙은 뒤에 적용합니다. 처음 열 때의 복원과 `restoreView` 가 함께 씁니다.
-   * 맞춤 모드면 그 쪽(단위) 기준으로 배율을 다시 계산하고, 가로는 가운데에 둡니다.
+   * 맞춤 모드면 그 쪽(단위) 기준으로 배율을 다시 계산하고, 분할 기준점이 없으면 가로를 가운데에 둡니다.
    */
-  private applyView(view: SavedView): void {
+  private applyView(view: SavedView, anchor: LayoutAnchor | null = null): void {
     this.zoomMode = view.zoomMode;
     if (view.zoomMode === 'custom') this.zoom = clampZoom(view.zoom);
     this.current = this.unitStartFor(Math.trunc(view.page));
-    this.unitFocus = null;
+    if (!anchor) this.unitFocus = null;
     if (this.zoomMode !== 'custom') this.zoom = this.fitZoomFor(this.zoomMode);
     this.relayout();
-    this.requestScroll(this.centeredScrollLeft(), this.scrollTopForView(view));
+    if (anchor) this.scrollToAnchor(anchor, this.viewportWidth / 2, 0);
+    else this.requestScroll(this.centeredScrollLeft(), this.scrollTopForView(view));
   }
 
   /**
@@ -1681,6 +1718,8 @@ export class ViewerController {
   private readonly onKeyDown = (event: KeyboardEvent): void => {
     const el = this.el;
     if (!el || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    // 포인터 조작이 포커스 이동을 막아 이전 화면에 남은 키는 전역 탐색기가 활성 화면에서 처리합니다.
+    if (getActivePane(this.tab.id) !== this.pane) return;
     if (event.target !== el && isInteractiveTarget(event.target)) return;
     if (this.navigateByKey(event.key, event.shiftKey)) event.preventDefault();
   };

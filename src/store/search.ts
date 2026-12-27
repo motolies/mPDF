@@ -4,6 +4,8 @@ import { create } from 'zustand';
 
 import { getBackend, type SearchHit, type SearchOptions } from '../ipc';
 import { getViewer } from '../viewer';
+import type { ViewerHandle } from '../viewer/contract';
+import { onViewerRegistered } from '../viewer/registry';
 import type { DocTab } from './contract';
 import { errorMessage, onTabRefreshed, useDocsStore } from './docs';
 import { jumpTo } from './nav-history';
@@ -39,13 +41,13 @@ export interface SearchState {
   setQuery(query: string): void;
   /** 옵션을 바꾸고 바로 다시 검색합니다. */
   setOptions(options: Partial<SearchOptions>): void;
-  /** 현재 검색어·옵션으로 탭을 검색합니다. 탭을 주지 않으면 활성 탭입니다. */
-  start(tabId?: string | null): Promise<void>;
+  /** 현재 검색어·옵션으로 탭을 검색합니다. 쪽 편집 뒤에는 자리를 복원하므로 결과를 강조만 합니다. */
+  start(tabId?: string | null, options?: { reveal?: boolean }): Promise<void>;
   next(): void;
   prev(): void;
   /**
    * 결과를 골라 그 위치로 갑니다. `record` 가 true 면 이동 기록(뒤로·앞으로)에 남깁니다(결과 목록을 눌러 고른 경우).
-   * 주지 않으면 이번 검색에서 그 탭의 첫 이동만 남깁니다. 이전·다음 결과와 목록의 방향키 이동은 결과 사이를 훑는 것이라
+   * 주지 않으면 이번 검색에서 그 화면의 첫 이동만 남깁니다. 이전·다음 결과와 목록의 방향키 이동은 결과 사이를 훑는 것이라
    * 첫 이동이 아니면 남기지 않습니다.
    */
   selectHit(index: number, options?: { record?: boolean }): void;
@@ -53,12 +55,8 @@ export interface SearchState {
 
 /** 검색을 시작할 때마다 늘어나는 세대 번호입니다. 늦게 도착한 이전 검색의 결과를 걸러 냅니다. */
 let generation = 0;
-/**
- * 이번 검색(막대를 열고 닫을 때까지)에서 결과로 이미 뛴 탭입니다. 아직 뛰지 않았으면 null 입니다.
- * 탭마다 처음 뛸 때만 이동 기록에 남겨, 뒤로 가기가 검색하기 전 읽던 자리로 돌아가게 합니다
- * (검색어를 칠 때마다 다시 검색해 뛰는 이동이 기록을 채우지 않게).
- */
-let jumpedTab: string | null = null;
+/** 검색 막대가 열린 동안 화면마다 첫 이동만 기록합니다. 닫힌 화면의 핸들은 붙잡지 않습니다. */
+let jumpedViewers = new WeakSet<ViewerHandle>();
 
 /** 탭 id 로 탭을 찾습니다. */
 function findTab(tabId: string | null): DocTab | null {
@@ -106,7 +104,9 @@ const EMPTY_RESULT = {
 export const useSearchStore = create<SearchState>()((set, get) => {
   /** 결과 강조를 뷰어에 반영합니다. */
   function syncViewer(tabId: string | null, hits: SearchHit[], activeIndex: number | null): void {
-    if (tabId) getViewer(tabId)?.setSearchHits(hits, activeIndex);
+    if (!tabId) return;
+    getViewer(tabId, 'primary')?.setSearchHits(hits, activeIndex);
+    getViewer(tabId, 'reference')?.setSearchHits(hits, activeIndex);
   }
 
   /**
@@ -114,8 +114,10 @@ export const useSearchStore = create<SearchState>()((set, get) => {
    */
   function revealHit(tabId: string | null, hit: SearchHit | undefined, record?: boolean): void {
     if (!tabId || !hit) return;
-    jumpTo(tabId, hit.page, hit.rects[0], { record: record ?? jumpedTab !== tabId });
-    jumpedTab = tabId;
+    const viewer = getViewer(tabId);
+    if (!viewer) return;
+    jumpTo(tabId, hit.page, hit.rects[0], { record: record ?? !jumpedViewers.has(viewer) });
+    jumpedViewers.add(viewer);
   }
 
   /** 진행 중인 검색을 버리고 결과·강조를 지웁니다. */
@@ -142,7 +144,7 @@ export const useSearchStore = create<SearchState>()((set, get) => {
 
     closeSearch: () => {
       discard();
-      jumpedTab = null;
+      jumpedViewers = new WeakSet();
       set({ open: false, status: 'idle', tabId: null, ...EMPTY_RESULT });
     },
 
@@ -153,7 +155,7 @@ export const useSearchStore = create<SearchState>()((set, get) => {
       void get().start();
     },
 
-    start: async (tabId) => {
+    start: async (tabId, { reveal: autoReveal = true } = {}) => {
       const targetId = tabId === undefined ? (get().tabId ?? useDocsStore.getState().activeTabId) : tabId;
       discard();
       const myGeneration = generation;
@@ -193,7 +195,7 @@ export const useSearchStore = create<SearchState>()((set, get) => {
               }
             }
             syncViewer(tab.id, hits, activeIndex);
-            if (reveal && activeIndex !== null) revealHit(tab.id, hits[activeIndex]);
+            if (autoReveal && reveal && activeIndex !== null) revealHit(tab.id, hits[activeIndex]);
           }
           set({ hits, activeIndex, searchedPages: chunk.nextPage ?? total });
           fromPage = chunk.nextPage;
@@ -203,7 +205,7 @@ export const useSearchStore = create<SearchState>()((set, get) => {
         if (get().activeIndex === null && hits.length > 0) {
           set({ activeIndex: 0 });
           syncViewer(tab.id, hits, 0);
-          revealHit(tab.id, hits[0]);
+          if (autoReveal) revealHit(tab.id, hits[0]);
         }
 
         const noTextLayer = hits.length === 0 ? await looksTextless(tab) : false;
@@ -237,6 +239,12 @@ export const useSearchStore = create<SearchState>()((set, get) => {
   };
 });
 
+// 이미 찾은 결과를 새로 연 참고 화면에도 강조합니다. 쪽 이동은 사용자가 요청한 화면에서만 합니다.
+onViewerRegistered((tabId, viewer) => {
+  const search = useSearchStore.getState();
+  if (search.tabId === tabId && search.hits.length > 0) viewer.setSearchHits(search.hits, search.activeIndex);
+});
+
 /**
  * 쪽 편집 뒤 탭이 새로 고쳐지면(쪽 번호가 가리키는 내용이 바뀜) 그 탭의 검색 결과를 다시 만듭니다.
  * 검색이 열려 있고 검색어가 있으면 같은 검색어로 다시 검색하고, 아니면 결과만 비웁니다.
@@ -244,20 +252,18 @@ export const useSearchStore = create<SearchState>()((set, get) => {
  */
 onTabRefreshed(async (tabId) => {
   if (useSearchStore.getState().tabId !== tabId) return;
+  // 이전 쪽 번호로 검색한 응답은 새 배치를 기다리는 동안에도 적용하지 않습니다.
+  const refresh = ++generation;
+  useSearchStore.setState({ status: 'idle', ...EMPTY_RESULT });
   await new Promise((resolve) => setTimeout(resolve, 0));
   const search = useSearchStore.getState();
-  if (search.tabId !== tabId) return;
-  if (search.open && search.query.trim()) {
-    void search.start(tabId);
-  } else {
-    generation += 1;
-    useSearchStore.setState({ status: 'idle', ...EMPTY_RESULT });
-  }
+  if (generation !== refresh || search.tabId !== tabId) return;
+  if (search.open && search.query.trim()) void search.start(tabId, { reveal: false });
 });
 
 /** 스토어를 처음으로 되돌리고 진행 중인 검색을 버립니다(테스트용). */
 export function resetSearchStore(): void {
   generation += 1;
-  jumpedTab = null;
+  jumpedViewers = new WeakSet();
   useSearchStore.setState(useSearchStore.getInitialState(), true);
 }
