@@ -426,11 +426,11 @@ export function createTauriBackend(): Backend {
     discardRecoveredOps: (docId) => call('discard_recovered_ops', { docId }),
     save: (docId) => call('save', { docId }),
     saveAs: (docId, path) => call('save_as', { docId, path }),
-    pickSavePath: async (suggestedName) => {
+    pickSavePath: async (suggestedName, options) => {
       const filter = saveFilterFor(suggestedName);
       try {
         const picked = await saveDialog({ defaultPath: suggestedName, filters: [filter] });
-        return picked === null ? null : ensureExtension(picked, filter.extensions[0]!);
+        return picked === null || options?.exactPath ? picked : ensureExtension(picked, filter.extensions[0]!);
       } catch (error) {
         throw toError(error);
       }
@@ -440,6 +440,7 @@ export function createTauriBackend(): Backend {
     applyPageEdits: (docId, edit, targetPath, docState) =>
       call('apply_page_edits', { docId, edit, targetPath: targetPath ?? null, docState: docState ?? null }),
     extractPages: (docId, ranges, targetPath) => call('extract_pages', { docId, ranges, targetPath }),
+    exportAnnotatedPages: (docId, ranges, targetPath) => call('export_annotated_pages', { docId, ranges, targetPath }),
     splitEvery: (docId, pagesPerFile, targetDir, baseName) =>
       call('split_every', { docId, pagesPerFile, targetDir, baseName }),
     mergeFiles: (paths, targetPath) => call('merge_files', { paths, targetPath }),

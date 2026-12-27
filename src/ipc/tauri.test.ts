@@ -441,6 +441,12 @@ describe('createTauriBackend 명령 배선', () => {
       { docId: 1, ranges: [{ first: 0, last: 2 }], targetPath: '/part.pdf' },
     ],
     [
+      'exportAnnotatedPages',
+      (b) => b.exportAnnotatedPages(1, [{ first: 2, last: 3 }], '/notes.pdf'),
+      'export_annotated_pages',
+      { docId: 1, ranges: [{ first: 2, last: 3 }], targetPath: '/notes.pdf' },
+    ],
+    [
       'splitEvery',
       (b) => b.splitEvery(1, 10, '/out', '책'),
       'split_every',
@@ -681,6 +687,11 @@ describe('createTauriBackend 명령 배선', () => {
       defaultPath: '책 (주석).pdf',
       filters: [{ name: 'PDF', extensions: ['pdf'] }],
     });
+  });
+
+  it('정확한 저장 경로가 필요하면 대화상자에서 확인하지 않은 이름으로 바꾸지 않습니다', async () => {
+    vi.mocked(save).mockResolvedValueOnce('/Users/me/책');
+    await expect(createTauriBackend().pickSavePath('책.pdf', { exactPath: true })).resolves.toBe('/Users/me/책');
   });
 
   it('pickSavePath·pickFolder 를 취소하면 null 입니다', async () => {

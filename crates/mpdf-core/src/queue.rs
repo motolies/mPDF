@@ -6,7 +6,7 @@
 //! - 워커가 끝나면(정상 종료·패닉) 큐를 닫아 이후 요청이 영원히 기다리지 않게 합니다.
 
 use std::cmp::Ordering;
-use std::collections::BinaryHeap;
+use std::collections::{BTreeMap, BinaryHeap};
 use std::path::PathBuf;
 use std::sync::mpsc::SyncSender;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
@@ -41,6 +41,8 @@ pub(crate) struct Opened {
     pub doc_id: DocId,
     pub page_sizes: Vec<PageSize>,
     pub file_size: u64,
+    /// 암호 없이 열려도 소유자 암호로 보호된 문서일 수 있습니다.
+    pub encrypted: bool,
     pub modified: Option<std::time::SystemTime>,
     /// 파일에 저장돼 있는 문서 상태 묶음(쪽 수에 맞춰 정리한 값)
     pub doc_state: Option<DocState>,
@@ -122,6 +124,8 @@ pub(crate) struct ExportOutput {
     pub temp: PathBuf,
     /// (원본 번호, 쪽) 를 이 순서대로 잇습니다.
     pub parts: Vec<(usize, PageSel)>,
+    /// 출력 쪽 번호별 미저장 연산입니다. 주석 발췌에만 채우고 묶음마다 꺼내 씁니다.
+    pub annotations: BTreeMap<u32, Vec<AnnotOp>>,
 }
 
 /// 워커가 첫 단계에서 채우는 내보내기 진행 상태입니다.

@@ -17,6 +17,8 @@ pub struct DocumentInfo {
     pub path: String,
     pub page_count: u32,
     pub file_size: u64,
+    /// 암호 없이 열려도 소유자 암호로 보호된 문서일 수 있습니다.
+    pub encrypted: bool,
     /// 지난 실행에서 저장하지 못하고 저널에 남은 변경 수입니다(주석 연산과 문서 상태 묶음 항목의 합).
     pub recoverable_ops: u32,
     /// 파일에 저장돼 있는 문서 상태 묶음입니다(미저장 변경은 반영하지 않습니다). 없으면 `None` 입니다.

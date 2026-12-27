@@ -2,17 +2,17 @@
 // - 처음 열 때 모든 쪽의 주석을 묶음 단위로 이어 읽어 점진적으로 채웁니다(검색과 같은 방식).
 // - 쪽 순으로 묶어 종류 아이콘·내용 발췌·쪽 번호(책 쪽 번호 맞춤을 따름)를 보여 주고, 누르면 그 위치로 이동한 뒤 선택합니다.
 //   눌러 이동하면 이동 기록(뒤로·앞으로)에 남기고, 방향키로 훑는 이동은 남기지 않습니다.
-// - 목록 위의 칩으로 종류(실제로 있는 것만)와 색(실제로 쓰인 것만)을 거릅니다. 여러 개를 고를 수 있고 '전체'로 풉니다.
+// - 목록 위의 칩으로 종류와 색을 고르고 주석 전체 내용에서 검색합니다. 여러 개를 고를 수 있고 '전체'로 풉니다.
 // - 다른 프로그램이 만든 주석은 "읽기 전용"으로 표시하고 삭제 단추를 두지 않습니다. 삭제 단추는 확인한 뒤 지웁니다(실행 취소 가능).
 // - 줄 높이가 정해진 가상 목록입니다. 지금 묶음의 쪽 머리줄은 스크롤해도 목록 위에 붙어 있습니다
 //   (가상 목록의 줄은 따로 떠 있어 `position: sticky` 가 듣지 않으므로, 스크롤 위치로 묶음을 구해 따로 그림).
 // - 키보드: 목록에 포커스를 두고 ↑/↓·Home/End 로 주석을 옮기고 Enter 로 이동합니다(aria-activedescendant).
-// - 위쪽 막대의 '내보내기' 단추로 주석 요약을 Markdown 파일로 저장합니다(필터와 무관하게 전체).
+// - 위쪽 막대의 '내보내기' 단추로 주석이 있는 쪽을 PDF로 발췌하거나 전체 요약을 Markdown으로 저장합니다.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 
 import type { Annotation } from '../ipc';
 import { fileNameOf, jumpTo, useAnnotStore, useDocView, type DocTab } from '../store';
-import { exportAnnotationSummary } from './annot-export';
+import { exportAnnotatedPages, exportAnnotationSummary } from './annot-export';
 import { KIND_LABELS, kindIcon } from './annot-meta';
 import {
   NO_FILTER,
@@ -29,9 +29,11 @@ import {
   type AnnotationFacets,
   type AnnotationFilter,
 } from './annot-list-rows';
+import { endTextEditing } from './close-flow';
 import { canDeleteAnnotation, confirmDeleteAnnotations } from './delete-confirm';
 import { focusDocumentAfterPointer, listMayHandleKey } from './focus-document';
-import { ExportIcon, TrashIcon } from './icons';
+import { CloseIcon, ExportIcon, SearchIcon, TrashIcon } from './icons';
+import { MenuButton, type MenuEntry } from './MenuButton';
 import { pageLabel, pageLabelText } from './page-labels';
 import { ToolButton } from './ToolButton';
 import { prefixOffsets, visibleRows } from './virtual-list';
@@ -60,6 +62,7 @@ export function AnnotationListPanel({ tab }: { tab: DocTab }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState(0);
   const [scrollTop, setScrollTop] = useState(0);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [chosenFilter, setChosenFilter] = useState<AnnotationFilter>(NO_FILTER);
 
   useEffect(() => {
@@ -80,8 +83,13 @@ export function AnnotationListPanel({ tab }: { tab: DocTab }) {
   // 고른 조건 중 목록에서 사라진 종류·색은 뺍니다(칩이 사라져 풀 수 없게 되지 않도록).
   const filter = useMemo(() => effectiveFilter(chosenFilter, facets), [chosenFilter, facets]);
   const filtering = isFiltering(filter);
-  const total = useMemo(() => [...(byPage?.values() ?? [])].reduce((sum, list) => sum + list.length, 0), [byPage]);
-  const rows = useMemo(() => buildAnnotationRows(byPage, filter), [byPage, filter]);
+  const { total, pages: allPages } = facets;
+  const rows = useMemo(() => buildAnnotationRows(byPage, filter, allPages), [byPage, filter, allPages]);
+  // 같은 쪽에 여러 주석이 있어도 머리줄은 하나이므로 표시한 쪽과 내보낼 쪽이 일치합니다.
+  const filteredPages = useMemo(
+    () => (filtering ? rows.flatMap((row) => (row.type === 'header' ? [row.page] : [])) : null),
+    [filtering, rows],
+  );
   const offsets = useMemo(() => prefixOffsets(rows.map((row) => (row.type === 'header' ? HEADER_HEIGHT : ITEM_HEIGHT))), [rows]);
   const items = useMemo(() => rows.flatMap((row, index) => (row.type === 'item' ? [{ index, annotation: row.annotation }] : [])), [rows]);
   const range = visibleRows(offsets, scrollTop, viewport);
@@ -130,13 +138,41 @@ export function AnnotationListPanel({ tab }: { tab: DocTab }) {
         ? '주석 목록을 읽지 못했습니다. 문서를 다시 열어 보세요.'
         : '';
   const activeRendered = selectedIndex >= range.start && selectedIndex < range.end;
-  const totalText = total === 0 ? '' : filtering ? `주석 ${total}개 중 ${items.length}개` : `주석 ${total}개`;
+  const totalText = filtering ? `주석 ${total}개 중 ${items.length}개` : `주석 ${total}개`;
 
   return (
     <div className="annot-list">
-      <div className="annot-list__bar">
-        <span className="annot-list__total">{totalText}</span>
-        <ExportButton tabId={tab.id} disabled={total === 0 && listing?.status === 'done'} />
+      <AnnotationExportBar
+        tabId={tab.id}
+        disabled={total === 0 || listing?.status !== 'done'}
+        totalText={`${totalText} · ${(filteredPages ?? allPages).length}쪽`}
+        allPages={allPages}
+        filteredPages={filteredPages}
+      />
+      <div className="annot-search" role="search" aria-label="주석 검색">
+        <SearchIcon className="searchbar__icon" />
+        <input
+          ref={searchRef}
+          className="searchbar__input"
+          type="text"
+          aria-label="주석 내용 검색"
+          placeholder="주석 내용 검색"
+          autoComplete="off"
+          spellCheck={false}
+          value={filter.query}
+          onChange={(event) => setChosenFilter({ ...filter, query: event.currentTarget.value })}
+        />
+        {filter.query ? (
+          <ToolButton
+            label="주석 검색어 지우기"
+            onClick={() => {
+              setChosenFilter({ ...filter, query: '' });
+              searchRef.current?.focus();
+            }}
+          >
+            <CloseIcon width={14} height={14} />
+          </ToolButton>
+        ) : null}
       </div>
       <FilterChips facets={facets} filter={filter} onChange={setChosenFilter} />
       {/* 원문 오류는 화면 글자에 넣지 않고 툴팁으로만 보입니다(자세히 보기 대용). */}
@@ -233,7 +269,7 @@ export function AnnotationListPanel({ tab }: { tab: DocTab }) {
 }
 
 /**
- * 종류·색 필터 칩입니다. 선택지가 둘 이상인 묶음만 보이고, 둘 다 하나 이하면 그리지 않습니다.
+ * 종류·색 필터 칩입니다. 선택지가 둘 이상인 묶음만 보이고, 검색 중에는 ‘전체’를 항상 노출합니다.
  * 칩은 켜고 끄는 단추(aria-pressed)이며, '전체'는 모든 조건을 풉니다.
  */
 function FilterChips({
@@ -247,7 +283,7 @@ function FilterChips({
 }) {
   const showKinds = facets.kinds.length > 1;
   const showColors = facets.colors.length > 1;
-  if (!showKinds && !showColors) return null;
+  if (!showKinds && !showColors && !filter.query) return null;
   return (
     <div className="annot-filter" role="group" aria-label="주석 거르기">
       <button type="button" className="annot-filter__chip" aria-pressed={!isFiltering(filter)} onClick={() => onChange(NO_FILTER)}>
@@ -285,34 +321,72 @@ function FilterChips({
   );
 }
 
-/** 주석 요약 내보내기 단추입니다. 진행·결과는 옆의 상태 글자로 알립니다(실패는 알림으로도 뜸). */
-function ExportButton({ tabId, disabled }: { tabId: string; disabled: boolean }) {
+/** 표시한 주석·쪽 수와 PDF 발췌, 전체 Markdown 요약 메뉴입니다. */
+export function AnnotationExportBar({
+  tabId,
+  disabled,
+  totalText,
+  allPages,
+  filteredPages,
+}: {
+  tabId: string;
+  disabled: boolean;
+  totalText: string;
+  allPages: readonly number[];
+  filteredPages: readonly number[] | null;
+}) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
-  const run = async () => {
+  /** PDF 발췌의 완료·실패는 앱 알림에서, 요약 결과는 목록 상단에서 알립니다. */
+  const run = async (pages?: readonly number[]) => {
+    if (disabled || busy) return;
     setBusy(true);
     setMessage('');
-    const outcome = await exportAnnotationSummary(tabId);
-    setBusy(false);
-    if (outcome.status === 'saved') setMessage(`저장함: ${fileNameOf(outcome.path)}`);
-    else if (outcome.status === 'failed') setMessage('내보내지 못했습니다.');
+    try {
+      if (pages) return await exportAnnotatedPages(pages);
+      const outcome = await exportAnnotationSummary(tabId);
+      if (outcome.status === 'saved') setMessage(`저장함: ${fileNameOf(outcome.path)}`);
+      else if (outcome.status === 'failed') setMessage('내보내지 못했습니다.');
+    } finally {
+      setBusy(false);
+    }
   };
+
+  const entries: MenuEntry[] = [{ kind: 'group-label', id: 'pdf', label: 'PDF로 내보내기' }];
+  if (filteredPages) {
+    entries.push({
+      kind: 'item',
+      id: 'filtered',
+      label: `현재 조건에 맞는 쪽 (${filteredPages.length}쪽)`,
+      disabled: filteredPages.length === 0,
+      onSelect: () => void run(filteredPages),
+    });
+  }
+  entries.push(
+    { kind: 'item', id: 'all', label: `주석이 있는 모든 쪽 (${allPages.length}쪽)`, onSelect: () => void run(allPages) },
+    { kind: 'group-label', id: 'note', label: '선택한 쪽의 모든 주석이 포함됩니다.' },
+    { kind: 'separator', id: 'separator' },
+    { kind: 'item', id: 'markdown', label: 'Markdown으로 전체 주석 요약…', onSelect: () => void run() },
+  );
 
   return (
     <>
-      <span className="annot-list__export-status" role="status" data-tooltip={message || undefined}>
+      <div className="annot-list__bar">
+        <span className="annot-list__total" role="status">{totalText}</span>
+        <MenuButton
+          label="주석 내보내기"
+          menuLabel="주석 내보내기. PDF에는 선택한 쪽의 모든 주석이 포함됩니다."
+          icon={<ExportIcon />}
+          disabled={disabled || busy}
+          className="annot-list__export"
+          onOpen={() => endTextEditing([tabId])}
+          entries={entries}
+        />
+      </div>
+      <p className="annot-list__export-status" role="status" data-tooltip={message || undefined}>
         {busy ? '내보내는 중…' : message}
-      </span>
-      <ToolButton
-        label="주석 요약 내보내기"
-        hint="(Markdown)"
-        disabled={disabled || busy}
-        className="annot-list__export"
-        onClick={() => void run()}
-      >
-        <ExportIcon />
-      </ToolButton>
+      </p>
     </>
   );
 }

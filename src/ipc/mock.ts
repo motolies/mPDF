@@ -337,6 +337,7 @@ export function createMockBackend(): Backend {
         pageCount: MOCK_PAGE_COUNT,
         fileSize: 0,
         recoverableOps: 0,
+        encrypted: false,
         docState: savedState(path),
       };
       saved.set(info.docId, sampleAnnotations());
@@ -535,6 +536,11 @@ export function createMockBackend(): Backend {
       return next;
     },
     extractPages: async (_docId, ranges) => ranges.reduce((sum, range) => sum + (range.last - range.first + 1), 0),
+    exportAnnotatedPages: async (docId, ranges, targetPath) => {
+      requireDoc(docId);
+      if ([...docs.values()].some((doc) => doc.path === targetPath)) throw new IpcFailure('other', '열린 문서입니다.');
+      return ranges.reduce((sum, range) => sum + (range.last - range.first + 1), 0);
+    },
     splitEvery: async (_docId, pagesPerFile, targetDir, baseName) =>
       Array.from(
         { length: Math.ceil(MOCK_PAGE_COUNT / Math.max(1, pagesPerFile)) },

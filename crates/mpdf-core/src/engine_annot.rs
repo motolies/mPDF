@@ -91,6 +91,17 @@ impl EditState {
         (seqs, ops)
     }
 
+    /// 내보내기용으로 미저장 주석만 복사합니다. 복구 대기 연산과 문서 상태는 제외합니다.
+    pub(crate) fn pending_annotations(&self) -> Vec<AnnotOp> {
+        self.pending
+            .iter()
+            .filter_map(|(_, edit)| match edit {
+                EditOp::Annot(op) => Some(op.clone()),
+                EditOp::State(_) => None,
+            })
+            .collect()
+    }
+
     /// 저장한 연산을 미저장 목록에서 뺍니다.
     fn remove_saved(&mut self, seqs: &HashSet<u64>) {
         self.pending.retain(|(seq, _)| !seqs.contains(seq));
@@ -277,6 +288,7 @@ impl Engine {
             path: entry.path.to_string_lossy().into_owned(),
             page_count: entry.page_sizes.len() as u32,
             file_size: entry.file_size,
+            encrypted: entry.encrypted,
             recoverable_ops,
             doc_state: entry.doc_state.clone(),
         })
@@ -365,6 +377,7 @@ impl Engine {
             thumb_key: key,
             path: saved.path,
             file_size: saved.opened.file_size,
+            encrypted: saved.opened.encrypted,
             doc_state: saved.opened.doc_state,
             edits: Arc::clone(&entry.edits),
             save_lock: Arc::clone(&entry.save_lock),

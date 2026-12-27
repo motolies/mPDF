@@ -169,6 +169,7 @@ pub fn run() {
             commands::pointer_state,
             commands::apply_page_edits,
             commands::extract_pages,
+            commands::export_annotated_pages,
             commands::split_every,
             commands::merge_files,
             commands::print,

@@ -1,10 +1,14 @@
-// 주석 요약 내보내기(Markdown)입니다.
+// 주석이 있는 쪽(PDF)과 전체 주석 요약(Markdown)을 내보냅니다.
 // - 쪽별로 종류·내용·수정 시각을 적고, 형광펜·밑줄·취소선은 대상 글자를 `textRects` 로 얻을 수 있으면 인용으로 넣습니다.
 // - 쪽 제목은 책 쪽 번호 맞춤(`bookPageStart`)을 따릅니다(맞춤 앞쪽은 'iv쪽' 처럼 로마 숫자).
 // - 문서는 `pickSavePath` 로 고른 경로에 `writeTextFile` 로 씁니다(UTF-8).
 import { getBackend, type AnnotKind, type Annotation, type Backend, type DocId, type PdfRect } from '../ipc';
-import { docViewOf, fileNameOf, useAnnotStore, useDocsStore } from '../store';
+import { groupPageRanges } from '../pages/page-ranges';
+import { docViewOf, fileNameOf, selectActiveTab, useAnnotStore, useDocsStore } from '../store';
+import { isAnnotTabSettled } from '../store/annots';
 import { KIND_LABELS } from './annot-meta';
+import { endTextEditing, nextFrame } from './close-flow';
+import { askConfirm } from './dialogs';
 import { errorText } from './error-messages';
 import { pageLabelText } from './page-labels';
 
@@ -204,5 +208,74 @@ export async function exportAnnotationSummary(tabId: string): Promise<ExportOutc
   } catch (error) {
     useDocsStore.getState().pushNotice(`주석 요약을 내보내지 못했습니다: ${fileNameOf(tab.doc.path)}`, error, { situation: 'export', tabId });
     return { status: 'failed', message: errorText(error, 'export') };
+  }
+}
+
+/** 목록에서 고른 쪽을 원본 순서로 내보냅니다. 쪽 안의 주석은 조건에 관계없이 모두 보존합니다. */
+export async function exportAnnotatedPages(pages: readonly number[]): Promise<void> {
+  const tab = selectActiveTab(useDocsStore.getState());
+  if (!tab) return;
+  const { id: tabId, doc } = tab;
+  const { pushNotice } = useDocsStore.getState();
+  const annotations = useAnnotStore.getState();
+  const snapshot = annotations.tabs.get(tabId);
+  const byPage = snapshot?.byPage;
+  if (!byPage || annotations.listings.get(tabId)?.status !== 'done') {
+    pushNotice('주석 목록을 모두 읽은 뒤 다시 내보내 주세요.');
+    return;
+  }
+  if (pages.length === 0 || pages.some((page) => !byPage.get(page)?.length)) {
+    pushNotice('내보낼 주석이 있는 쪽이 없습니다.');
+    return;
+  }
+  const ranges = groupPageRanges(pages);
+  // 쪽 편집·다른 이름으로 저장은 doc을, 주석 편집·실행 취소는 byPage를 교체합니다.
+  const stillCurrent = () => {
+    const current = selectActiveTab(useDocsStore.getState());
+    const state = useAnnotStore.getState();
+    const latest = state.tabs.get(tabId);
+    if (
+      current?.id === tabId &&
+      current.doc === doc &&
+      latest?.byPage === byPage &&
+      latest.dirty === snapshot.dirty &&
+      state.listings.get(tabId)?.status === 'done' &&
+      isAnnotTabSettled(tabId)
+    ) return true;
+    pushNotice('문서나 주석이 바뀌었습니다. 목록을 확인하고 다시 내보내 주세요.');
+    return false;
+  };
+
+  try {
+    if (endTextEditing([tabId])) await nextFrame();
+    if (!(await annotations.settleTab(tabId))) {
+      pushNotice('주석 변경을 아직 보관하지 못했습니다. 잠시 뒤 다시 내보내 주세요.');
+      return;
+    }
+    if (!stillCurrent()) return;
+    if (doc.encrypted) {
+      const confirmed = await askConfirm({
+        title: '보호가 해제된 PDF를 만들까요?',
+        message: '발췌한 PDF에는 원본의 암호화와 사용 제한이 적용되지 않습니다. 파일을 가진 누구나 열 수 있습니다.',
+        confirmLabel: '보호 없이 내보내기',
+      });
+      if (!confirmed || !stillCurrent()) return;
+    }
+    const backend = getBackend();
+    const suggested = `${tab.title.replace(/\.pdf$/i, '')}-주석발췌.pdf`;
+    const target = await backend.pickSavePath(suggested, { exactPath: true });
+    if (!target || !stillCurrent()) return;
+    if (!/\.pdf$/i.test(target)) {
+      pushNotice('파일 이름 끝에 .pdf를 붙여 다시 내보내 주세요.');
+      return;
+    }
+    if (useDocsStore.getState().tabs.some((item) => item.doc.path === target)) {
+      pushNotice('열려 있는 PDF에는 내보낼 수 없습니다. 다른 이름을 골라 주세요.');
+      return;
+    }
+    const count = await backend.exportAnnotatedPages(doc.docId, ranges, target);
+    pushNotice(`${fileNameOf(target)} 파일로 ${count}쪽을 내보냈습니다.`, undefined, { tone: 'info', tabId });
+  } catch (error) {
+    pushNotice(`주석이 있는 쪽을 내보내지 못했습니다: ${tab.title}`, error, { situation: 'export', tabId });
   }
 }

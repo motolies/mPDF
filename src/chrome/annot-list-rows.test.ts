@@ -95,13 +95,13 @@ describe('주석 목록 필터', () => {
   ]);
 
   it('종류끼리·색끼리는 또는, 두 묶음 사이는 그리고로 거르고 머리줄 개수도 거른 수입니다', () => {
-    expect(shape(buildAnnotationRows(byPage, { kinds: new Set(['highlight']), colors: new Set() }))).toEqual([
+    expect(shape(buildAnnotationRows(byPage, { ...NO_FILTER, kinds: new Set(['highlight']), colors: new Set() }))).toEqual([
       'h0:1',
       'h1',
       'h2:1',
       'h2',
     ]);
-    expect(shape(buildAnnotationRows(byPage, { kinds: new Set(['highlight', 'square']), colors: new Set() }))).toEqual([
+    expect(shape(buildAnnotationRows(byPage, { ...NO_FILTER, kinds: new Set(['highlight', 'square']), colors: new Set() }))).toEqual([
       'h0:1',
       'h1',
       'h2:1',
@@ -110,9 +110,36 @@ describe('주석 목록 필터', () => {
       's1',
     ]);
     // 색은 대소문자를 가리지 않습니다.
-    expect(shape(buildAnnotationRows(byPage, { kinds: new Set(['highlight']), colors: new Set([yellow]) }))).toEqual(['h0:1', 'h1']);
-    expect(shape(buildAnnotationRows(byPage, { kinds: new Set(['note']), colors: new Set([red]) }))).toEqual([]);
+    expect(shape(buildAnnotationRows(byPage, { ...NO_FILTER, kinds: new Set(['highlight']), colors: new Set([yellow]) }))).toEqual(['h0:1', 'h1']);
+    expect(shape(buildAnnotationRows(byPage, { ...NO_FILTER, kinds: new Set(['note']), colors: new Set([red]) }))).toEqual([]);
     expect(shape(buildAnnotationRows(byPage, NO_FILTER))).toEqual(['h0:2', 'n1', 'h1', 'h2:1', 'h2', 'h4:1', 's1']);
+  });
+
+  it('발췌 밖의 긴 메모와 텍스트 상자의 모든 줄을 대소문자와 공백 차이 없이 검색합니다', () => {
+    const data = new Map([
+      [4, [annot('note', 4, { contents: '가'.repeat(90) + '다시\n  Check'.normalize('NFD') })]],
+      [1, [
+        annot('box', 1, { kind: 'freeText', textLines: ['다시', 'CHECK'], foreign: true }),
+        annot('other', 1, { contents: '다시\tcheck' }),
+        annot('empty', 1),
+      ]],
+    ]);
+    const search = { ...NO_FILTER, query: ' 다시  cHeCk ' };
+    expect(shape(buildAnnotationRows(data, search))).toEqual(['h1:2', 'box', 'other', 'h4:1', 'note']);
+    expect(isFiltering({ ...search, query: '   ' })).toBe(false);
+    expect(shape(buildAnnotationRows(data, { ...search, query: '' }))).toContain('empty');
+  });
+
+  it('종류·색·검색어를 함께 적용하고 칩이 사라져도 검색어는 유지합니다', () => {
+    const data = new Map([[0, [
+      annot('yes', 0, { contents: '복습' }),
+      annot('kind', 0, { contents: '복습', kind: 'square' }),
+      annot('color', 0, { contents: '복습', style: { ...DEFAULT_STYLES.note, color: red } }),
+      annot('text', 0, { contents: '완료' }),
+    ]]]);
+    const filter = { kinds: new Set(['note'] as const), colors: new Set([yellow]), query: '복습' };
+    expect(shape(buildAnnotationRows(data, filter))).toEqual(['h0:1', 'yes']);
+    expect(effectiveFilter(filter, annotationFacets(undefined)).query).toBe('복습');
   });
 
   it('실제로 있는 종류(정해진 순서)와 쓰인 색(미리 정한 색 먼저)만 모읍니다', () => {
@@ -121,23 +148,25 @@ describe('주석 목록 필터', () => {
     // 메모 기본색은 노랑입니다. 처음 나온 순서(노랑 → 빨강)가 아니라 미리 정한 색 순서(빨강 → 노랑)이고, 그 밖의 색은 뒤입니다.
     expect(colorKey(DEFAULT_STYLES.note.color)).toBe(yellow);
     expect(facets.colors).toEqual([red, yellow, '#123456']);
-    expect(annotationFacets(undefined)).toEqual({ kinds: [], colors: [] });
+    expect(facets.pages).toEqual([0, 2, 4]);
+    expect(facets.total).toBe(4);
+    expect(annotationFacets(undefined)).toEqual({ kinds: [], colors: [], pages: [], total: 0 });
     expect(colorName('#FFD400')).toBe('노랑');
     expect(colorName('#123456')).toBe('#123456');
   });
 
   it('목록에서 사라진 종류·색과 선택지가 하나뿐인 묶음의 조건은 풉니다', () => {
     const facets = annotationFacets(byPage);
-    const chosen = { kinds: new Set(['highlight', 'ink'] as const), colors: new Set([yellow]) };
+    const chosen = { ...NO_FILTER, kinds: new Set(['highlight', 'ink'] as const), colors: new Set([yellow]) };
     const effective = effectiveFilter(chosen, facets);
     expect([...effective.kinds]).toEqual(['highlight']);
     expect([...effective.colors]).toEqual([yellow]);
     // 바뀐 것이 없으면 같은 객체입니다(메모가 흔들리지 않게).
-    const stable = { kinds: new Set(['highlight'] as const), colors: new Set<string>() };
+    const stable = { ...NO_FILTER, kinds: new Set(['highlight'] as const), colors: new Set<string>() };
     expect(effectiveFilter(stable, facets)).toBe(stable);
 
     const single = annotationFacets(new Map([[0, [annot('a', 0), annot('b', 0)]]]));
-    const loose = effectiveFilter({ kinds: new Set(['note'] as const), colors: new Set([colorKey(DEFAULT_STYLES.note.color)]) }, single);
+    const loose = effectiveFilter({ ...NO_FILTER, kinds: new Set(['note'] as const), colors: new Set([colorKey(DEFAULT_STYLES.note.color)]) }, single);
     expect(isFiltering(loose)).toBe(false);
   });
 

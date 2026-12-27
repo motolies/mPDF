@@ -14,7 +14,7 @@ use std::thread;
 use std::time::{Duration, SystemTime};
 
 use mpdf_core::types::{
-    Bitmap, DocId, OutlineNode, PageSize, PdfPoint, PdfRect, SearchOptions, TileRequest,
+    Bitmap, DocId, OutlineNode, PageRange, PageSize, PdfPoint, PdfRect, SearchOptions, TileRequest,
 };
 use mpdf_core::{CoreError, Engine, ErrorKind, dev_library_path};
 
@@ -240,7 +240,16 @@ fn open_errors_have_user_facing_kinds() {
     let owner_only = f.dir.join("kind-owner-only.pdf");
     fs::write(&owner_only, encrypted_sample("")).unwrap();
     let info = f.engine.open_document(&owner_only).unwrap();
+    assert!(info.encrypted);
     assert_eq!(info.page_count, 5);
+    // 소유자 암호가 있는 원본이라도 쪽 복사로 만든 새 문서는 보호되지 않습니다.
+    let target = f.dir.join("owner-only-copy.pdf");
+    f.engine
+        .export_annotated_pages(info.doc_id, vec![PageRange { first: 0, last: 0 }], &target)
+        .unwrap();
+    let copy = f.engine.open_document(&target).unwrap();
+    assert!(!copy.encrypted);
+    f.engine.close_document(copy.doc_id).unwrap();
     f.engine.close_document(info.doc_id).unwrap();
 }
 

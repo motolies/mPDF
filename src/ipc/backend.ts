@@ -250,8 +250,8 @@ export interface Backend {
    * 원본 파일은 바뀌지 않습니다. `docId` 는 그대로이고 경로·크기가 바뀐 정보를 돌려줍니다.
    */
   saveAs(docId: DocId, path: string): Promise<DocumentInfo>;
-  /** 저장 대화상자를 띄워 고른 경로를 받습니다. 취소하면 null 입니다. */
-  pickSavePath(suggestedName: string): Promise<string | null>;
+  /** 취소하면 null 입니다. exactPath를 켜면 덮어쓰기를 확인한 경로 그대로 돌려줍니다(확장자 보완 생략). */
+  pickSavePath(suggestedName: string, options?: { exactPath: boolean }): Promise<string | null>;
   /** 텍스트 박스에 쓰는 글꼴 정보를 받습니다. */
   textBoxFont(): Promise<TextBoxFont>;
 
@@ -268,6 +268,8 @@ export interface Backend {
   applyPageEdits(docId: DocId, edit: PageEdit, targetPath?: string, docState?: DocState): Promise<DocumentInfo>;
   /** 고른 쪽 범위들을 순서대로 이어 `targetPath` 에 새 파일로 씁니다. 쓴 쪽 수를 돌려줍니다. */
   extractPages(docId: DocId, ranges: PageRange[], targetPath: string): Promise<number>;
+  /** 고른 쪽의 미저장 주석까지 사본에 반영합니다. 원본 세션을 유지하고 쓴 쪽 수를 돌려줍니다. */
+  exportAnnotatedPages(docId: DocId, ranges: PageRange[], targetPath: string): Promise<number>;
   /**
    * 문서를 `pagesPerFile` 쪽씩 잘라 `targetDir` 에 `<baseName>-001.pdf` 식의 이름으로 씁니다.
    * 만든 파일 경로를 순서대로 돌려줍니다. 같은 이름의 파일이 이미 있으면 거절하고 아무것도 쓰지 않습니다.

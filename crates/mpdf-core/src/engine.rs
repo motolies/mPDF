@@ -52,6 +52,7 @@ pub(crate) struct DocEntry {
     /// 세션이 가리키는 파일입니다(다른 이름으로 저장하면 바뀝니다).
     pub(crate) path: PathBuf,
     pub(crate) file_size: u64,
+    pub(crate) encrypted: bool,
     /// 그 파일에 저장돼 있는 문서 상태 묶음입니다(미저장 변경은 반영하지 않습니다).
     pub(crate) doc_state: Option<DocState>,
     /// 미저장 연산·복구 대기 연산·저널 키입니다. 저널 파일 쓰기도 이 잠금 안에서만 합니다.
@@ -155,6 +156,7 @@ impl Engine {
             thumb_key: key,
             path: path.to_path_buf(),
             file_size: opened.file_size,
+            encrypted: opened.encrypted,
             doc_state: opened.doc_state.clone(),
             page_sizes: opened.page_sizes,
         };
@@ -167,6 +169,7 @@ impl Engine {
             path: path.to_string_lossy().into_owned(),
             page_count,
             file_size: opened.file_size,
+            encrypted: opened.encrypted,
             recoverable_ops,
             doc_state: opened.doc_state,
         })

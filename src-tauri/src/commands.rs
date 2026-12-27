@@ -404,6 +404,20 @@ pub async fn extract_pages(
     .await
 }
 
+/// 선택한 쪽과 그 쪽들의 미저장 주석을 함께 새 PDF로 내보냅니다.
+#[tauri::command]
+pub async fn export_annotated_pages(
+    engine: State<'_, EngineState>,
+    doc_id: DocId,
+    ranges: Vec<PageRange>,
+    target_path: String,
+) -> Result<u32, CommandError> {
+    run_engine(&engine, move |engine| {
+        engine.export_annotated_pages(doc_id, ranges, Path::new(&target_path))
+    })
+    .await
+}
+
 /// 문서를 `pages_per_file` 쪽씩 잘라 `target_dir` 에 씁니다. 만든 파일 경로를 순서대로 돌려줍니다.
 #[tauri::command]
 pub async fn split_every(

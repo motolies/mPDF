@@ -1,4 +1,4 @@
-// 주석 목록 패널의 줄 계산입니다(쪽 머리줄 + 주석 줄, 종류·색 필터, 위에 붙는 머리줄).
+// 주석 목록 패널의 줄 계산입니다(쪽 머리줄 + 주석 줄, 종류·색·내용 필터, 위에 붙는 머리줄).
 import type { AnnotKind, Annotation } from '../ipc';
 import { ALL_KINDS, COLOR_PRESETS } from '../store/annot-styles';
 import { KIND_LABELS } from './annot-meta';
@@ -7,15 +7,16 @@ import { scrollToRow } from './virtual-list';
 /** 목록의 한 줄입니다. */
 export type AnnotationRow = { type: 'header'; page: number; count: number } | { type: 'item'; annotation: Annotation };
 
-/** 목록 필터입니다. 비어 있는 묶음은 거르지 않습니다(종류끼리·색끼리는 '또는', 두 묶음 사이는 '그리고'). */
+/** 목록 필터입니다. 비어 있는 묶음은 거르지 않습니다(종류끼리·색끼리는 '또는', 묶음 사이는 '그리고'). */
 export interface AnnotationFilter {
   kinds: ReadonlySet<AnnotKind>;
   /** 소문자로 맞춘 색(`colorKey`)입니다. */
   colors: ReadonlySet<string>;
+  query: string;
 }
 
 /** 거르지 않는 필터입니다. */
-export const NO_FILTER: AnnotationFilter = { kinds: new Set(), colors: new Set() };
+export const NO_FILTER: AnnotationFilter = { kinds: new Set(), colors: new Set(), query: '' };
 
 /** 색 비교용 값입니다(대소문자·앞뒤 공백 무시). */
 export function colorKey(color: string): string {
@@ -24,14 +25,19 @@ export function colorKey(color: string): string {
 
 /** 필터가 걸러 내는 것이 있는지 확인합니다. */
 export function isFiltering(filter: AnnotationFilter): boolean {
-  return filter.kinds.size > 0 || filter.colors.size > 0;
+  return filter.kinds.size > 0 || filter.colors.size > 0 || filter.query.trim() !== '';
 }
 
-/** 주석이 필터에 맞는지 확인합니다. */
-function matches(annotation: Annotation, filter: AnnotationFilter): boolean {
+/** 입력 중인 원문은 유지하고 검색할 때만 줄바꿈·공백과 대소문자를 맞춥니다. */
+function searchText(text: string): string {
+  return text.normalize().trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+/** 목록에 보이는 짧은 발췌 대신 메모와 텍스트 상자의 모든 줄을 검사합니다. */
+function matches(annotation: Annotation, filter: AnnotationFilter, query: string): boolean {
   if (filter.kinds.size > 0 && !filter.kinds.has(annotation.kind)) return false;
   if (filter.colors.size > 0 && !filter.colors.has(colorKey(annotation.style.color))) return false;
-  return true;
+  return !query || searchText(annotation.contents).includes(query) || searchText(annotation.textLines.join(' ')).includes(query);
 }
 
 /**
@@ -41,13 +47,15 @@ function matches(annotation: Annotation, filter: AnnotationFilter): boolean {
 export function buildAnnotationRows(
   byPage: ReadonlyMap<number, readonly Annotation[]> | undefined,
   filter: AnnotationFilter = NO_FILTER,
+  pages: readonly number[] = [...(byPage?.keys() ?? [])].sort((a, b) => a - b),
 ): AnnotationRow[] {
   if (!byPage) return [];
   const filtering = isFiltering(filter);
+  const query = searchText(filter.query);
   const rows: AnnotationRow[] = [];
-  for (const page of [...byPage.keys()].sort((a, b) => a - b)) {
+  for (const page of pages) {
     const all = byPage.get(page) ?? [];
-    const list = filtering ? all.filter((annotation) => matches(annotation, filter)) : all;
+    const list = filtering ? all.filter((annotation) => matches(annotation, filter, query)) : all;
     if (list.length === 0) continue;
     rows.push({ type: 'header', page, count: list.length });
     for (const annotation of list) rows.push({ type: 'item', annotation });
@@ -61,15 +69,24 @@ export interface AnnotationFacets {
   kinds: AnnotKind[];
   /** 쓰인 색입니다(`colorKey` 값). 미리 정한 색 순서가 먼저이고, 나머지는 처음 나온 순서입니다. */
   colors: string[];
+  /** 주석이 있는 쪽을 원본 순서로 모아 검색할 때마다 모든 쪽을 정렬하지 않습니다. */
+  pages: number[];
+  total: number;
 }
 
 /** 쪽 표에서 실제로 있는 종류와 쓰인 색을 모읍니다. */
 export function annotationFacets(byPage: ReadonlyMap<number, readonly Annotation[]> | undefined): AnnotationFacets {
+  const pages: number[] = [];
+  let total = 0;
   const kinds = new Set<AnnotKind>();
   const colors = new Set<string>();
   if (byPage) {
     for (const page of [...byPage.keys()].sort((a, b) => a - b)) {
-      for (const annotation of byPage.get(page) ?? []) {
+      const list = byPage.get(page);
+      if (!list?.length) continue;
+      pages.push(page);
+      total += list.length;
+      for (const annotation of list) {
         kinds.add(annotation.kind);
         colors.add(colorKey(annotation.style.color));
       }
@@ -77,7 +94,7 @@ export function annotationFacets(byPage: ReadonlyMap<number, readonly Annotation
   }
   const presets = COLOR_PRESETS.map((preset) => colorKey(preset.value)).filter((color) => colors.has(color));
   const others = [...colors].filter((color) => !presets.includes(color));
-  return { kinds: ALL_KINDS.filter((kind) => kinds.has(kind)), colors: [...presets, ...others] };
+  return { pages, total, kinds: ALL_KINDS.filter((kind) => kinds.has(kind)), colors: [...presets, ...others] };
 }
 
 /**
@@ -89,7 +106,7 @@ export function effectiveFilter(filter: AnnotationFilter, facets: AnnotationFace
   const kinds = facets.kinds.length > 1 ? [...filter.kinds].filter((kind) => facets.kinds.includes(kind)) : [];
   const colors = facets.colors.length > 1 ? [...filter.colors].filter((color) => facets.colors.includes(color)) : [];
   if (kinds.length === filter.kinds.size && colors.length === filter.colors.size) return filter;
-  return { kinds: new Set(kinds), colors: new Set(colors) };
+  return { ...filter, kinds: new Set(kinds), colors: new Set(colors) };
 }
 
 /** 집합에서 값 하나를 켜거나 끈 새 집합을 만듭니다. */

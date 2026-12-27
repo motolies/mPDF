@@ -600,3 +600,176 @@ fn pdfkit_renders_edited_and_exported_pages() {
         );
     }
 }
+
+/// 발췌한 쪽의 다른 주석도 보존하고, 원본과 저널을 건드리지 않은 채 사본만 편집할 수 있어야 합니다.
+#[test]
+fn annotated_export_keeps_source_and_editable_annotations() {
+    use mpdf_core::types::{AnnotKind, DocState};
+    let _serial = serial();
+    let f = fixture();
+    let engine = &f.engine;
+    let (path, mut expected) = annotated("annotated-source.pdf");
+    let original = fs::read(&path).unwrap();
+    let info = engine.open_document(&path).unwrap();
+    let doc = info.doc_id;
+    assert!(!info.encrypted);
+    let others = foreign(&list_all(engine, doc));
+    let deleted = expected.remove(0);
+    let note = expected
+        .iter_mut()
+        .find(|a| a.kind == AnnotKind::Note)
+        .unwrap();
+    note.contents = "바꾼 메모".into();
+    let updated = note.clone();
+    let new = kinds_support::annotation(AnnotKind::Note, 3);
+    expected.push(new.clone());
+    engine
+        .apply_annotation_ops(
+            doc,
+            vec![
+                AnnotOp::Update {
+                    annotation: updated,
+                },
+                AnnotOp::Delete {
+                    id: deleted.id,
+                    page: deleted.page,
+                },
+                AnnotOp::Create { annotation: new },
+                AnnotOp::Create {
+                    annotation: kinds_support::annotation(AnnotKind::Square, 2),
+                },
+            ],
+        )
+        .unwrap();
+    engine
+        .set_doc_state(
+            doc,
+            DocState {
+                book_page_start: Some(0),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    let journals = || {
+        fs::read_dir(f.dir.join("data/journal"))
+            .unwrap()
+            .map(|e| {
+                let path = e.unwrap().path();
+                let bytes = fs::read(&path).unwrap();
+                (path, bytes)
+            })
+            .collect::<BTreeMap<_, _>>()
+    };
+    let journal = journals();
+    assert!(!journal.is_empty());
+    let ranges = vec![
+        PageRange { first: 3, last: 3 },
+        PageRange { first: 0, last: 0 },
+    ];
+    let target = f.dir.join("annotated-selection.pdf");
+    assert!(matches!(
+        engine.export_annotated_pages(doc, ranges.clone(), &path),
+        Err(mpdf_core::CoreError::TargetOpenElsewhere)
+    ));
+    assert_eq!(
+        engine
+            .export_annotated_pages(doc, ranges.clone(), &target)
+            .unwrap(),
+        2
+    );
+    let copy = reopen(&target);
+    assert_eq!(copy.page_count, 2);
+    assert_eq!(foreign(&copy.annotations), others);
+    let mut exported = remap(&expected, &[(0, 0), (3, 1)]);
+    assert_same("미저장 발췌", &exported, &copy.annotations);
+    assert_eq!(sealed_ids(&target), expected_seals(&exported));
+    let opened = engine.open_document(&target).unwrap();
+    assert!(opened.doc_state.is_none());
+    assert!(matches!(
+        engine.export_annotated_pages(doc, ranges, &target),
+        Err(mpdf_core::CoreError::TargetOpenElsewhere)
+    ));
+    let last = exported.last_mut().unwrap();
+    last.contents = "사본에서 고친 메모".into();
+    engine
+        .apply_annotation_ops(
+            opened.doc_id,
+            vec![AnnotOp::Update {
+                annotation: last.clone(),
+            }],
+        )
+        .unwrap();
+    assert_eq!(engine.save(opened.doc_id).unwrap().applied_ops, 1);
+    engine.close_document(opened.doc_id).unwrap();
+    assert_same("사본 재편집", &exported, &reopen(&target).annotations);
+    assert_eq!(fs::read(&path).unwrap(), original);
+    assert_eq!(journals(), journal);
+    assert_eq!(engine.save(doc).unwrap().applied_ops, 4);
+    engine.close_document(doc).unwrap();
+}
+
+/// 한 번에 가져올 수 있는 512쪽을 넘겨 다음 묶음의 연산과 실패 시 기존 대상 보호를 확인합니다.
+#[test]
+fn annotated_export_across_chunks_is_atomic() {
+    use mpdf_core::types::AnnotKind;
+    let _serial = serial();
+    let f = fixture();
+    let engine = &f.engine;
+    let source = f.dir.join("annotated-many.pdf");
+    fs::write(&source, test_pdf::many_pages_pdf(518)).unwrap();
+    let doc = engine.open_document(&source).unwrap().doc_id;
+    let expected =
+        [2, 513, 514, 517].map(|page| kinds_support::annotation(AnnotKind::Square, page));
+    engine
+        .apply_annotation_ops(
+            doc,
+            expected
+                .iter()
+                .cloned()
+                .map(|annotation| AnnotOp::Create { annotation })
+                .collect(),
+        )
+        .unwrap();
+    let target = f.dir.join("annotated-many-selection.pdf");
+    let ranges = vec![PageRange {
+        first: 2,
+        last: 517,
+    }];
+    assert_eq!(
+        engine
+            .export_annotated_pages(doc, ranges.clone(), &target)
+            .unwrap(),
+        516
+    );
+    let copy = reopen(&target);
+    assert_eq!(copy.page_count, 516);
+    assert_eq!(copy.annotations.len(), 4);
+    assert_same(
+        "두 묶음",
+        &remap(&expected, &[(2, 0), (513, 511), (514, 512), (517, 515)]),
+        &copy.annotations,
+    );
+    let bytes = fs::read(&target).unwrap();
+    let mut invalid = kinds_support::annotation(AnnotKind::Line, 517);
+    invalid.points.clear();
+    engine
+        .apply_annotation_ops(
+            doc,
+            vec![AnnotOp::Create {
+                annotation: invalid,
+            }],
+        )
+        .unwrap();
+    assert!(matches!(
+        engine.export_annotated_pages(doc, ranges, &target),
+        Err(mpdf_core::CoreError::InvalidArgument(_))
+    ));
+    assert_eq!(fs::read(&target).unwrap(), bytes);
+    assert!(!fs::read_dir(&f.dir).unwrap().any(|e| {
+        e.unwrap()
+            .file_name()
+            .to_string_lossy()
+            .starts_with(".annotated-many-selection.pdf.mpdf-")
+    }));
+    engine.close_document(doc).unwrap();
+}

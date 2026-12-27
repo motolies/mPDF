@@ -49,7 +49,7 @@ use pdfium_render::prelude::{
 };
 
 use crate::CoreError;
-use crate::annot_backend::{SaveDocument, WriteState};
+use crate::annot_backend::{ApplyOps, SaveDocument, WriteState};
 use crate::document::{Document, FileSnapshot};
 use crate::queue::{ExportOutput, ExportProgress, PageSel};
 use crate::types::{BlankPage, DocState, PageEdit, PageEditEntry, PageSize, SaveMode};
@@ -896,8 +896,9 @@ fn write_new(
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn export_step(
     pdfium: &Pdfium,
+    apply_ops: ApplyOps,
     progress: &mut ExportProgress,
-    outputs: &[ExportOutput],
+    outputs: &mut [ExportOutput],
     no_clobber: bool,
     committed: &Mutex<Vec<PathBuf>>,
     chunk_bytes: u64,
@@ -906,7 +907,7 @@ pub(crate) fn export_step(
     let mut handles: HashMap<usize, Document<'_>> = HashMap::new();
     let mut budget = chunk_bytes.max(1);
     while progress.output < outputs.len() && budget > 0 {
-        let output = &outputs[progress.output];
+        let output = &mut outputs[progress.output];
         let pages = flatten(output, &progress.sources);
         if pages.is_empty() {
             return Err(CoreError::InvalidArgument("내보낼 쪽이 없습니다".into()));
@@ -920,15 +921,25 @@ pub(crate) fn export_step(
             end += 1;
         }
         let chunk = &pages[progress.done..end];
+        let at = progress.done as u32;
+        let mut import = |raw| {
+            import_chunk(pdfium, &mut handles, &progress.sources, raw, at, chunk)?;
+            if !output.annotations.is_empty() {
+                let ops: Vec<_> = (at..end as u32)
+                    .filter_map(|page| output.annotations.remove(&page))
+                    .flatten()
+                    .collect();
+                if !ops.is_empty() {
+                    apply_ops(b, raw, &ops)?;
+                }
+            }
+            Ok(())
+        };
         if progress.started {
-            let at = progress.done as u32;
-            let sources = &progress.sources;
-            append_increment(pdfium, &output.temp, |raw| {
-                import_chunk(pdfium, &mut handles, sources, raw, at, chunk)
-            })?;
+            append_increment(pdfium, &output.temp, import)?;
         } else {
             let dest = NewDocument::create(b)?;
-            import_chunk(pdfium, &mut handles, &progress.sources, dest.raw, 0, chunk)?;
+            import(dest.raw)?;
             write_new(b, dest.raw, &output.temp)?;
             progress.started = true;
         }

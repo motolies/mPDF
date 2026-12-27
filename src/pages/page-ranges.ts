@@ -53,25 +53,23 @@ export function parsePageRanges(text: string, pageCount: number): RangeParseResu
   return { ok: true, ranges, pageTotal };
 }
 
-/** 쪽 번호(0부터) 묶음을 "1-3, 5" 꼴의 문자열로 만듭니다. 이어지는 쪽은 범위로 묶고 오름차순으로 씁니다. */
-export function formatPageRanges(pages: Iterable<number>): string {
+/** 쪽 번호(0부터)의 중복을 빼고 오름차순으로 이어지는 쪽을 범위로 묶습니다. */
+export function groupPageRanges(pages: Iterable<number>): PageRange[] {
   const sorted = [...new Set(pages)].filter((page) => Number.isInteger(page) && page >= 0).sort((a, b) => a - b);
-  const parts: string[] = [];
-  let start: number | null = null;
-  let previous = -2;
-  const flush = () => {
-    if (start === null) return;
-    parts.push(start === previous ? `${start + 1}` : `${start + 1}-${previous + 1}`);
-  };
+  const ranges: PageRange[] = [];
   for (const page of sorted) {
-    if (page !== previous + 1) {
-      flush();
-      start = page;
-    }
-    previous = page;
+    const previous = ranges.at(-1);
+    if (previous && previous.last + 1 === page) previous.last = page;
+    else ranges.push({ first: page, last: page });
   }
-  flush();
-  return parts.join(', ');
+  return ranges;
+}
+
+/** 쪽 번호(0부터) 묶음을 "1-3, 5" 꼴의 문자열로 만듭니다. */
+export function formatPageRanges(pages: Iterable<number>): string {
+  return groupPageRanges(pages)
+    .map(({ first, last }) => (first === last ? String(first + 1) : `${first + 1}-${last + 1}`))
+    .join(', ');
 }
 
 /** `pagesPerFile` 쪽씩 나눌 때 만들어질 파일 수입니다. 값이 잘못되면 0 입니다. */

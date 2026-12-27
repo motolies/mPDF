@@ -546,6 +546,7 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
             if (tabData.get(tabId) !== data) return;
             if (staleRetry()) return;
             data.loading.delete(page);
+            if (get().tabs.get(tabId)?.byPage.has(page)) return;
             useDocsStore.getState().pushNotice(`주석을 읽지 못했습니다(${page + 1}쪽).`, error);
           },
         );
@@ -780,7 +781,8 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
         const loadedNow = get().tabs.get(tabId)?.byPage ?? new Map();
         const additions = new Map<number, Annotation[]>();
         for (let page = from; page < end; page += 1) {
-          if (loadedNow.has(page) || data.loading.has(page)) continue;
+          // 개별 쪽 요청이 진행 중이어도 묶음에서 먼저 채웁니다. 늦게 온 개별 결과는 이미 채워진 쪽을 건너뜁니다.
+          if (loadedNow.has(page)) continue;
           const saved = grouped.get(page) ?? [];
           data.saved.set(page, saved);
           additions.set(page, overlayPage(page, saved, data.pending));

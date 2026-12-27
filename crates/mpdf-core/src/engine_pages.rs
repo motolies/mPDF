@@ -22,7 +22,7 @@ use crate::engine::{DocEntry, Engine, lock};
 use crate::pages;
 use crate::queue::{ExportOutput, ExportSource, ExportTask, Job, PageSel, Priority, SaveFailure};
 use crate::thumb_cache::ThumbCache;
-use crate::types::{CacheInfo, DocId, DocState, DocumentInfo, PageEdit, PageRange};
+use crate::types::{AnnotOp, CacheInfo, DocId, DocState, DocumentInfo, PageEdit, PageRange};
 
 /// 나누기 출력 이름의 일련번호 최소 자릿수입니다(`-001`).
 const SPLIT_NUMBER_WIDTH: usize = 3;
@@ -122,6 +122,7 @@ impl Engine {
             thumb_key: key,
             path: saved.path,
             file_size: saved.opened.file_size,
+            encrypted: saved.opened.encrypted,
             doc_state: saved.opened.doc_state,
             edits: Arc::clone(&entry.edits),
             save_lock: Arc::clone(&entry.save_lock),
@@ -140,6 +141,7 @@ impl Engine {
             path: updated.path.to_string_lossy().into_owned(),
             page_count: updated.page_sizes.len() as u32,
             file_size: updated.file_size,
+            encrypted: updated.encrypted,
             recoverable_ops: 0,
             doc_state: updated.doc_state.clone(),
         })
@@ -158,15 +160,61 @@ impl Engine {
         ranges: Vec<PageRange>,
         target: &Path,
     ) -> Result<u32, CoreError> {
+        self.extract(doc, ranges, target, false)
+    }
+
+    /// 지정한 쪽을 원본 순서로 복사하고 미저장 주석도 사본에 반영합니다.
+    /// 원본 세션의 변경·저널은 그대로 두고 기존 추출과 마찬가지로 문서 상태는 옮기지 않습니다.
+    pub fn export_annotated_pages(
+        &self,
+        doc: DocId,
+        ranges: Vec<PageRange>,
+        target: &Path,
+    ) -> Result<u32, CoreError> {
+        self.extract(doc, ranges, target, true)
+    }
+
+    /// 저장 잠금 안에서 원본 쪽과 사본에 쓸 주석을 확정한 뒤 워커에 맡깁니다.
+    fn extract(
+        &self,
+        doc: DocId,
+        ranges: Vec<PageRange>,
+        target: &Path,
+        annotated: bool,
+    ) -> Result<u32, CoreError> {
         let save_lock = Arc::clone(&self.entry(doc)?.save_lock);
         let _saving = lock(&save_lock);
         let entry = self.entry(doc)?;
-        let pages = range_pages(&ranges, entry.page_sizes.len() as u32)?;
+        let mut pages = range_pages(&ranges, entry.page_sizes.len() as u32)?;
         let target = self.output_target(target)?;
+        let mut annotations = std::collections::BTreeMap::<u32, Vec<AnnotOp>>::new();
+        if annotated {
+            pages.sort_unstable();
+            let ops = {
+                let edits = lock(&entry.edits);
+                if edits.closed {
+                    return Err(CoreError::UnknownDocument(doc));
+                }
+                edits.pending_annotations()
+            };
+            for mut op in ops {
+                let page = match &mut op {
+                    AnnotOp::Create { annotation } | AnnotOp::Update { annotation } => {
+                        &mut annotation.page
+                    }
+                    AnnotOp::Delete { page, .. } => page,
+                };
+                if let Ok(index) = pages.binary_search(page) {
+                    *page = index as u32;
+                    annotations.entry(*page).or_default().push(op);
+                }
+            }
+        }
         let output = ExportOutput {
             temp: pages::temp_path(&target),
             target,
             parts: vec![(0, PageSel::List(pages))],
+            annotations,
         };
         let counts = self.export(ExportSource::Doc(doc), vec![output], false, Some(doc))?;
         Ok(counts[0])
@@ -220,6 +268,7 @@ impl Engine {
                 let last = (first + pages_per_file).min(page_count);
                 ExportOutput {
                     target: name.clone(),
+                    annotations: Default::default(),
                     temp: pages::temp_path(name),
                     parts: vec![(0, PageSel::List((first..last).collect()))],
                 }
@@ -250,6 +299,7 @@ impl Engine {
         let output = ExportOutput {
             temp: pages::temp_path(&target),
             target,
+            annotations: Default::default(),
             parts: (0..sources.len())
                 .map(|index| (index, PageSel::All))
                 .collect(),

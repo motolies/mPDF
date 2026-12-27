@@ -587,6 +587,11 @@ impl<'a> Worker<'a> {
             doc_id,
             page_sizes: document.page_sizes().to_vec(),
             file_size: document.file_size(),
+            encrypted: unsafe {
+                self.bindings
+                    .FPDF_GetSecurityHandlerRevision(document.raw())
+                    != -1
+            },
             modified: document.modified(),
             doc_state: (self.backend.read_state)(self.bindings, document.raw())
                 .map(|state| state.fitted(document.page_count())),
@@ -1207,10 +1212,21 @@ impl<'a> Worker<'a> {
         log(&self.queue, || {
             format!("export:{}:{}", progress.output, progress.done)
         });
+        // 묶음 사이에 다른 창에서 대상을 열었을 수 있습니다. 파일을 바꾸는 워커에서도 확인합니다.
+        if !task.no_clobber
+            && self
+                .docs
+                .values()
+                .any(|session| same_file(&session.path, &task.outputs[progress.output].target))
+        {
+            let _ = task.reply.send(Err(CoreError::TargetOpenElsewhere));
+            return None;
+        }
         let step = pages::export_step(
             self.pdfium,
+            self.backend.apply_ops,
             progress,
-            &task.outputs,
+            &mut task.outputs,
             task.no_clobber,
             &task.committed,
             self.tuning.chunk_bytes,

@@ -49,6 +49,7 @@ mod tests {
             path: path.to_owned(),
             page_count: 1,
             file_size: 1,
+            encrypted: false,
             recoverable_ops: 0,
             doc_state: None,
         }

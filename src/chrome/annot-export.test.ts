@@ -11,9 +11,11 @@ import {
   ensureMarkdownPath,
   escapeMarkdown,
   exportAnnotationSummary,
+  exportAnnotatedPages,
   markupEndpoints,
   suggestedSummaryName,
 } from './annot-export';
+import { resetDialogs, settleDialog, useDialogStore } from './dialogs';
 import { resetViewerDouble } from './testing/viewer-double';
 
 /** 시험용 주석입니다. */
@@ -181,7 +183,7 @@ describe('대상 글자 읽기', () => {
   });
 });
 
-describe('exportAnnotationSummary', () => {
+describe('주석 내보내기', () => {
   beforeEach(() => {
     setPrefStorage(createMemoryStorage());
     resetDocsStore();
@@ -191,6 +193,8 @@ describe('exportAnnotationSummary', () => {
   });
 
   afterEach(() => {
+    resetDialogs();
+    resetAnnotStore();
     vi.restoreAllMocks();
     setBackend(null);
     setPrefStorage(null);
@@ -252,5 +256,109 @@ describe('exportAnnotationSummary', () => {
       detail: 'Permission denied (os error 13)',
     });
     expect(useDocsStore.getState().notices.at(-1)?.message).toContain('주석 요약을 내보내지 못했습니다');
+  });
+
+  /** 서로 떨어진 쪽과 같은 쪽의 다른 주석이 있는 PDF를 엽니다. */
+  async function setupPdf(overrides: Partial<Backend> = {}, encrypted = false) {
+    const mock = createMockBackend();
+    const pick = vi.fn<Backend['pickSavePath']>(overrides.pickSavePath ?? (async () => '/out/사본.pdf'));
+    const write = vi.fn<Backend['exportAnnotatedPages']>(overrides.exportAnnotatedPages ?? mock.exportAnnotatedPages);
+    setBackend({
+      ...mock,
+      openDocument: async (path) => ({ ...(await mock.openDocument(path)), encrypted }),
+      listAnnotations: async () => ({
+        annotations: [annot('a', 0), annot('b', 0), annot('c', 1), annot('d', 4)],
+        nextPage: null,
+      }),
+      ...overrides,
+      pickSavePath: pick,
+      exportAnnotatedPages: write,
+    });
+    const tabId = (await useDocsStore.getState().openPath('/docs/교재.PDF'))!;
+    await useAnnotStore.getState().loadAllAnnotations(tabId);
+    return { tabId, pick, write };
+  }
+
+  it('쪽 중복을 빼고 연속 범위를 묶어 PDF로 쓰고 파일 이름과 쪽 수를 알립니다', async () => {
+    const { pick, write, tabId } = await setupPdf();
+    useAnnotStore.getState().commit(tabId, [{ type: 'create', annotation: annot('new', 1) }]);
+    await exportAnnotatedPages([4, 0, 1, 0]);
+    expect(pick).toHaveBeenCalledWith('교재-주석발췌.pdf', { exactPath: true });
+    expect(write).toHaveBeenCalledWith(useDocsStore.getState().tabs[0]?.doc.docId, [{ first: 0, last: 1 }, { first: 4, last: 4 }], '/out/사본.pdf');
+    expect(useDocsStore.getState().notices.at(-1)).toMatchObject({ tone: 'info', message: '사본.pdf 파일로 3쪽을 내보냈습니다.' });
+    expect(useAnnotStore.getState().tabs.get(tabId)).toMatchObject({ dirty: true, canUndo: true });
+  });
+
+  it('주석 변경을 모두 보낼 때까지 대화상자를 띄우지 않습니다', async () => {
+    let sent!: () => void;
+    const pending = new Promise<void>((resolve) => { sent = resolve; });
+    const { pick, write, tabId } = await setupPdf({ applyAnnotationOps: () => pending });
+    useAnnotStore.getState().commit(tabId, [{ type: 'create', annotation: annot('new', 1) }]);
+    useAnnotStore.getState().setEditing(tabId, 'new');
+    const exporting = exportAnnotatedPages([1]);
+    expect(useAnnotStore.getState().tabs.get(tabId)?.editingId).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(pick).not.toHaveBeenCalled();
+    sent();
+    await exporting;
+    expect(write).toHaveBeenCalledOnce();
+  });
+
+  it('목록을 읽지 못했거나 주석을 보내지 못했으면 저장 위치를 묻지 않습니다', async () => {
+    const failed = vi.fn().mockRejectedValue(new Error('실패'));
+    const first = await setupPdf({ listAnnotations: failed });
+    await exportAnnotatedPages([1]);
+    expect(first.pick).not.toHaveBeenCalled();
+    resetDocsStore();
+    resetAnnotStore();
+    const { pick, tabId } = await setupPdf({ applyAnnotationOps: failed });
+    useAnnotStore.getState().commit(tabId, [{ type: 'create', annotation: annot('new', 1) }]);
+    await exportAnnotatedPages([1]);
+    expect(pick).not.toHaveBeenCalled();
+    expect(useDocsStore.getState().notices.at(-1)?.message).toContain('보관하지 못했습니다');
+  });
+
+  it('결과가 비었거나 저장을 취소하거나 열린 파일을 골랐으면 쓰지 않습니다', async () => {
+    const { pick, write } = await setupPdf();
+    await exportAnnotatedPages([]);
+    await exportAnnotatedPages([2]);
+    expect(pick).not.toHaveBeenCalled();
+    pick.mockResolvedValueOnce(null).mockResolvedValueOnce('/docs/교재.PDF').mockResolvedValueOnce('/out/확장자없음');
+    const notices = useDocsStore.getState().notices;
+    await exportAnnotatedPages([0]);
+    expect(useDocsStore.getState().notices).toBe(notices);
+    await exportAnnotatedPages([0]);
+    await exportAnnotatedPages([0]);
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it.each(['주석', '활성 문서'])('경로를 고르는 중 %s 변경을 감지하면 내보내기를 멈춥니다', async (change) => {
+    const { pick, write, tabId } = await setupPdf();
+    pick.mockImplementationOnce(async () => {
+      if (change === '주석') useAnnotStore.getState().commit(tabId, [{ type: 'create', annotation: annot('new', 1) }]);
+      else await useDocsStore.getState().openPath('/docs/다른.pdf');
+      return '/out/사본.pdf';
+    });
+    await exportAnnotatedPages([0]);
+    expect(write).not.toHaveBeenCalled();
+    expect(useDocsStore.getState().notices.at(-1)?.message).toContain('다시 내보내');
+  });
+
+  it('암호화된 문서는 보호가 해제됨을 먼저 알리고 확인을 받아야 저장 위치를 묻습니다', async () => {
+    const { pick, write } = await setupPdf({}, true);
+    for (const choice of ['cancel', 'confirm']) {
+      const exporting = exportAnnotatedPages([0]);
+      await vi.waitFor(() => expect(useDialogStore.getState().queue[0]).toMatchObject({ kind: 'confirm', title: '보호가 해제된 PDF를 만들까요?' }));
+      expect(pick).not.toHaveBeenCalled();
+      settleDialog(useDialogStore.getState().queue[0]!.id, choice);
+      await exporting;
+    }
+    expect(write).toHaveBeenCalledOnce();
+  });
+
+  it('PDF를 쓰지 못하면 오류를 알리고 완료 안내는 띄우지 않습니다', async () => {
+    await setupPdf({ exportAnnotatedPages: vi.fn().mockRejectedValue(new IpcFailure('permission-denied', '권한 없음')) });
+    await exportAnnotatedPages([0]);
+    expect(useDocsStore.getState().notices.at(-1)).toMatchObject({ code: 'permission-denied', situation: 'export' });
   });
 });

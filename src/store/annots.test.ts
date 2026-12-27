@@ -155,6 +155,25 @@ describe('쪽 지연 읽기와 미저장 연산 겹치기', () => {
     expect(idsOn(tabId, 4)).toBeUndefined();
   });
 
+  it('개별 쪽 응답보다 전체 목록이 먼저 오면 미저장 변경까지 포함해 목록을 완성합니다', async () => {
+    const { backend } = annotBackend({ fileAnnotations: [annot('saved', 3)] });
+    const list = backend.listAnnotations;
+    let finish!: (chunk: AnnotationChunk) => void;
+    backend.listAnnotations = (...args) => args[2] === 1 ? new Promise((resolve) => { finish = resolve; }) : list(...args);
+    setBackend(backend);
+    const tabId = await openTab();
+    const store = useAnnotStore.getState();
+    store.ensurePage(tabId, 3);
+    store.commit(tabId, [{ type: 'create', annotation: annot('pending', 3) }]);
+    await store.loadAllAnnotations(tabId);
+    expect(useAnnotStore.getState().listings.get(tabId)?.status).toBe('done');
+    expect(idsOn(tabId, 3)).toEqual(['saved', 'pending']);
+    const snapshot = tabState(tabId).byPage;
+    finish({ annotations: [], nextPage: null });
+    await flush();
+    expect(tabState(tabId).byPage).toBe(snapshot);
+  });
+
   it('아직 읽지 않은 쪽에 대한 미저장 연산은 그 쪽을 읽을 때 겹칩니다', async () => {
     const { backend } = annotBackend({ fileAnnotations: [annot('f1', 2)] });
     setBackend(backend);

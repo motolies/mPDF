@@ -9,6 +9,8 @@ export type DocId = number;
 export interface DocumentInfo {
   docId: DocId;
   path: string;
+  /** 원본 PDF의 암호화 여부입니다. 쪽 발췌본에는 보호가 이어지지 않습니다. */
+  encrypted?: boolean;
   pageCount: number;
   fileSize: number;
   /**
