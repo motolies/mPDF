@@ -104,7 +104,7 @@ fn eleven_kinds_round_trip_with_foreign_untouched() {
     let mut transient = changed[1].clone();
     transient.id = "transient".into();
     let mut foreign_copy = changed[2].clone();
-    foreign_copy.id = "other-note-1".into();
+    foreign_copy.id = "foreign-0-nm-other-note-1".into();
     foreign_copy.foreign = true;
     let ops = vec![
         AnnotOp::Delete {
@@ -121,7 +121,7 @@ fn eleven_kinds_round_trip_with_foreign_untouched() {
         },
         AnnotOp::Update { annotation: ghost },
         AnnotOp::Delete {
-            id: "other-note-1".into(),
+            id: "foreign-0-nm-other-note-1".into(),
             page: 0,
         },
         AnnotOp::Delete {
@@ -157,7 +157,10 @@ fn eleven_kinds_round_trip_with_foreign_untouched() {
     for (g, w) in got.iter().zip(&want) {
         assert_same(g, w);
     }
-    assert!(all.iter().any(|a| a.id == "other-note-1" && a.foreign));
+    assert!(
+        all.iter()
+            .any(|a| a.id == "foreign-0-nm-other-note-1" && a.foreign)
+    );
 
     // 남의 주석은 세 파일 모두 원본과 같아야 합니다.
     let foreign_of = |v: Vec<(bool, String)>| -> Vec<String> {
@@ -184,7 +187,7 @@ fn reads_foreign_annotations() {
     let list = read(&doc, 0);
     drop(doc);
     let kinds: Vec<(String, AnnotKind)> = list.iter().map(|a| (a.id.clone(), a.kind)).collect();
-    // Popup·Link 는 빠지고, Stamp 는 사각형, Text 는 메모로 대응합니다. /NM 이 있으면 그 값을 씁니다.
+    // Popup·Link 는 빠지고, Stamp 는 사각형, Text 는 메모로 대응합니다. /NM 이 있으면 쪽 번호와 함께 id 에 넣습니다.
     assert_eq!(
         kinds,
         vec![
@@ -192,7 +195,7 @@ fn reads_foreign_annotations() {
             ("foreign-0-1".to_owned(), AnnotKind::Highlight),
             ("foreign-0-2".to_owned(), AnnotKind::FreeText),
             ("foreign-0-3".to_owned(), AnnotKind::Ink),
-            ("other-note-1".to_owned(), AnnotKind::Note),
+            ("foreign-0-nm-other-note-1".to_owned(), AnnotKind::Note),
             ("foreign-0-6".to_owned(), AnnotKind::Line),
             ("foreign-0-7".to_owned(), AnnotKind::Square),
         ]
@@ -224,7 +227,7 @@ fn reads_foreign_annotations() {
         vec![vec![p(65.0, 145.0), p(295.0, 165.0)]]
     );
     assert_eq!(by_id("foreign-0-6").style.color, "#0000ff");
-    assert_eq!(by_id("other-note-1").contents, "남의 메모");
+    assert_eq!(by_id("foreign-0-nm-other-note-1").contents, "남의 메모");
 }
 
 /// 보기용 핸들에서 우리 주석만 숨기고, 남의 주석은 계속 그려지는지 렌더로 확인합니다.

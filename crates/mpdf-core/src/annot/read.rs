@@ -42,6 +42,23 @@ pub(super) fn ours(a: &Annot<'_>) -> Option<(String, AnnotKind)> {
     Some((id, kind))
 }
 
+/// 남의 주석의 id 입니다. 문서 전체에서 겹치지 않도록 항상 쪽 번호를 넣습니다.
+///
+/// 다른 프로그램의 `/NM` 은 쪽 안에서만 고유한 경우가 많습니다(쪽마다 같은 이름을 다시 씀). 그대로 id 로 쓰면
+/// 여러 쪽의 주석이 같은 id 를 가져 목록·선택이 섞입니다. `/NM` 이 없거나 같은 쪽에서 이미 나왔으면 순번을 씁니다.
+/// 순번 id 는 숫자만, `/NM` id 는 `nm-` 을 앞에 붙이므로 서로 겹치지 않습니다.
+pub(super) fn foreign_id(
+    page_index: u32,
+    ordinal: u32,
+    nm: Option<String>,
+    seen_ids: &HashSet<String>,
+) -> String {
+    nm.filter(|nm| !nm.is_empty())
+        .map(|nm| format!("foreign-{page_index}-nm-{nm}"))
+        .filter(|id| !seen_ids.contains(id))
+        .unwrap_or_else(|| format!("foreign-{page_index}-{ordinal}"))
+}
+
 /// 한 쪽의 주석을 모두 읽습니다.
 pub(super) fn read_page(
     b: &dyn PdfiumLibraryBindings,
@@ -69,10 +86,7 @@ pub(super) fn read_page(
             continue;
         };
         let mut annotation = read_foreign(&a, kind, page_index);
-        annotation.id = match a.get_str(keys::NM) {
-            Some(nm) if !nm.is_empty() && !seen_ids.contains(&nm) => nm,
-            _ => format!("foreign-{page_index}-{ordinal}"),
-        };
+        annotation.id = foreign_id(page_index, ordinal, a.get_str(keys::NM), &seen_ids);
         seen_ids.insert(annotation.id.clone());
         out.push(annotation);
     }
@@ -506,6 +520,26 @@ mod tests {
     }
 
     /// 목록에서 빼는 종류와 가장 가까운 종류 대응을 확인합니다.
+    #[test]
+    fn foreign_ids_are_unique_across_pages() {
+        let none = HashSet::new();
+        // 쪽마다 같은 /NM 을 다시 쓰는 프로그램의 주석도 쪽이 다르면 id 가 다릅니다.
+        let first = foreign_id(0, 0, Some("fitz-A0".into()), &none);
+        let second = foreign_id(1, 0, Some("fitz-A0".into()), &none);
+        assert_eq!(first, "foreign-0-nm-fitz-A0");
+        assert_ne!(first, second);
+        // /NM 이 없거나 비었거나 같은 쪽에서 이미 나왔으면 순번을 씁니다.
+        assert_eq!(foreign_id(2, 3, None, &none), "foreign-2-3");
+        assert_eq!(foreign_id(2, 3, Some(String::new()), &none), "foreign-2-3");
+        let seen = HashSet::from([first.clone()]);
+        assert_eq!(
+            foreign_id(0, 4, Some("fitz-A0".into()), &seen),
+            "foreign-0-4"
+        );
+        // 숫자뿐인 /NM 도 순번 id 와 겹치지 않습니다.
+        assert_ne!(foreign_id(0, 9, Some("1".into()), &none), "foreign-0-1");
+    }
+
     #[test]
     fn maps_foreign_subtypes() {
         assert_eq!(foreign_kind(ffi::SUBTYPE_POPUP), None);

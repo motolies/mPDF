@@ -133,7 +133,9 @@ fn read_page(
                 };
                 unsafe { b.FPDFAnnot_GetRect(annot, &mut rect) };
                 Annotation {
+                    // 실제 구현처럼 쪽 번호를 넣어 문서 전체에서 겹치지 않게 합니다.
                     id: get_string(b, annot, "NM")
+                        .map(|nm| format!("foreign-{index}-nm-{nm}"))
                         .unwrap_or_else(|| format!("foreign-{index}-{i}")),
                     page: index,
                     kind: AnnotKind::Square,

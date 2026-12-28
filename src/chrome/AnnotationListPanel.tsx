@@ -220,7 +220,8 @@ export function AnnotationListPanel({ tab }: { tab: DocTab }) {
             const pageText = pageLabelText(annotation.page, bookPageStart);
             return (
               <div
-                key={annotation.id}
+                // 쪽 번호를 함께 넣습니다. 여러 쪽에 같은 id 가 있어도 key 가 겹쳐 옛 줄이 남지 않게 합니다.
+                key={`${annotation.page}:${annotation.id}`}
                 id={rowId(tab.id, annotation.id)}
                 role="option"
                 aria-selected={selected}
