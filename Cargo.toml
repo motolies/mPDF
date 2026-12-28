@@ -69,6 +69,12 @@ lto = true
 opt-level = "s"
 strip = true
 
+# proc-macro 와 빌드 스크립트는 배포되지 않으므로 strip 하지 않습니다.
+# rustc 가 strip 한 proc-macro 라이브러리는 문자열 테이블이 8바이트 경계에 맞지 않아
+# macOS 27 의 dyld 가 로드를 거부하고, 빌드가 `can't find crate`(E0463)로 멈춥니다.
+[profile.release.build-override]
+strip = false
+
 # 개발 앱에서도 원본 디코딩과 미리보기 리사이즈가 쪽 이동을 막지 않게 합니다.
 [profile.dev.package.mpdf-scan]
 opt-level = 3
