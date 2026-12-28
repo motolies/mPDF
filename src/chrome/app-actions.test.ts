@@ -103,7 +103,7 @@ describe('시작 화면 켜고 끄기', () => {
     await vi.waitFor(() => expect(pick).toHaveBeenCalledTimes(1));
   });
 
-  it('Esc 는 문서를 덮고 있을 때만 받고, 집중 모드 Esc 보다 먼저 듭니다', async () => {
+  it('Esc로 시작 화면을 닫고 다시 눌러도 집중 모드를 유지합니다', async () => {
     const manager = createShortcutManager({ isMac: true });
     offs.push(registerAppActionShortcuts(manager), registerStartScreenKeys(manager));
     expect(manager.handleKeyDown(press('Escape'))).toBe(false);
@@ -115,8 +115,8 @@ describe('시작 화면 켜고 끄기', () => {
     expect(useDocsStore.getState().activeTabId).toBe(tabId);
     expect(useUiStore.getState().focusMode).toBe(true);
 
-    manager.handleKeyDown(press('Escape'));
-    expect(useUiStore.getState().focusMode).toBe(false);
+    expect(manager.handleKeyDown(press('Escape'))).toBe(false);
+    expect(useUiStore.getState().focusMode).toBe(true);
   });
 
   it('메뉴나 대화상자가 열려 있으면 Esc 를 받지 않습니다(포커스가 그 밖에 있어도)', async () => {
@@ -196,22 +196,20 @@ describe('새 창', () => {
 });
 
 describe('앱 동작 단축키', () => {
-  it('Cmd+, 는 설정을 열고, 집중 모드 단축키는 켜고 끄며, Esc 는 집중 모드에서만 나옵니다', () => {
+  it('Cmd+, 는 설정을 열고, 집중 모드는 전용 단축키로 전환하며 Esc로는 끄지 않습니다', () => {
     const manager = createShortcutManager({ isMac: true });
     offs.push(registerAppActionCommands(), registerAppActionShortcuts(manager));
 
     expect(manager.handleKeyDown(press(SETTINGS_SHORTCUT))).toBe(true);
     expect(useUiStore.getState().settingsOpen).toBe(true);
 
-    // 집중 모드가 아니면 Esc 를 가져가지 않습니다(다른 Esc 동작·OS 기본 동작에 맡김).
     expect(manager.handleKeyDown(press('Escape'))).toBe(false);
 
     manager.handleKeyDown(press(FOCUS_SHORTCUT));
     expect(useUiStore.getState().focusMode).toBe(true);
-    expect(manager.handleKeyDown(press('Escape'))).toBe(true);
-    expect(useUiStore.getState().focusMode).toBe(false);
+    expect(manager.handleKeyDown(press('Escape'))).toBe(false);
+    expect(useUiStore.getState().focusMode).toBe(true);
 
-    toggleFocusMode();
     manager.handleKeyDown(press(FOCUS_SHORTCUT));
     expect(useUiStore.getState().focusMode).toBe(false);
   });
@@ -257,39 +255,52 @@ describe('전체 화면으로 읽기', () => {
     return env;
   }
 
-  it('명령은 창 전체 화면과 집중 모드를 함께 켜고, 다시 부르면 둘 다 끕니다', async () => {
+  it.each([false, true])('메뉴로 전체 화면을 켜고 꺼도 집중 모드 상태(%s)를 유지합니다', async (focusMode) => {
+    useUiStore.getState().setFocusMode(focusMode);
     const env = fullscreenBackend();
     offs.push(registerAppActionCommands());
 
     expect(runCommand('reading-fullscreen', 'menu')).toBe(true);
-    expect(useUiStore.getState()).toMatchObject({ readingFullscreen: true, focusMode: true });
+    expect(useUiStore.getState()).toMatchObject({ readingFullscreen: true, focusMode });
     await vi.waitFor(() => expect(env.requests).toEqual([true]));
 
     expect(runCommand('reading-fullscreen', 'menu')).toBe(true);
-    expect(useUiStore.getState()).toMatchObject({ readingFullscreen: false, focusMode: false });
+    expect(useUiStore.getState()).toMatchObject({ readingFullscreen: false, focusMode });
     await vi.waitFor(() => expect(env.requests).toEqual([true, false]));
   });
 
-  it('Ctrl+Cmd+F(Windows 는 F11)로 켜고, Esc 는 집중 모드 Esc 보다 먼저 들어 둘 다 끕니다', async () => {
+  it('Esc로는 전체 화면과 집중 모드를 끄지 않고 전체 화면 단축키로 창만 되돌립니다', async () => {
     const env = fullscreenBackend();
     const manager = createShortcutManager({ isMac: true });
     offs.push(registerAppActionCommands(), registerAppActionShortcuts(manager));
 
     expect(manager.handleKeyDown(press('Ctrl+Meta+F'))).toBe(true);
-    expect(useUiStore.getState().readingFullscreen).toBe(true);
+    expect(useUiStore.getState()).toMatchObject({ readingFullscreen: true, focusMode: false });
+    const escape = press('Escape');
+    const preventDefault = vi.spyOn(escape, 'preventDefault');
+    expect(manager.handleKeyDown(escape)).toBe(true);
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect(useUiStore.getState()).toMatchObject({ readingFullscreen: true, focusMode: false });
+
+    manager.handleKeyDown(press(FOCUS_SHORTCUT));
     expect(manager.handleKeyDown(press('Escape'))).toBe(true);
-    expect(useUiStore.getState()).toMatchObject({ readingFullscreen: false, focusMode: false });
+    expect(useUiStore.getState()).toMatchObject({ readingFullscreen: true, focusMode: true });
+    expect(env.requests).toEqual([true]);
+
+    expect(manager.handleKeyDown(press('Ctrl+Meta+F'))).toBe(true);
+    expect(useUiStore.getState()).toMatchObject({ readingFullscreen: false, focusMode: true });
     await vi.waitFor(() => expect(env.requests).toEqual([true, false]));
 
     // 집중 모드 단축키(Cmd+Shift+F)는 창을 전체 화면으로 바꾸지 않습니다.
     manager.handleKeyDown(press(FOCUS_SHORTCUT));
-    expect(useUiStore.getState()).toMatchObject({ focusMode: true, readingFullscreen: false });
+    expect(useUiStore.getState()).toMatchObject({ focusMode: false, readingFullscreen: false });
     expect(readingFullscreenShortcut(true)).toBe('Ctrl+Meta+F');
     expect(readingFullscreenShortcut(false)).toBe('F11');
   });
 
-  it('OS 쪽에서 전체 화면이 풀리면(녹색 단추 등) 집중 모드도 풀고, 들어가는 도중의 늦은 상태는 무시합니다', async () => {
+  it('OS 쪽에서 전체 화면이 풀리면(녹색 단추 등) 집중 모드는 유지하고, 들어가는 도중의 늦은 상태는 무시합니다', async () => {
     const env = fullscreenBackend();
+    useUiStore.getState().setFocusMode(true);
     await setReadingFullscreen(true);
 
     // 들어가는 중이라 아직 아님으로 답해도(한 번도 전체 화면임을 보지 못함) 풀지 않습니다.
@@ -301,7 +312,7 @@ describe('전체 화면으로 읽기', () => {
     await syncReadingFullscreen();
     env.osFullscreen = false;
     await syncReadingFullscreen();
-    expect(useUiStore.getState()).toMatchObject({ readingFullscreen: false, focusMode: false });
+    expect(useUiStore.getState()).toMatchObject({ readingFullscreen: false, focusMode: true });
   });
 
   it('창 크기 변경이 멈추면 상태를 다시 보고, 전체 화면으로 읽는 중이 아니면 묻지 않습니다', async () => {
@@ -328,7 +339,8 @@ describe('전체 화면으로 읽기', () => {
     expect(listeners.size).toBe(0);
   });
 
-  it('창을 바꾸지 못하면 알림을 남기고 집중 모드를 되돌립니다', async () => {
+  it('전체 화면 진입에 실패하면 알림을 남기고 집중 모드를 유지합니다', async () => {
+    useUiStore.getState().setFocusMode(true);
     vi.spyOn(console, 'error').mockImplementation(() => {});
     setBackend({
       ...createMockBackend(),
@@ -337,7 +349,7 @@ describe('전체 화면으로 읽기', () => {
       },
     });
     await setReadingFullscreen(true);
-    expect(useUiStore.getState()).toMatchObject({ readingFullscreen: false, focusMode: false });
+    expect(useUiStore.getState()).toMatchObject({ readingFullscreen: false, focusMode: true });
     expect(useDocsStore.getState().notices.map((notice) => notice.message)).toContain('전체 화면으로 바꾸지 못했습니다.');
   });
 });

@@ -37,7 +37,7 @@ export interface UiState {
   overviewOpen: boolean;
   /** 집중 모드(도구 막대·탭·사이드바를 숨기고 문서만 보기) 여부입니다. 기억하지 않습니다. */
   focusMode: boolean;
-  /** 전체 화면으로 읽기(창 전체 화면 + 집중 모드)를 켰는지 여부입니다. 기억하지 않습니다. */
+  /** 전체 화면으로 읽기를 켰는지 여부입니다. 기억하지 않습니다. */
   readingFullscreen: boolean;
   /** 메뉴로 켜 둔 돋보기입니다(Esc 로 끔). */
   magnifierPinned: boolean;

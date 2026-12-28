@@ -309,7 +309,7 @@ export type MenuCommand =
   | 'print'
   | 'overview'
   | 'focus-mode'
-  /** 전체 화면으로 읽기(창 전체 화면 + 집중 모드)입니다. macOS 보기 메뉴의 전체 화면 항목을 대신합니다. */
+  /** 전체 화면으로 읽기입니다. macOS 보기 메뉴의 전체 화면 항목을 대신합니다. */
   | 'reading-fullscreen'
   | 'layout-continuous'
   | 'layout-single'

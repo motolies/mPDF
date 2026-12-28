@@ -315,7 +315,7 @@ export function registerViewShortcuts(manager: ShortcutManager = getShortcutMana
       when: viewKeysActive,
       description: '누르는 동안 돋보기',
     }),
-    // 켜 둔 돋보기는 Esc 로 끕니다. 주석 Esc·검색 닫기보다 나중에, 집중 모드·전체 화면 나가기보다 먼저 듭니다.
+    // 켜 둔 돋보기는 Esc 로 끕니다. 주석 Esc·검색 닫기보다 나중에 처리합니다.
     manager.register({
       keys: 'Escape',
       run: () => useUiStore.getState().setMagnifierPinned(false),

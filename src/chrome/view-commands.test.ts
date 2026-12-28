@@ -392,7 +392,7 @@ describe('읽기 편의 단축키', () => {
     useSettingsStore.getState().update('appearance', { sidebarMode: 'overlay' });
     useUiStore.getState().toggleSidebar(true);
     expect(useUiStore.getState().overlaySidebarOpen).toBe(true);
-    // 집중 모드에서는 사이드바가 숨어 있으므로 Esc 를 다른 동작(집중 모드 나가기)에 넘깁니다.
+    // 집중 모드에서는 사이드바가 숨어 있으므로 Esc 를 다른 동작에 넘깁니다.
     useUiStore.setState({ focusMode: true });
     expect(manager.handleKeyDown(key('Escape'))).toBe(false);
     useUiStore.setState({ focusMode: false });

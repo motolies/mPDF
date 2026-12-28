@@ -83,20 +83,18 @@ export function toggleFocusMode(): void {
 let fullscreenSeen = false;
 
 /**
- * 전체 화면으로 읽기를 켜거나 끕니다. 켜면 창을 전체 화면으로 바꾸고 집중 모드를 켜며, 끄면 둘 다 끕니다.
- * 창을 바꾸지 못하면 알림을 남기고, 켜던 중이었으면 집중 모드도 되돌립니다.
+ * 전체 화면으로 읽기를 켜거나 끕니다. 집중 모드는 그대로 둡니다.
+ * 창을 바꾸지 못하면 알림을 남기고, 켜던 중이었으면 전체 화면 표시를 되돌립니다.
  */
 export async function setReadingFullscreen(on: boolean): Promise<void> {
   const ui = useUiStore.getState();
   fullscreenSeen = false;
   ui.setReadingFullscreen(on);
-  ui.setFocusMode(on);
   try {
     await getBackend().setFullscreen(on);
   } catch (error) {
     if (on) {
       useUiStore.getState().setReadingFullscreen(false);
-      useUiStore.getState().setFocusMode(false);
     }
     useDocsStore.getState().pushNotice(on ? '전체 화면으로 바꾸지 못했습니다.' : '전체 화면을 끝내지 못했습니다.', error);
   }
@@ -108,7 +106,7 @@ export function toggleReadingFullscreen(): void {
 }
 
 /**
- * 전체 화면으로 읽는 중에 OS 쪽에서 전체 화면이 풀렸는지(녹색 단추 등) 확인하고, 풀렸으면 집중 모드도 끕니다.
+ * 전체 화면으로 읽는 중에 OS 쪽에서 전체 화면이 풀렸는지(녹색 단추 등) 확인해 전체 화면 표시를 맞춥니다.
  * 들어가는 도중의 확인이 '아직 아님'을 돌려줄 수 있어, 한 번 전체 화면임을 본 뒤에 풀린 것만 반영합니다.
  */
 export async function syncReadingFullscreen(backend: Pick<Backend, 'isFullscreen'> = getBackend()): Promise<void> {
@@ -129,7 +127,6 @@ export async function syncReadingFullscreen(backend: Pick<Backend, 'isFullscreen
   if (!fullscreenSeen) return;
   fullscreenSeen = false;
   ui.setReadingFullscreen(false);
-  ui.setFocusMode(false);
 }
 
 /** 창 크기가 바뀌고 멈추면 전체 화면 상태를 맞춥니다. 해제 함수를 돌려줍니다. */
@@ -210,8 +207,7 @@ export function registerAppActionCommands(): () => void {
 
 /**
  * 앱 동작 단축키를 등록하고, 해제 함수를 돌려줍니다.
- * 집중 모드·전체 화면 읽기의 Esc 는 다른 Esc(검색 닫기·주석 선택 해제·돋보기 끄기)보다 나중에 듭니다(먼저 등록해 우선순위를 낮춤).
- * 전체 화면 읽기의 Esc 는 집중 모드 Esc 보다 먼저 들어 둘을 함께 끕니다.
+ * 전체 화면에서는 검색 닫기 등 다른 동작이 쓰지 않은 Esc의 기본 동작만 막습니다.
  */
 export function registerAppActionShortcuts(manager: ShortcutManager = getShortcutManager(), isMac: boolean = isMacPlatform()): () => void {
   const offs = [
@@ -243,12 +239,6 @@ export function registerAppActionShortcuts(manager: ShortcutManager = getShortcu
       description: '쪽 개요',
     }),
     manager.register({
-      keys: 'Escape',
-      run: () => useUiStore.getState().setFocusMode(false),
-      when: () => useUiStore.getState().focusMode,
-      description: '집중 모드 나가기',
-    }),
-    manager.register({
       keys: READING_FULLSCREEN_KEYS,
       run: () => runCommand('reading-fullscreen', 'shortcut'),
       allowInInput: true,
@@ -256,9 +246,8 @@ export function registerAppActionShortcuts(manager: ShortcutManager = getShortcu
     }),
     manager.register({
       keys: 'Escape',
-      run: () => void setReadingFullscreen(false),
+      run: () => undefined,
       when: () => useUiStore.getState().readingFullscreen,
-      description: '전체 화면 나가기',
     }),
   ];
   return () => offs.forEach((off) => off());
@@ -266,7 +255,7 @@ export function registerAppActionShortcuts(manager: ShortcutManager = getShortcu
 
 /**
  * 시작 화면이 문서를 덮고 있을 때 읽던 문서로 돌아가는 Esc 를 등록하고, 해제 함수를 돌려줍니다.
- * 그동안 다른 Esc(도구·집중 모드·돋보기 등)의 대상은 보이지 않으므로 이 Esc 가 먼저 들도록 가장 나중에 등록합니다.
+ * 그동안 다른 Esc(도구·돋보기 등)의 대상은 보이지 않으므로 이 Esc 가 먼저 들도록 가장 나중에 등록합니다.
  * 메뉴·대화상자가 열려 있으면 포커스가 그 밖에 있어도 받지 않아, Esc 가 그쪽을 닫습니다.
  */
 export function registerStartScreenKeys(manager: ShortcutManager = getShortcutManager()): () => void {

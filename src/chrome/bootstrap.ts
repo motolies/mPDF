@@ -71,7 +71,7 @@ export function useAppBootstrap(): void {
   useEffect(() => bindNarrowWindow(), []);
   useEffect(() => bindReadingFullscreenSync(), []);
   useEffect(() => bindMagnifierHold(), []);
-  // 집중 모드·전체 화면 나가기 Esc 는 가장 낮은 우선순위라 가장 먼저 등록합니다.
+  // 전체 화면에서 Esc의 기본 동작을 막는 처리는 우선순위가 가장 낮아 먼저 등록합니다.
   useEffect(() => registerAppActionShortcuts(), []);
   useEffect(() => registerViewShortcuts(), []);
   // 쪽 넘김 키는 다른 단축키와 겹치지 않지만, 처리하지 않으면 다음 단축키로 넘기므로 낮은 쪽에 둡니다.
