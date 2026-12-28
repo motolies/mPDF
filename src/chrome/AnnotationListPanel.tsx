@@ -1,6 +1,6 @@
 // 사이드바의 주석 목록 패널입니다(세 번째 패널).
 // - 처음 열 때 모든 쪽의 주석을 묶음 단위로 이어 읽어 점진적으로 채웁니다(검색과 같은 방식).
-// - 쪽 순으로 묶어 종류 아이콘·내용 발췌·쪽 번호(책 쪽 번호 맞춤을 따름)를 보여 주고, 누르면 그 위치로 이동한 뒤 선택합니다.
+// - 쪽 순으로 묶어 종류 아이콘·내용 발췌·쪽 번호(책 쪽 번호 맞춤을 따름)를 보여 주고, 누르면 그 위치로 이동해 잠시 강조합니다.
 //   눌러 이동하면 이동 기록(뒤로·앞으로)에 남기고, 방향키로 훑는 이동은 남기지 않습니다.
 // - 목록 위의 칩으로 종류와 색을 고르고 주석 전체 내용에서 검색합니다. 여러 개를 고를 수 있고 '전체'로 풉니다.
 // - 다른 프로그램이 만든 주석은 "읽기 전용"으로 표시하고 삭제 단추를 두지 않습니다. 삭제 단추는 확인한 뒤 지웁니다(실행 취소 가능).
@@ -55,7 +55,10 @@ function rowId(tabId: string, annotationId: string): string {
 export function AnnotationListPanel({ tab }: { tab: DocTab }) {
   const reference = useActivePane(tab.id) === 'reference';
   const byPage = useAnnotStore((state) => state.tabs.get(tab.id)?.byPage);
+  const target = useAnnotStore((state) => state.tabs.get(tab.id)?.listTarget);
   const selectedId = useAnnotStore((state) => state.tabs.get(tab.id)?.selectedId ?? null);
+  const activeId = target?.id ?? selectedId;
+  const isCurrent = (item: Annotation) => item.id === activeId && (!target || item.page === target.page);
   // 여러 개를 골랐으면(영역 끌기·Shift+클릭) 모두 강조합니다. 키보드 위치(activedescendant)는 마지막에 고른 것입니다.
   const selectedIds = useAnnotStore((state) => state.tabs.get(tab.id)?.selectedIds ?? NO_SELECTION);
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
@@ -97,7 +100,7 @@ export function AnnotationListPanel({ tab }: { tab: DocTab }) {
   const items = useMemo(() => rows.flatMap((row, index) => (row.type === 'item' ? [{ index, annotation: row.annotation }] : [])), [rows]);
   const range = visibleRows(offsets, scrollTop, viewport);
   // 필터로 빠진 주석이 선택돼 있으면 -1 이라 목록에는 선택 표시·스크롤·키보드 위치가 없습니다.
-  const selectedIndex = rows.findIndex((row) => row.type === 'item' && row.annotation.id === selectedId);
+  const selectedIndex = rows.findIndex((row) => row.type === 'item' && isCurrent(row.annotation));
   const sticky = stickyHeaderAt(rows, offsets, scrollTop, HEADER_HEIGHT);
 
   // 선택한 주석이 바뀌면(오버레이에서 고른 경우 포함) 그 줄이 위에 붙은 머리줄에 가리지 않게 보이도록 스크롤합니다.
@@ -111,17 +114,17 @@ export function AnnotationListPanel({ tab }: { tab: DocTab }) {
     }
   }, [offsets, selectedIndex]);
 
-  /** 주석 위치로 이동하고 선택합니다. `record` 가 true 면 이동 기록에 남깁니다. */
+  /** 주석 위치로 이동하고 위치만 표시합니다. `record` 가 true 면 이동 기록에 남깁니다. */
   const reveal = (annotation: Annotation, record: boolean) => {
     setActivePane(tab.id, 'primary');
     jumpTo(tab.id, annotation.page, annotation.rect, { record });
-    useAnnotStore.getState().select(tab.id, annotation.id);
+    useAnnotStore.getState().locateAnnotation(tab.id, annotation);
   };
 
   /** 목록의 키보드 조작입니다. 포인터로 눌러 포커스만 남았으면 화살표류를 전역 쪽 넘김 키에 넘깁니다(`listMayHandleKey`). */
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (items.length === 0 || !listMayHandleKey(event)) return;
-    const current = items.findIndex((item) => item.annotation.id === selectedId);
+    const current = items.findIndex((item) => isCurrent(item.annotation));
     let next: number | null = null;
     if (event.key === 'ArrowDown') next = current < 0 ? 0 : Math.min(items.length - 1, current + 1);
     else if (event.key === 'ArrowUp') next = current < 0 ? 0 : Math.max(0, current - 1);
@@ -192,7 +195,7 @@ export function AnnotationListPanel({ tab }: { tab: DocTab }) {
         aria-label="주석 목록"
         aria-multiselectable="true"
         tabIndex={0}
-        aria-activedescendant={activeRendered && selectedId ? rowId(tab.id, selectedId) : undefined}
+        aria-activedescendant={activeRendered && activeId ? rowId(tab.id, activeId) : undefined}
         onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
         onKeyDown={onKeyDown}
       >
@@ -216,7 +219,7 @@ export function AnnotationListPanel({ tab }: { tab: DocTab }) {
               );
             }
             const annotation = row.annotation;
-            const selected = selectedSet.has(annotation.id);
+            const selected = target ? isCurrent(annotation) : selectedSet.has(annotation.id);
             const pageText = pageLabelText(annotation.page, bookPageStart);
             return (
               <div
@@ -248,7 +251,7 @@ export function AnnotationListPanel({ tab }: { tab: DocTab }) {
                   {pageLabel(annotation.page, bookPageStart)}
                 </span>
                 {!reference && canDeleteAnnotation(annotation) ? (
-                  // 키보드로는 목록에서 Delete 키로 지우므로 탭 순서에 넣지 않습니다(목록은 aria-activedescendant 로 다룸).
+                  // 목록의 탐색 위치는 편집 선택이 아니므로 탭 순서에 넣지 않습니다(목록은 aria-activedescendant 로 다룸).
                   <button
                     type="button"
                     tabIndex={-1}
@@ -256,7 +259,7 @@ export function AnnotationListPanel({ tab }: { tab: DocTab }) {
                     aria-label={`${pageText} ${KIND_LABELS[annotation.kind]} 주석 삭제`}
                     data-tooltip="삭제"
                     onClick={(event) => {
-                      // 줄을 누른 것(이동·선택)으로 넘기지 않습니다.
+                      // 줄을 누른 것(위치 이동)으로 넘기지 않습니다.
                       event.stopPropagation();
                       void confirmDeleteAnnotations(tab.id, [annotation]);
                     }}

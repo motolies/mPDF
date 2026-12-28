@@ -8,7 +8,7 @@
 // - 펜·자유 형광펜: 끈 자취를 획으로 만듭니다. Shift 를 누르거나 긋다가 멈추면 직선이 됩니다(판정은 straighten.ts).
 // - 지우개: 끄는 동안 닿은 주석을 흐리게 보여 주고, 손을 뗄 때 한 번에 지웁니다(펜·자유 형광펜은 획 단위).
 // - 손 도구: 포인터를 받지 않아(annot.css) 끌기는 뷰어가 화면 이동으로 받습니다. 선택이 없는 것으로 그리고,
-//   더블클릭·방향키·Enter 편집·편집 대상 열기도 하지 않습니다.
+//   메모를 더블클릭하면 읽기 전용으로 엽니다.
 // - 꺼내기 도구: 포인터는 받지만 주석은 손 도구처럼 건드리지 않습니다. 끌어서 글자(형광펜과 같은 방식)나
 //   영역(Alt 또는 글자 없는 쪽)을 고르고, 옆의 막대·⌘C 로 복사합니다(선택과 복사는 extract.ts·use-extract.ts).
 // - 좌표: 모든 변환은 coords.ts 에서 나온 행렬·함수(view-transform.ts)로만 합니다.
@@ -42,6 +42,7 @@ import type { Tool } from './contract';
 import { editCapabilities, handlePosition, moveAnnotations, resizeAnnotation, touchModified, type HandleId } from './edit';
 import { ERASER_RADIUS_PX, eraseAlong, eraseOps, erasePreview, NO_ERASE_MARKS, type EraseMarks } from './eraser';
 import { selectionAfterDrag, type ExtractSelection } from './extract';
+import { NoteReaders, NoteWindow } from './NoteWindow';
 import { ExtractBar } from './ExtractBar';
 import {
   boundsOfPoints,
@@ -92,9 +93,6 @@ const INK_GROUP_REACH_PT = 30;
 /** 방향키로 옮기는 거리(pt)입니다. */
 const NUDGE_PT = 1;
 const NUDGE_BIG_PT = 10;
-/** 메모 편집 상자 크기(CSS 픽셀)입니다. */
-const NOTE_EDITOR = { width: 220, height: 120, gap: 6 };
-
 const EMPTY: readonly Annotation[] = [];
 const EMPTY_IDS: readonly string[] = [];
 const EMPTY_RECTS: readonly PdfRect[] = [];
@@ -264,7 +262,7 @@ export function renderAnnotationOverlay(context: PageOverlayContext): ReactNode 
   return <AnnotationOverlay {...context} />;
 }
 
-/** 참고 화면은 같은 쪽 배열만 구독합니다. 선택·입력·끌기 처리기와 키보드 포커스 자리는 만들지 않습니다. */
+/** 참고 화면은 같은 쪽을 그리고 메모 열람만 허용합니다. */
 function ReferenceOverlay({
   tab, page, pageInfo, scale, widthPx, heightPx,
 }: PageOverlayContext & { pageInfo: PageInfo }) {
@@ -273,7 +271,8 @@ function ReferenceOverlay({
   const geometry = useMemo(() => createOverlayGeometry(pageInfo, scale), [pageInfo, scale]);
   if (!annotations.length) return null;
   return (
-    <div className="annot-overlay" data-tool="hand" aria-hidden="true">
+    <div className="annot-overlay" data-tool="hand">
+      <NoteReaders annotations={annotations} geometry={geometry} />
       <AnnotationLayers annotations={annotations} text={text} geometry={geometry} widthPx={widthPx} heightPx={heightPx} />
     </div>
   );
@@ -344,6 +343,10 @@ function OverlaySurface({
 }: PageOverlayContext & { pageInfo: PageInfo }): ReactNode {
   const tabId = tab.id;
   const annotations = useAnnot((state) => state.tabs.get(tabId)?.byPage.get(page)) ?? EMPTY;
+  const target = useAnnot((state) => state.tabs.get(tabId)?.listTarget);
+  // 쪽이 다시 마운트돼도 이전에 끝난 강조를 재생하지 않습니다.
+  const cueDelay = useMemo(() => target ? Math.min(0, target.started - performance.now()) : 0, [target]);
+  const located = target?.page === page && cueDelay > -1500 ? annotations.find((item) => item.id === target.id) : null;
   const storeSelectedId = useAnnot((state) => state.tabs.get(tabId)?.selectedId ?? null);
   const storeSelectedIds = useAnnot((state) => state.tabs.get(tabId)?.selectedIds) ?? EMPTY_IDS;
   const storeEditingId = useAnnot((state) => state.tabs.get(tabId)?.editingId ?? null);
@@ -1334,6 +1337,15 @@ function OverlaySurface({
           />
         ))}
       </AnnotationLayers>
+      {hand && <NoteReaders annotations={annotations} geometry={geometry} />}
+      {located && target && (
+        <div
+          key={target.started}
+          className="annot-location"
+          aria-hidden="true"
+          style={{ ...viewBoxStyle(geometry, visualBounds(located)), animationDelay: `${cueDelay}ms` }}
+        />
+      )}
       {selectedShown ? <SelectionChrome annotation={selectedShown} geometry={geometry} width={widthPx} height={heightPx} /> : null}
       {groupShown.length > 0 ? (
         <GroupSelectionChrome annotations={groupShown} geometry={geometry} width={widthPx} height={heightPx} />
@@ -1378,8 +1390,6 @@ function OverlaySurface({
           pageInfo={pageInfo}
           text={text}
           scale={scale}
-          widthPx={widthPx}
-          heightPx={heightPx}
           onFinish={finishEditing}
           handleRef={editorHandleRef}
         />
@@ -1612,7 +1622,7 @@ function MarqueeChrome({
 /**
  * 텍스트 박스·메모 편집기입니다.
  * 텍스트 박스는 상자 자리에 같은 글꼴·크기·줄 간격·여백의 <textarea> 를 쪽 회전에 맞춰 돌려 겹칩니다.
- * 메모는 아이콘 옆에 작은 입력 상자를 띄웁니다(쪽 안에 들어가게).
+ * 메모는 아이콘 옆에 크기 조절이 가능한 창을 띄웁니다.
  */
 function TextEditor({
   editor,
@@ -1620,8 +1630,6 @@ function TextEditor({
   pageInfo,
   text,
   scale,
-  widthPx,
-  heightPx,
   onFinish,
   handleRef,
 }: {
@@ -1630,8 +1638,6 @@ function TextEditor({
   pageInfo: PageInfo;
   text: TextRenderInfo;
   scale: number;
-  widthPx: number;
-  heightPx: number;
   onFinish: (value: string) => void;
   handleRef: { current: { finish(): void } | null };
 }) {
@@ -1730,20 +1736,17 @@ function TextEditor({
     );
   }
 
-  const icon = geometry.rectToView(annotation.rect);
-  const left = Math.max(0, Math.min(icon.x + icon.width + NOTE_EDITOR.gap, widthPx - NOTE_EDITOR.width));
-  const top = Math.max(0, Math.min(icon.y, heightPx - NOTE_EDITOR.height));
   return (
-    <textarea
-      ref={areaRef}
-      className="annot-note-editor"
-      aria-label="메모 내용"
-      placeholder="메모"
-      defaultValue={annotation.contents}
-      onKeyDown={onKeyDown}
-      onBlur={finish}
-      onPointerDown={(event) => event.stopPropagation()}
-      style={{ left, top, width: NOTE_EDITOR.width, height: NOTE_EDITOR.height }}
-    />
+    <NoteWindow icon={geometry.rectToView(annotation.rect)}>
+      <textarea
+        ref={areaRef}
+        className="annot-note-editor"
+        aria-label="메모 내용"
+        placeholder="메모"
+        defaultValue={annotation.contents}
+        onKeyDown={onKeyDown}
+        onBlur={finish}
+      />
+    </NoteWindow>
   );
 }

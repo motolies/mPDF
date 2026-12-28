@@ -427,7 +427,7 @@ describe('꺼낸 뒤의 도구와 주석', () => {
     expect(store.getState().tabs.get('t')?.byPage.get(0)).toEqual([square]);
   });
 
-  it('꺼내기 도구에서 주석 목록 등으로 주석을 고르면 선택 도구로 바뀝니다', () => {
+  it('꺼내기 도구에서 명시적으로 주석을 고르면 선택 도구로 바뀝니다', () => {
     const { store } = storeWithSelection();
     store.getState().setTool('extract');
     store.getState().select('t', 'a');

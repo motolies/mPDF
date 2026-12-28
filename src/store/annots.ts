@@ -133,6 +133,8 @@ export interface AnnotState extends AnnotStore {
   listings: ReadonlyMap<string, AnnotListing>;
   /** 패널을 닫아도 유지하고 탭을 닫으면 버리는 주석 발췌 조건입니다. */
   listFilters: ReadonlyMap<string, AnnotationFilter>;
+  /** 편집 선택을 풀고 목록에서 찾아간 위치만 표시합니다. */
+  locateAnnotation(tabId: string, annotation: Annotation): void;
   setListFilter(tabId: string, filter: AnnotationFilter): void;
   /** 복구를 물어야 하는 탭들입니다(먼저 연 것부터). */
   recovery: readonly RecoveryPrompt[];
@@ -311,6 +313,8 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
       return {
         byPage,
         ...selection,
+        listTarget: state.listTarget && byPage.get(state.listTarget.page)?.some((item) => item.id === state.listTarget?.id)
+          ? state.listTarget : undefined,
         editingId: removed(state.editingId) ? null : state.editingId,
       };
     });
@@ -447,9 +451,9 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
     const state = get().tabs.get(tabId);
     if (!state) return;
     const same = ids.length === state.selectedIds.length && ids.every((id, i) => id === state.selectedIds[i]);
-    if (same) return;
+    if (same && !state.listTarget) return;
     get().cancelPreview(tabId);
-    patchTab(tabId, { selectedIds: ids.length === 0 ? NO_IDS : [...ids], selectedId: ids.at(-1) ?? null });
+    patchTab(tabId, { listTarget: undefined, selectedIds: ids.length === 0 ? NO_IDS : [...ids], selectedId: ids.at(-1) ?? null });
   }
 
   /** 미리보기 전 원래 모습을 고려해 지금 주석을 찾습니다. */
@@ -482,7 +486,7 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
     });
   }
 
-  /** 주석을 고르거나 편집 대상으로 정하기 전에 부릅니다. 손·꺼내기 도구면 선택 도구로 바꿉니다(목록에서 고르는 것은 편집 의사). */
+  /** 주석을 고르거나 편집 대상으로 정하기 전에 부릅니다. 손·꺼내기 도구면 선택 도구로 바꿉니다. */
   function leaveHandForSelecting(): void {
     const next = toolForSelecting(get().tool);
     if (next !== get().tool) changeTool(next);
@@ -498,6 +502,15 @@ export const useAnnotStore = create<AnnotState>()((set, get) => {
     listings: new Map(),
     listFilters: new Map(),
     recovery: [],
+
+    locateAnnotation: (tabId, { page, id }) => {
+      get().cancelPreview(tabId);
+      patchTab(tabId, {
+        selectedId: null,
+        selectedIds: NO_IDS,
+        listTarget: { page, id, started: performance.now() },
+      });
+    },
 
     setListFilter: (tabId, filter) => {
       if (!get().tabs.has(tabId)) return;

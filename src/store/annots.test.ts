@@ -700,6 +700,24 @@ describe('손 도구와 쉬는 도구', () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
+  it('목록 탐색은 편집 선택을 풀고 현재 도구와 변경 이력을 유지합니다', async () => {
+    const { tabId, store } = await openWithAnnotations();
+    const note = [...tabState(tabId).byPage.values()].flat().find((a) => a.id === 'theirs')!;
+    for (const current of ['hand', 'extract', 'select', 'note'] as const) {
+      store.setTool(current);
+      if (current === 'select') store.selectMany(tabId, ['a', 'b']);
+      const before = tabState(tabId);
+      store.locateAnnotation(tabId, note);
+      expect(tool()).toBe(current);
+      expect(tabState(tabId)).toMatchObject({
+        listTarget: { id: note.id, page: note.page }, selectedIds: [], selectedId: null, editingId: null,
+        dirty: before.dirty, canUndo: before.canUndo,
+      });
+    }
+    store.select(tabId, 'a');
+    expect(tabState(tabId).listTarget).toBeUndefined();
+  });
+
   it('손 도구에서 주석을 고르거나 편집 대상을 정하면 선택 도구로 바뀌고, 풀기만 하면 손 도구에 머뭅니다', async () => {
     const { tabId, store } = await openWithAnnotations();
     store.select(tabId, null);
@@ -709,7 +727,7 @@ describe('손 도구와 쉬는 도구', () => {
     store.setEditing(tabId, null);
     expect(tool()).toBe('hand');
 
-    // 주석 목록에서 고르는 경로입니다(읽기 전용도 위치 강조를 위해 고름).
+    // 명시적으로 선택하는 경로입니다.
     store.select(tabId, 'theirs');
     expect(tool()).toBe('select');
     expect(tabState(tabId).selectedId).toBe('theirs');

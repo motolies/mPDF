@@ -48,9 +48,11 @@ export interface AnnotTabState {
    * 아직 읽지 않은 쪽은 키가 없습니다. 배열 순서가 그리는 순서(뒤가 위)입니다.
    */
   byPage: ReadonlyMap<number, readonly Annotation[]>;
+  /** 목록에서 마지막으로 찾아간 위치입니다. 편집 선택과 독립적이며 PDF에 저장하지 않습니다. */
+  listTarget?: { page: number; id: string; started: number };
   /**
    * 선택한 주석의 id 입니다. 없으면 null 입니다.
-   * 읽기 전용(`foreign`) 주석도 선택할 수 있습니다(목록에서 고르면 위치를 강조). 고치거나 지울 수는 없습니다.
+   * 읽기 전용(`foreign`) 주석도 선택할 수 있습니다. 고치거나 지울 수는 없습니다.
    */
   selectedId: string | null;
   /**
@@ -128,7 +130,7 @@ export interface AnnotStore {
   ensurePage(tabId: string, page: number): void;
   /**
    * `select`·`selectMany`·`setEditing` 은 도구가 'hand'·'extract' 일 때 주석을 고르거나 편집 대상을 정하면(null·빈 목록이 아니면)
-   * 먼저 도구를 'select' 로 바꿉니다(목록에서 고르는 것은 편집 의사).
+   * 먼저 도구를 'select' 로 바꿉니다.
    */
   /** 선택을 바꿉니다. null 이면 선택을 풉니다. 여러 선택도 이 하나로 바뀝니다. */
   select(tabId: string, id: string | null): void;

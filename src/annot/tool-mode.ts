@@ -20,7 +20,7 @@ export function toolMode(tool: Tool): ToolMode {
 /**
  * 주석을 고르지도 바꾸지도 않는 도구(손·꺼내기)인지 확인합니다.
  * 이 도구로 바꾸면 선택·편집 대상을 풀고, 이 도구에서 주석을 고르려 하면 선택 도구로 바꿉니다.
- * 그래서 이 도구를 쓰는 동안에는 방향키·Enter·더블클릭·Delete 가 주석에 닿지 않습니다.
+ * 그래서 이 도구를 쓰는 동안에는 방향키·Enter·Delete 로 주석을 변경하지 않습니다.
  */
 export function isReadOnlyTool(tool: Tool): boolean {
   return tool === 'hand' || tool === 'extract';
@@ -46,7 +46,7 @@ export function toolAfterExtract(sticky: boolean, restTool: RestTool): Tool {
 
 /**
  * 주석을 고르거나 편집 대상으로 정할 때의 도구입니다. 손·꺼내기 도구면 선택 도구로 바꾸고, 아니면 그대로 둡니다.
- * 주석 목록 등에서 고르는 것은 편집 의사로 보므로 주석을 건드리지 않는 도구에 머물지 않습니다.
+ * 목록에서 위치만 찾아갈 때는 이 함수를 쓰지 않습니다.
  */
 export function toolForSelecting(tool: Tool): Tool {
   return isReadOnlyTool(tool) ? 'select' : tool;

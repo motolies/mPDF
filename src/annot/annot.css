@@ -17,9 +17,7 @@
 /*
  * 손 도구에서는 오버레이가 포인터를 받지 않습니다. 쪽 위를 끌면 아래의 뷰어가 받아 화면을 옮기고(dragToPan),
  * 주석은 고르지도 옮기지도 않습니다. 커서도 지정하지 않아 뷰어의 grab 커서가 보입니다.
- * pointer-events 는 상속되므로 안쪽 요소도 함께 받지 않습니다(손 도구에서는 편집기·포커스 자리를 그리지 않음).
- * 안쪽 요소에 pointer-events 를 auto·stroke 등으로 따로 지정하면 손 도구에서 그 요소가 다시 포인터를 받아
- * 뷰어의 끌기를 가로채므로, 안쪽 요소에는 none 만 씁니다.
+ * 메모 아이콘만 더블클릭을 받으며 누름과 끌기는 뷰어까지 전달합니다.
  */
 .annot-overlay[data-tool='hand'] {
   pointer-events: none;
@@ -153,8 +151,47 @@
   caret-color: var(--color-accent);
 }
 
-.annot-note-editor {
+.annot-location {
   position: absolute;
+  pointer-events: none;
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: var(--radius-md);
+  animation: annot-location 1.5s ease-out forwards;
+}
+
+@keyframes annot-location {
+  0%, 60% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.annot-note-hit {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.annot-note-window {
+  position: fixed;
+  z-index: 15;
+}
+
+.annot-note-grip {
+  position: absolute;
+  bottom: 1px;
+  right: 1px;
+  width: 18px;
+  height: 18px;
+  cursor: nwse-resize;
+  touch-action: none;
+  background: linear-gradient(135deg, transparent 48%, var(--color-text-muted) 49% 54%, transparent 55% 65%, var(--color-text-muted) 66% 71%, transparent 72%);
+}
+
+.annot-note-editor {
+  display: block;
+  width: 100%;
+  height: 100%;
+  -webkit-user-select: text;
+  user-select: text;
   overscroll-behavior: contain;
   box-sizing: border-box;
   margin: 0;
@@ -167,6 +204,11 @@
   font: inherit;
   font-size: var(--font-size-md);
   resize: none;
+}
+
+.annot-note-editor:read-only {
+  background: var(--color-surface);
+  border-style: dashed;
 }
 
 .annot-note-editor:focus-visible {
