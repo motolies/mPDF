@@ -43,7 +43,7 @@ export const DEFAULT_STYLES: Readonly<Record<AnnotKind, AnnotStyle>> = {
   marker: style('#ffd400', { opacity: 0.4, strokeWidth: 12 }),
   underline: style('#1971c2', { strokeWidth: 1 }),
   strikeout: style('#e03131', { strokeWidth: 1 }),
-  freeText: style('#1d1d1f', { strokeWidth: 0, fontSize: 14 }),
+  freeText: style('#1d1d1f', { fillColor: '#ffffff', strokeWidth: 0, fontSize: 14 }),
   square: style('#e03131'),
   circle: style('#e03131'),
   line: style('#e03131'),
@@ -140,12 +140,16 @@ export function loadStyles(): Record<AnnotKind, AnnotStyle> {
   const stored = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
   const result = {} as Record<AnnotKind, AnnotStyle>;
   for (const kind of ALL_KINDS) result[kind] = sanitizeStyle(kind, stored[kind], DEFAULT_STYLES[kind]);
+  // 배경 선택이 없던 버전은 모든 도구에 null을 저장했습니다. 새 상자에만 흰색 기본값을 적용합니다.
+  if (stored.version === undefined && result.freeText.fillColor === null) {
+    result.freeText.fillColor = DEFAULT_STYLES.freeText.fillColor;
+  }
   return result;
 }
 
 /** 종류별 모양을 기억합니다. */
 export function saveStyles(styles: Readonly<Record<AnnotKind, AnnotStyle>>): void {
-  writePref(ANNOT_STYLES_PREF_KEY, styles);
+  writePref(ANNOT_STYLES_PREF_KEY, { ...styles, version: 2 });
 }
 
 /** 기억된 도구 유지 모드를 읽습니다. 기본은 꺼짐(한 번 쓰고 쉬는 도구로 복귀)입니다. */

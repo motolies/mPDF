@@ -318,7 +318,10 @@ fn apply_external_changes(a: &Annot<'_>, seal: &keys::Seal, ann: &mut Annotation
         if let Some(c) = color {
             ann.style.color = keys::to_hex(c);
         }
-        if matches!(ann.kind, AnnotKind::Square | AnnotKind::Circle) {
+        if matches!(
+            ann.kind,
+            AnnotKind::Square | AnnotKind::Circle | AnnotKind::FreeText
+        ) {
             ann.style.fill_color = paint.fill.map(keys::to_hex);
         }
     }

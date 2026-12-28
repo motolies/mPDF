@@ -3,6 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { KIND_LABELS, TOOL_META, commonStyleFields, styleFieldsFor } from './annot-meta';
 
 describe('commonStyleFields', () => {
+  it('텍스트 상자는 글자색과 배경색을 따로 바꿀 수 있습니다', () => {
+    expect(styleFieldsFor('freeText')).toEqual({ color: true, fill: true, fontSize: true, strokeWidth: false, opacity: false });
+  });
+
   it('한 종류면 그 종류의 항목과 같습니다', () => {
     expect(commonStyleFields(['square'])).toEqual(styleFieldsFor('square'));
   });

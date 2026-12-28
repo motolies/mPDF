@@ -30,6 +30,53 @@ use types::{AnnotKind, AnnotOp, Annotation};
 // 테스트
 // ---------------------------------------------------------------------------
 
+/// 배경이 상자 안에만 칠해지고 글자를 덮지 않으며, 다시 편집해 없앨 수 있습니다.
+#[test]
+fn text_background_round_trip() {
+    let _guard = serial();
+    let dir = workdir("text_background");
+    let src = dir.join("src.pdf");
+    fs::write(&src, test_pdf::sample_pdf()).unwrap();
+    let mut a = base(
+        "mpdf-background",
+        AnnotKind::FreeText,
+        r(72.0, 40.0, 320.0, 120.0),
+        style("#000000", Some("#ffd400"), 1.0, 0.0, 16.0),
+    );
+    a.contents = "테스트".into();
+    a.text_lines = vec![a.contents.clone()];
+    let saved = dir.join("saved.pdf");
+    apply_and_save(
+        &src,
+        &saved,
+        &[AnnotOp::Create {
+            annotation: a.clone(),
+        }],
+    )
+    .unwrap();
+    {
+        let doc = RawDoc::open(&saved);
+        assert_same(&ours(&read(&doc, 0))[0], &a);
+        let image = doc.page(0).render();
+        assert_eq!(pixel(&image, 310.0, 50.0), [255, 212, 0]);
+        assert!(is_white(pixel(&image, 325.0, 50.0)));
+        assert!((75..140).any(|x| (90..119).any(|y| pixel(&image, x as f32, y as f32)[0] < 80)));
+    }
+    a.style.fill_color = None;
+    let clear = dir.join("clear.pdf");
+    apply_and_save(
+        &saved,
+        &clear,
+        &[AnnotOp::Update {
+            annotation: a.clone(),
+        }],
+    )
+    .unwrap();
+    let doc = RawDoc::open(&clear);
+    assert_same(&ours(&read(&doc, 0))[0], &a);
+    assert!(is_white(pixel(&doc.page(0).render(), 310.0, 50.0)));
+}
+
 /// 11종 주석: 생성 → 전체 저장 → 다시 열어 읽기 → 수정 → 저장·확인 → 삭제 → 저장·확인.
 /// 같은 쪽 남의 주석(외형 있는 것·없는 것)은 매 단계 사전이 그대로여야 합니다.
 #[test]

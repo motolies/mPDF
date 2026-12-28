@@ -435,7 +435,7 @@ export type AnnotKind =
 export interface AnnotStyle {
   /** 선·글자·형광펜 색입니다. `#rrggbb` 소문자입니다. */
   color: string;
-  /** 사각형·타원의 채움 색입니다. 없으면 null 입니다. */
+  /** 사각형·타원의 채움 색 또는 텍스트 상자의 배경색입니다. 없으면 null 입니다. */
   fillColor: string | null;
   /** 불투명도(0~1)입니다. */
   opacity: number;

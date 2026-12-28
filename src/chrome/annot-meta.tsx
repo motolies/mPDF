@@ -142,7 +142,7 @@ export function styleFieldsFor(kind: AnnotKind): StyleFields {
     case 'strikeout':
       return { ...base, opacity: true };
     case 'freeText':
-      return { ...base, fontSize: true };
+      return { ...base, fill: true, fontSize: true };
     case 'square':
     case 'circle':
       return { ...base, fill: true, strokeWidth: true, opacity: true };

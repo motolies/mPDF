@@ -582,7 +582,7 @@ fn write_marker(
 /// 배치 규칙은 프런트 오버레이(`src/annot/text-box.ts`, `render.tsx`)와 같습니다: 글자는 상자 네 변에서
 /// `TEXT_BOX_PADDING` 안쪽에 쓰고, i 번째 줄의 기준선은
 /// `top - (여백 + (줄 간격 - 글꼴 높이) / 2 + 오름) - i × 줄 간격` 입니다(CSS 반행간 모델,
-/// 줄 간격 = 글꼴 크기 × LINE_HEIGHT). 오버레이처럼 글자만 그리고 배경·테두리는 그리지 않습니다.
+/// 줄 간격 = 글꼴 크기 × LINE_HEIGHT). 배경색이 있으면 상자 전체를 먼저 채우고 그 위에 글자를 씁니다.
 fn write_text_box(
     b: &dyn PdfiumLibraryBindings,
     doc: FPDF_DOCUMENT,
@@ -597,7 +597,7 @@ fn write_text_box(
     let mut append = |obj: FPDF_PAGEOBJECT| -> Result<(), CoreError> {
         if obj.is_null() {
             return Err(CoreError::InvalidArgument(format!(
-                "텍스트 박스 글자 객체를 만들지 못했습니다: {}",
+                "텍스트 박스 외형 객체를 만들지 못했습니다: {}",
                 a.id
             )));
         }
@@ -611,6 +611,14 @@ fn write_text_box(
         appended += 1;
         Ok(())
     };
+
+    if let Some(fill) = &style.fill_color {
+        append(ffi::new_text_background(
+            b,
+            a.rect,
+            keys::rgba(fill, style.opacity),
+        ))?;
+    }
 
     let has_text = a
         .text_lines

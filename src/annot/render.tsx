@@ -158,7 +158,8 @@ export function AnnotationShape({
       );
     case 'freeText': {
       if (hideText) return <g data-annot-id={annotation.id} />;
-      const { fontSize } = style;
+      const { fontSize, fillColor } = style;
+      const { left, bottom, right, top } = annotation.rect;
       const { font, metrics } = text;
       const baseline = annotation.rect.top - firstBaselineOffset(fontSize, font.lineHeight, metrics);
       const x = annotation.rect.left + TEXT_BOX_PADDING;
@@ -171,6 +172,7 @@ export function AnnotationShape({
           fontSize={fontSize}
           className="annot-text"
         >
+          {fillColor && <rect x={left} y={bottom} width={right - left} height={top - bottom} fill={fillColor} />}
           {annotation.textLines.map((line, i) => (
             // PDF 공간은 y 가 위로 커지므로 글자만 다시 뒤집어 바로 세웁니다.
             <text key={i} transform={`translate(${x} ${baseline - i * fontSize * font.lineHeight}) scale(1 -1)`}>

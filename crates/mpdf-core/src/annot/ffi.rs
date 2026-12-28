@@ -48,6 +48,8 @@ const PAGEOBJ_TEXT: c_int = 1;
 const PAGEOBJ_PATH: c_int = 2;
 /// `FPDF_FILLMODE_NONE` 입니다.
 pub(super) const FILL_NONE: c_int = 0;
+/// `FPDF_FILLMODE_WINDING` 입니다.
+const FILL_WINDING: c_int = 2;
 /// `FPDF_LINECAP_ROUND` 입니다.
 const LINECAP_ROUND: c_int = 1;
 /// `FPDF_LINEJOIN_ROUND` 입니다.
@@ -499,6 +501,35 @@ pub(super) struct TextRun<'c> {
     pub(super) baseline: f32,
     /// 글자 색(알파 포함)입니다.
     pub(super) color: Rgba,
+}
+
+/// 글자 아래에 놓을 테두리 없는 배경 사각형을 만듭니다.
+pub(super) fn new_text_background(
+    b: &dyn PdfiumLibraryBindings,
+    rect: PdfRect,
+    color: Rgba,
+) -> FPDF_PAGEOBJECT {
+    let obj = unsafe {
+        b.FPDFPageObj_CreateNewRect(
+            rect.left,
+            rect.bottom,
+            rect.right - rect.left,
+            rect.top - rect.bottom,
+        )
+    };
+    if obj.is_null() {
+        return obj;
+    }
+    let [r, g, blue, alpha] = color.map(c_uint::from);
+    let ok = unsafe {
+        b.FPDFPageObj_SetFillColor(obj, r, g, blue, alpha) != 0
+            && b.FPDFPath_SetDrawMode(obj, FILL_WINDING, 0) != 0
+    };
+    if !ok {
+        destroy_object(b, obj);
+        return std::ptr::null_mut();
+    }
+    obj
 }
 
 /// CID 글꼴로 한 줄 텍스트 객체를 만듭니다.

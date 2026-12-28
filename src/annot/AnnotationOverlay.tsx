@@ -1404,7 +1404,7 @@ function draftPreview(
       if (interaction.tool === 'freeText') {
         // 텍스트 상자 끌기는 얇은 사각형으로 자리만 보여 줍니다.
         const base = context('freeText');
-        return buildBox('square', { ...base, style: { ...base.style, strokeWidth: 0.75, opacity: 0.6, fillColor: null } }, interaction.start, interaction.current);
+        return buildBox('square', { ...base, style: { ...base.style, strokeWidth: 0.75, opacity: 0.6 } }, interaction.start, interaction.current);
       }
       return buildBox(interaction.tool, context(interaction.tool), interaction.start, interaction.current);
     case 'line':
@@ -1724,6 +1724,7 @@ function TextEditor({
           fontSize: style.fontSize * scale,
           lineHeight: text.font.lineHeight,
           color: style.color,
+          backgroundColor: style.fillColor ?? 'transparent',
         }}
       />
     );

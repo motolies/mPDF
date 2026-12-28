@@ -1011,6 +1011,15 @@ describe('모양 기억과 탭 정리', () => {
     expect(useAnnotStore.getState().toolSticky).toBe(true);
   });
 
+  it('기존 글자색을 유지하고 새 상자는 흰 배경으로 시작하며 직접 고른 투명 배경은 기억합니다', () => {
+    storage.setItem(ANNOT_STYLES_PREF_KEY, JSON.stringify({ freeText: { color: '#e03131', fillColor: null } }));
+    resetAnnotStore();
+    expect(useAnnotStore.getState().styles.freeText).toMatchObject({ color: '#e03131', fillColor: '#ffffff' });
+    useAnnotStore.getState().setStyle('freeText', { fillColor: null });
+    resetAnnotStore();
+    expect(useAnnotStore.getState().styles.freeText.fillColor).toBeNull();
+  });
+
   it('틀린 기억 값은 기본값으로 대신합니다', () => {
     storage.setItem(ANNOT_STYLES_PREF_KEY, JSON.stringify({ square: { color: 'red', opacity: 5, strokeWidth: 'x' } }));
     resetAnnotStore();

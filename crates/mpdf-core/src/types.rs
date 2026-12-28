@@ -224,7 +224,7 @@ pub enum AnnotKind {
 pub struct AnnotStyle {
     /// 선·글자·형광펜 색입니다. `#rrggbb` 소문자입니다.
     pub color: String,
-    /// 사각형·타원의 채움 색입니다.
+    /// 사각형·타원의 채움 색 또는 텍스트 상자의 배경색입니다.
     pub fill_color: Option<String>,
     /// 불투명도(0~1)입니다.
     pub opacity: f32,

@@ -37,6 +37,14 @@ const HIGHLIGHT_MODES: readonly { value: HighlightMode; label: string; hint: str
   { value: 'text', label: '글자 따라', hint: '글자 줄에 맞춰 긋기' },
 ];
 
+const TEXT_BACKGROUNDS = [
+  { value: '#ffffff', label: '흰색' },
+  { value: '#fff3bf', label: '연노랑' },
+  { value: '#ffe3e3', label: '연분홍' },
+  { value: '#d3f9d8', label: '연초록' },
+  { value: '#d0ebff', label: '연파랑' },
+];
+
 const FONT_SIZES = [8, 10, 12, 14, 16, 18, 24, 32, 48] as const;
 /** 선택이 없을 때 구독 선택자가 돌려줄 빈 배열입니다(매번 새 배열이면 다시 그려짐). */
 const EMPTY_SELECTION: readonly Annotation[] = [];
@@ -102,6 +110,7 @@ export function PropertiesBar() {
 function PropertiesBarBody({ target, fields }: { target: Target; fields: StyleFields }) {
   const { style } = target;
   const widthLimits = strokeWidthLimits(target.kinds);
+  const textOnly = target.kinds.every((kind) => kind === 'freeText');
   const markerOnly = target.kinds.every((kind) => kind === 'marker');
 
   /** 모양을 바꿉니다. final 이 false 면 미리보기만 합니다(슬라이더를 끄는 중). */
@@ -125,10 +134,16 @@ function PropertiesBarBody({ target, fields }: { target: Target; fields: StyleFi
       </span>
       {target.mode === 'tool' && target.tool === 'highlight' ? <HighlightModeField /> : null}
       {fields.color ? (
-        <ColorField legend="색" value={style.color} onChange={(color) => color !== null && apply({ color }, true)} />
+        <ColorField legend={textOnly ? '글자색' : '색'} value={style.color} onChange={(color) => color !== null && apply({ color }, true)} />
       ) : null}
       {fields.fill ? (
-        <ColorField legend="채움" value={style.fillColor} allowNone onChange={(fillColor) => apply({ fillColor }, true)} />
+        <ColorField
+          legend={textOnly ? '배경' : '채움'}
+          presets={textOnly ? TEXT_BACKGROUNDS : COLOR_PRESETS}
+          value={style.fillColor}
+          allowNone
+          onChange={(fillColor) => apply({ fillColor }, true)}
+        />
       ) : null}
       {fields.strokeWidth ? (
         <RangeField
@@ -228,18 +243,20 @@ function DeleteButton({ tabId, annotations, label }: { tabId: string; annotation
  */
 function ColorField({
   legend,
+  presets = COLOR_PRESETS,
   value,
   allowNone,
   onChange,
 }: {
   legend: string;
+  presets?: typeof COLOR_PRESETS;
   value: string | null;
   allowNone?: boolean;
   onChange: (value: string | null) => void;
 }) {
   const name = useId();
   const legendId = useId();
-  const custom = value !== null && !COLOR_PRESETS.some((preset) => preset.value === value);
+  const custom = value !== null && !presets.some((preset) => preset.value === value);
   return (
     <div className="swatches" role="radiogroup" aria-labelledby={legendId}>
       <span id={legendId} className="swatches__legend">
@@ -251,7 +268,7 @@ function ColorField({
           <span className="swatch__chip" aria-hidden="true" />
         </label>
       ) : null}
-      {COLOR_PRESETS.map((preset) => (
+      {presets.map((preset) => (
         <label key={preset.value} className="swatch" data-tooltip={preset.label}>
           <input
             type="radio"
