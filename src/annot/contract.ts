@@ -6,8 +6,7 @@ import type { AnnotKind, AnnotOp, AnnotStyle, Annotation } from '../ipc';
 
 /**
  * 도구입니다. 'hand' 는 읽기 전용(끌어서 화면 이동), 'select' 는 선택·이동·크기 조절, 나머지는 그 종류의 주석을 새로 만듭니다.
- * 'highlight' 는 형광펜 방식(`HighlightMode`)에 따라 다릅니다. 'free' 면 끈 자취대로 자유 형광펜을, 'text' 면 글자 위에서는
- * 텍스트 형광펜, 글자가 없는 곳(스캔 쪽)에서는 영역 형광펜을 만듭니다.
+ * 'highlight' 는 형광펜 방식(`HighlightMode`)에 따라 다릅니다. 'free' 면 펜형, 'text' 면 사각형으로 칠합니다.
  */
 export type Tool =
   /**
@@ -30,7 +29,7 @@ export type Tool =
   | 'eraser'
   /**
    * 꺼내기 도구입니다. 주석을 만들거나 바꾸지 않고, 끌어서 고른 것을 클립보드로 꺼냅니다.
-   *   - 글자 위에서 끌면 글자 선택(형광펜 도구와 같은 방식). `Backend.textRects` 가 돌려주는 글자를 복사합니다.
+   *   - 글자 위에서 끌면 글자 선택(밑줄 도구와 같은 방식). `Backend.textRects` 가 돌려주는 글자를 복사합니다.
    *   - 글자가 없는 곳에서 끌거나 Alt 를 누르고 끌면 사각 영역. '그림으로 복사'(`Backend.copyImage`)와
    *     '글자로 복사'(글자층이 있으면 `Backend.regionText`, 없으면 `Backend.recognizeText`)를 고릅니다.
    * 선택은 오버레이 안에만 두고 스토어에 넣지 않습니다. 다른 도구로 바꾸거나 Esc 를 누르면 사라집니다.
@@ -38,7 +37,7 @@ export type Tool =
    */
   | 'extract';
 
-/** 형광펜 도구의 방식입니다. 'free' 는 자유롭게 긋기(기본), 'text' 는 글자를 따라 긋기입니다. */
+/** 형광펜 도구의 방식입니다. 'free' 는 펜형(기본), 'text' 는 기존 설정과 호환되는 사각형의 저장값입니다. */
 export type HighlightMode = 'free' | 'text';
 
 /** 한 탭(문서)의 주석 편집 상태입니다. */

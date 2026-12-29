@@ -1044,7 +1044,7 @@ describe('모양 기억과 탭 정리', () => {
     expect(useAnnotStore.getState().styles.square).toEqual({ ...DEFAULT_STYLES.square, opacity: 1 });
   });
 
-  it('형광펜 방식은 자유롭게가 기본이고, 바꾸면 기억하며, 틀린 값은 기본값으로 대신합니다', () => {
+  it('형광펜 방식은 펜형이 기본이고, 바꾸면 기억하며, 틀린 값은 기본값으로 대신합니다', () => {
     expect(useAnnotStore.getState().highlightMode).toBe('free');
     expect(primaryKindForTool('highlight')).toBe('marker');
 
@@ -1052,7 +1052,7 @@ describe('모양 기억과 탭 정리', () => {
     expect(storage.getItem(ANNOT_HIGHLIGHT_MODE_PREF_KEY)).toBe('"text"');
     resetAnnotStore();
     expect(useAnnotStore.getState().highlightMode).toBe('text');
-    expect(primaryKindForTool('highlight')).toBe('highlight');
+    expect(primaryKindForTool('highlight')).toBe('areaHighlight');
 
     storage.setItem(ANNOT_HIGHLIGHT_MODE_PREF_KEY, '"brush"');
     resetAnnotStore();
@@ -1061,7 +1061,7 @@ describe('모양 기억과 탭 정리', () => {
 
   it('형광펜 도구가 만드는 종류는 방식을 따르고, 다른 도구는 그대로입니다', () => {
     expect(kindsForTool('highlight', 'free')).toEqual(['marker']);
-    expect(kindsForTool('highlight', 'text')).toEqual(['highlight', 'areaHighlight']);
+    expect(kindsForTool('highlight', 'text')).toEqual(['areaHighlight']);
     expect(kindsForTool('ink', 'free')).toEqual(['ink']);
   });
 

@@ -1,4 +1,4 @@
-// 활성 탭이 없을 때(열린 문서가 없거나, 문서를 둔 채 도구 막대의 폴더 단추로 켰을 때)의 시작 화면입니다. 이어 읽기(가장 최근 문서), 즐겨찾기, 최근 파일을 표지와 함께 보여 줍니다.
+// 활성 탭이 없을 때(열린 문서가 없거나, 문서를 둔 채 도구 막대의 시작 화면 단추로 켰을 때)의 시작 화면입니다. 이어 읽기(가장 최근 문서), 즐겨찾기, 최근 파일을 표지와 함께 보여 줍니다.
 // - 항목 전체가 여는 단추이고, 별·더 보기 단추는 그 형제입니다(단추 안에 단추를 넣지 않음).
 // - 항목 사이는 Tab 으로 옮깁니다. 화살표로 옮기는 동작은 넣지 않습니다(스펙 5.4 화살표 키 원칙).
 // - 뜰 때 포커스를 화면 자신(tabindex=-1)에 두어 화살표·PageDown 이 이 화면을 스크롤합니다.
@@ -6,6 +6,7 @@
 // - 별·제거로 항목이 다른 묶음으로 가거나 사라지면 포커스를 이어지는 자리로 돌려줍니다.
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 
+import appIcon from '../../src-tauri/icons/128x128.png';
 import type { RecentFile } from '../ipc';
 import { isStartCovering, useDocsStore, useSettingsStore, type AppearanceSettings } from '../store';
 import { CoverThumb } from './CoverThumb';
@@ -114,12 +115,25 @@ export function StartScreen() {
     </button>
   );
 
+  const scanButton = (
+    <button type="button" className="start__return" onClick={() => openScan(false, true)}>
+      북스캔 작업…
+    </button>
+  );
+
   if (files.length === 0) {
     return (
       <div {...rootProps} className="start start--empty">
-        <p className="start__lead">PDF 파일을 열거나 창에 끌어다 놓으세요.</p>
+        <div className="start__welcome">
+          <img width="80" height="80" src={appIcon} alt="" draggable={false} />
+          <h1>mPDF</h1>
+          <p className="start__lead">PDF 파일을 열거나 창에 끌어다 놓으세요.</p>
+        </div>
         {openButton}
-          <button className="start__return" onClick={() => openScan(false, true)}>북스캔 작업…</button>
+        <div className="start__scan">
+          {scanButton}
+          <p className="start__lead">이미지나 PDF로 책을 만듭니다.</p>
+        </div>
         {returnButton}
       </div>
     );
@@ -132,7 +146,7 @@ export function StartScreen() {
         <div className="start__head">
           {returnButton}
           {openButton}
-          <button className="start__return" onClick={() => openScan(false, true)}>북스캔 작업…</button>
+          {scanButton}
           <p className="start__lead">PDF 파일을 창에 끌어다 놓아도 열립니다.</p>
           <ViewSwitch view={view} />
         </div>

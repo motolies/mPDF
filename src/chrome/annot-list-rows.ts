@@ -177,17 +177,25 @@ export function annotationExcerpt(annotation: Annotation, max = 60): string {
 }
 
 const modifiedFormat = new Intl.DateTimeFormat('ko', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const modifiedDay = new Intl.DateTimeFormat('ko', { month: 'numeric', day: 'numeric' });
+const modifiedFull = new Intl.DateTimeFormat('ko', { dateStyle: 'long', timeStyle: 'medium' });
+
+/** 목록에서 줄어든 수정 날짜와 시각을 툴팁에서 모두 보여 줍니다. */
+export function annotationModifiedHint(annotation: Annotation): string | undefined {
+  const time = Date.parse(annotation.modified);
+  return Number.isFinite(time) ? `${modifiedFull.format(time)} 수정` : undefined;
+}
 
 /**
- * 목록 줄의 둘째 줄(종류·수정 시각·읽기 전용)입니다.
+ * 폭이 좁아도 읽기 전용 여부가 보이도록 종류·수정 시각보다 먼저 씁니다.
  * 첫 줄이 이미 종류 이름이면(내용 없음) 종류를 되풀이하지 않습니다.
  */
 export function annotationMeta(annotation: Annotation): string {
   const parts: string[] = [];
+  if (annotation.foreign) parts.push('읽기 전용');
   const hasText = annotationExcerpt(annotation) !== KIND_LABELS[annotation.kind];
   if (hasText) parts.push(KIND_LABELS[annotation.kind]);
   const time = Date.parse(annotation.modified);
-  if (Number.isFinite(time)) parts.push(`${modifiedFormat.format(time)} 수정`);
-  if (annotation.foreign) parts.push('읽기 전용');
+  if (Number.isFinite(time)) parts.push(annotation.foreign ? modifiedDay.format(time) : `${modifiedFormat.format(time)} 수정`);
   return parts.join(' · ');
 }

@@ -695,24 +695,61 @@
   pointer-events: none;
 }
 
-.document-bars > * {
+.app-shell:not([data-focus]) .document-bars {
+  inset-inline-start: var(--sidebar-overlap, 0px);
+}
+
+/* 검색 막대가 여러 줄이 되어도 실제 높이만큼 아래로 밀리게 합니다. */
+.document-bars__layout {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+  height: 100%;
+  padding: var(--space-2) var(--space-4) var(--space-6);
+}
+
+.document-bars__layout > * {
   pointer-events: auto;
+}
+
+.document-bars__layout:has(> .searchbar) {
+  grid-template-columns: minmax(0, 1fr) 440px;
 }
 
 /* ── 검색 막대(문서 영역 위에 뜸) ─────────────────── */
 .searchbar {
-  position: absolute;
-  inset-block-start: var(--space-2);
-  inset-inline-end: var(--space-4);
-  display: flex;
+  grid-area: 1 / -2;
+  justify-self: end;
+  display: grid;
+  grid-template-columns: auto minmax(60px, 1fr) minmax(0, max-content) auto;
   align-items: center;
   gap: var(--space-1);
-  inline-size: min(440px, calc(100% - var(--space-6)));
+  inline-size: min(440px, 100%);
   padding: 3px 3px 3px var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-popover);
+}
+
+.search-ocr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.searchbar > .search-ocr {
+  grid-column: 1 / -1;
+  border-block-start: 1px solid var(--color-border);
+}
+
+.search-ocr > span {
+  flex: 1 1 200px;
+  min-inline-size: 0;
 }
 
 .annot-search {
@@ -1088,14 +1125,14 @@
 
 /* ── 속성 막대(문서 영역 왼쪽 위) ─────────────────── */
 .props-bar {
-  position: absolute;
-  inset-block-start: var(--space-2);
-  inset-inline-start: var(--space-4);
+  justify-self: start;
+  max-block-size: 100%;
+  overflow: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
-  max-inline-size: calc(100% - var(--space-6));
+  max-inline-size: 100%;
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -1104,19 +1141,78 @@
   font-size: var(--font-size-sm);
 }
 
-/* 검색 막대가 함께 뜨면 오른쪽은 검색 막대 자리로 남깁니다. */
-.document-bars:has(> .searchbar) .props-bar {
-  max-inline-size: calc(100% - 440px - var(--space-6) - var(--space-4));
+.tool-button.props-bar__summary {
+  display: none;
 }
 
-/*
- * 남길 자리가 모자란 폭이면 검색 막대(높이 34px) 아래 줄로 내리고 문서 영역 폭을 다 씁니다.
- * 경계가 1000px 인 까닭: 이보다 좁으면 옆자리가 520px 아래라 형광펜 막대가 세 줄로 꺾여, 아래 한 줄로 둘 때보다 문서를 더 가립니다.
- */
 @container document-bars (max-width: 1000px) {
-  .document-bars:has(> .searchbar) .props-bar {
-    inset-block-start: calc(var(--space-2) + 34px + var(--space-2));
-    max-inline-size: calc(100% - var(--space-4) * 2);
+  .document-bars__layout:has(> .searchbar) {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  }
+}
+
+@container document-bars (max-width: 640px) {
+  .tool-button.props-bar__summary {
+    display: flex;
+    gap: var(--space-2);
+    max-inline-size: 100%;
+    width: auto;
+    padding-inline: var(--space-1);
+    white-space: nowrap;
+  }
+
+  .props-bar__summary > :first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .props-bar__summary > :not(:first-child) {
+    flex: none;
+  }
+
+  .props-bar:not([data-expanded]) > :not(.props-bar__summary),
+  .props-bar > .props-bar__title {
+    display: none;
+  }
+
+  .props-bar:not([data-expanded]) {
+    padding: 2px;
+  }
+}
+
+@container document-bars (width < 440px) {
+  .searchbar {
+    grid-template-columns: auto minmax(60px, 1fr) minmax(0, max-content);
+  }
+
+  .searchbar__buttons {
+    grid-column: 1 / -1;
+    justify-content: end;
+    flex-wrap: wrap;
+  }
+}
+
+@container document-bars (max-width: 280px) {
+  .document-bars__layout {
+    padding-inline: var(--space-2);
+  }
+
+  .props-bar {
+    padding: var(--space-1);
+  }
+
+  .props-bar :is(.swatches, .props-choice) {
+    flex-wrap: wrap;
+    min-inline-size: 0;
+  }
+
+  .props-range {
+    min-inline-size: 0;
+    flex-wrap: wrap;
+  }
+
+  .props-range input[type='range'] {
+    max-inline-size: 100%;
   }
 }
 
@@ -1142,12 +1238,12 @@
   position: relative;
   display: grid;
   place-items: center;
-  inline-size: 22px;
-  block-size: 22px;
+  inline-size: 24px;
+  block-size: 24px;
   border-radius: 50%;
 }
 
-/* WebKit 은 inset 만으로 라디오를 늘리지 않아 크기를 따로 적습니다(누를 수 있는 영역 22px). */
+/* WebKit 은 inset 만으로 라디오를 늘리지 않아 크기를 따로 적습니다(누를 수 있는 영역 24px). */
 .swatch input {
   position: absolute;
   inset: 0;

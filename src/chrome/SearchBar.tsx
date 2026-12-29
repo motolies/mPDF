@@ -6,6 +6,7 @@ import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { useDocsStore, useSearchStore, useSettingsStore, useSidebarOpen, useUiStore, type SearchState } from '../store';
 import { focusDocument } from './focus-document';
 import { ChevronDownIcon, ChevronUpIcon, CloseIcon, MatchCaseIcon, SearchIcon, SearchResultsIcon, WholeWordIcon } from './icons';
+import { needsOcr, SearchOcr } from './SearchOcr';
 import { ToolButton } from './ToolButton';
 
 /** 입력이 멈춘 뒤 검색을 시작하기까지 기다리는 시간입니다. */
@@ -36,6 +37,7 @@ function SearchBox({ tabId }: { tabId: string }) {
   const query = useSearchStore((state) => state.query);
   const options = useSearchStore((state) => state.options);
   const focusRequest = useSearchStore((state) => state.focusRequest);
+  const offerOcr = useSearchStore((state) => needsOcr(state, tabId));
   const hasHits = useSearchStore((state) => state.hits.length > 0);
   // 사이드바 열림은 붙인 방식(설정)과 겹친 방식(화면 상태)이 따로 있으므로 지금 방식의 값을 봅니다.
   const sidebarOpen = useSidebarOpen();
@@ -152,6 +154,7 @@ function SearchBox({ tabId }: { tabId: string }) {
           <CloseIcon />
         </ToolButton>
       </div>
+      {offerOcr ? <SearchOcr tabId={tabId} /> : null}
     </div>
   );
 }
@@ -173,8 +176,7 @@ function searchStatusText(state: Pick<SearchState, 'status' | 'hits' | 'activeIn
     case 'done':
       if (count > 0) return { visual: `${position}/${count}`, announce: `결과 ${count}개 중 ${position}번째` };
       if (state.noTextLayer) {
-        const message = '스캔한 문서라 글자 정보가 없어 검색할 수 없습니다';
-        return { visual: message, announce: message };
+        return { visual: '', announce: '검색할 수 있는 글자를 찾지 못했습니다.' };
       }
       return { visual: '결과 없음', announce: '결과가 없습니다' };
     case 'error':

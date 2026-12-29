@@ -76,25 +76,23 @@ describe('도구 전환 규칙', () => {
 
 describe('오버레이 커서', () => {
   it('손·선택 도구는 커서를 정하지 않아 뷰어·끌기 대상의 커서가 보입니다', () => {
-    expect(toolCursor('hand', true, 'text')).toBeUndefined();
-    expect(toolCursor('hand', false, 'text')).toBeUndefined();
-    expect(toolCursor('select', true, 'text')).toBeUndefined();
+    expect(toolCursor('hand', true)).toBeUndefined();
+    expect(toolCursor('hand', false)).toBeUndefined();
+    expect(toolCursor('select', true)).toBeUndefined();
   });
 
   it('글자 도구는 글자 유무, 지우개는 따로 그리는 원, 나머지는 십자 커서입니다', () => {
-    expect(toolCursor('highlight', true, 'text')).toBe('text');
-    expect(toolCursor('highlight', false, 'text')).toBe('crosshair');
-    expect(toolCursor('extract', true, 'text')).toBe('text');
-    expect(toolCursor('extract', false, 'text')).toBe('crosshair');
-    expect(toolCursor('underline', false, 'text')).toBe('not-allowed');
-    expect(toolCursor('eraser', true, 'text')).toBe('none');
-    expect(toolCursor('square', true, 'text')).toBe('crosshair');
+    expect(toolCursor('extract', true)).toBe('text');
+    expect(toolCursor('extract', false)).toBe('crosshair');
+    expect(toolCursor('underline', false)).toBe('not-allowed');
+    expect(toolCursor('eraser', true)).toBe('none');
+    expect(toolCursor('square', true)).toBe('crosshair');
   });
 
-  it('자유롭게 긋는 형광펜은 글자 유무와 관계없이 십자 커서이고, 다른 도구는 방식의 영향을 받지 않습니다', () => {
-    expect(toolCursor('highlight', true, 'free')).toBe('crosshair');
-    expect(toolCursor('highlight', false, 'free')).toBe('crosshair');
-    expect(toolCursor('underline', true, 'free')).toBe('text');
-    expect(toolCursor('extract', true, 'free')).toBe('text');
+  it('두 형광펜 방식 모두 글자 유무와 관계없이 십자 커서이고 밑줄과 꺼내기는 글자를 따릅니다', () => {
+    expect(toolCursor('highlight', true)).toBe('crosshair');
+    expect(toolCursor('highlight', false)).toBe('crosshair');
+    expect(toolCursor('underline', true)).toBe('text');
+    expect(toolCursor('extract', true)).toBe('text');
   });
 });

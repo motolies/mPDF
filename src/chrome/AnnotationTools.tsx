@@ -89,7 +89,7 @@ export function AnnotationTools() {
 
   return (
     <>
-      <div role="group" aria-label="주석 도구" className="toolbar__group">
+      <div role="group" aria-label="주석 도구" className="toolbar__group toolbar__tools">
         {SINGLE_TOOLS_BEFORE.map(single)}
         <Fold id="tool-markup">
           <ToolMenuButton groupLabel="형광펜 종류" tools={MARKUP_TOOLS} current={tool} disabled={toolsDisabled} onSelect={setTool} />
@@ -122,9 +122,9 @@ export function AnnotationTools() {
         <SplitMenuButton
           main={
             <ToolButton
-              label="저장"
+              label={tab?.saving ? '저장 중' : unsaved ? '저장 (저장하지 않은 변경 있음)' : '저장'}
               shortcut="Mod+S"
-              hint={tab?.saving ? '— 저장하는 중입니다' : undefined}
+              busy={tab?.saving}
               disabled={!unsaved || tab?.saving}
               onClick={() => runCommand('save', 'ui')}
               className={unsaved ? 'tool-button--attention' : undefined}

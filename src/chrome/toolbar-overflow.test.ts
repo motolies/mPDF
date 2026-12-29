@@ -4,12 +4,12 @@ vi.mock('../viewer', () => import('./testing/viewer-double'));
 
 import { resetAnnotStore, resetDocsStore, useAnnotStore, type DocView } from '../store';
 import type { MenuEntry, MenuItemEntry } from './MenuButton';
-import { cropButtonLabel, foldedMenuEntries, viewMenuEntries, type ToolbarState } from './toolbar-more-entries';
+import { cropButtonLabel, foldedMenuEntries, toolbarMenuGroups, viewMenuEntries, type ToolbarState } from './toolbar-more-entries';
 import { FOLD_ORDER, SPACER_MIN_WIDTH, foldIdForTool, measureToolbar, planFolding, type FoldId } from './toolbar-overflow';
 
 /**
- * 도구 막대 항목의 대략적인 너비(사이 간격 2px 포함)입니다. 아이콘 단추 28px, 분할 단추 28+14px, 보기 방식 단추 약 34px,
- * 뒤로·앞으로 묶음 28+2+28px. 접지 않는 부분은 약 566px 입니다(열기·쪽 이동·배율·손/선택·실행 취소·다시 실행·저장▾·검색·더보기,
+ * 도구 막대 항목의 대략적인 너비(사이 간격 2px 포함)입니다. 아이콘 단추 28px, 분할 단추 28+24px, 보기 방식 단추 약 34px,
+ * 뒤로·앞으로 묶음 28+2+28px. 접지 않는 부분은 약 576px 입니다(열기·쪽 이동·배율·손/선택·실행 취소·다시 실행·저장▾·검색·더보기,
  * 구분선·여백 포함).
  */
 const WIDTHS = new Map<FoldId, number>([
@@ -21,9 +21,9 @@ const WIDTHS = new Map<FoldId, number>([
   ['crop', 30],
   ['layout', 36],
   ['tool-extract', 30],
-  ['tool-markup', 44],
+  ['tool-markup', 54],
   ['tool-freeText', 30],
-  ['tool-shapes', 44],
+  ['tool-shapes', 54],
   ['tool-ink', 30],
   ['tool-note', 30],
   ['tool-eraser', 30],
@@ -31,7 +31,7 @@ const WIDTHS = new Map<FoldId, number>([
   ['overview', 30],
   ['focus', 30],
 ]);
-const FIXED = 566;
+const FIXED = 576;
 
 /** 창 폭에서 접힐 항목을 구합니다. */
 function foldedAt(windowWidth: number, keep?: ReadonlySet<FoldId>): Set<FoldId> {
@@ -60,6 +60,7 @@ describe('접기 계산', () => {
       'tool-eraser',
       'tool-note',
       'tool-ink',
+      'tool-shapes',
     ]);
   });
 
@@ -225,6 +226,16 @@ describe('더보기 메뉴의 접힌 항목', () => {
   beforeEach(() => {
     resetDocsStore();
     resetAnnotStore();
+  });
+
+  it('더보기의 고정 묶음은 모든 접기 항목을 한 번씩 포함하고 쪽 번호 맞추기를 쪽 관리에 둡니다', () => {
+    const entries: MenuEntry[] = [...layoutEntries, { kind: 'item', id: 'book-page', label: '책 쪽 번호 맞추기…', onSelect: () => {} }];
+    const groups = toolbarMenuGroups(state, entries);
+    const ids = items([...groups.tools, ...groups.view, ...groups.pages]).map((entry) => entry.id);
+    const expected = items(foldedMenuEntries(new Set(FOLD_ORDER), state, entries)).map((entry) => entry.id);
+    expect(ids.toSorted()).toEqual([...expected, 'fold-tool-hand', 'fold-tool-select'].toSorted());
+    expect(items(groups.pages).map((entry) => entry.id)).toEqual(['fold-overview', 'book-page']);
+    expect(items(groups.tools).find((entry) => entry.checked)).toMatchObject({ label: '타원' });
   });
 
   it('접힌 것이 없으면 비어 있습니다', () => {

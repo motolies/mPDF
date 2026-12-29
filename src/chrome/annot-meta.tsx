@@ -67,8 +67,8 @@ export const SHAPE_TOOLS: readonly Tool[] = ['square', 'circle', 'line', 'arrow'
 /** 종류의 화면 이름입니다. */
 export const KIND_LABELS: Readonly<Record<AnnotKind, string>> = {
   highlight: '형광펜',
-  areaHighlight: '영역 형광펜',
-  marker: '자유 형광펜',
+  areaHighlight: '사각형 형광펜',
+  marker: '펜형 형광펜',
   underline: '밑줄',
   strikeout: '취소선',
   freeText: '텍스트 상자',

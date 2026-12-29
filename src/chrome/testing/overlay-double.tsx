@@ -22,7 +22,7 @@ export function renderAnnotationOverlay(context: PageOverlayContext): ReactNode 
   return <AnnotationOverlay {...context} />;
 }
 
-/** 도구가 만드는 종류입니다(대역은 글자 위치를 모르므로 글자를 따르는 형광펜·밑줄·취소선을 영역 사각형으로 만듭니다). */
+/** 도구가 만드는 종류입니다(대역은 글자 위치를 모르므로 글자를 따르는 밑줄·취소선을 영역 사각형으로 만듭니다). */
 function kindForTool(tool: string, highlightMode: HighlightMode): AnnotKind {
   if (tool === 'highlight') return highlightMode === 'free' ? 'marker' : 'areaHighlight';
   return tool as AnnotKind;

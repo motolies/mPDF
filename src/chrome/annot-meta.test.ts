@@ -22,8 +22,10 @@ describe('commonStyleFields', () => {
     });
   });
 
-  it('자유 형광펜은 색·굵기·불투명도이고, 글자 형광펜과 함께 고르면 굵기는 빠집니다', () => {
-    expect(KIND_LABELS.marker).toBe('자유 형광펜');
+  it('펜형 형광펜은 색·굵기·불투명도이고, 글자 형광펜과 함께 고르면 굵기는 빠집니다', () => {
+    expect(KIND_LABELS.marker).toBe('펜형 형광펜');
+    expect(KIND_LABELS.areaHighlight).toBe('사각형 형광펜');
+    expect(KIND_LABELS.highlight).toBe('형광펜');
     expect(styleFieldsFor('marker')).toEqual({ color: true, fill: false, strokeWidth: true, opacity: true, fontSize: false });
     expect(commonStyleFields(['marker', 'highlight'])).toMatchObject({ color: true, strokeWidth: false, opacity: true });
   });

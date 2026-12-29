@@ -17,6 +17,9 @@ import './styles/app.css';
 import './styles/chrome.css';
 import './styles/panels.css';
 import './styles/start.css';
+import './styles/help.css';
+import './styles/toolbar.css';
+import './styles/visual.css';
 
 /**
  * index.html 의 #root 에 앱을 마운트합니다.

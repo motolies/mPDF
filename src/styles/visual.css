@@ -1,0 +1,52 @@
+/* 가상 목록의 행 높이는 유지하고 쪽 번호와 주석 정보를 선명하게 표시합니다. */
+.sidebar :is(.thumb__label, .outline__page, .annot-list__status, .annot-item__meta, .annot-item__page, .annot-list__count) {
+  font-size: var(--font-size-sm);
+}
+
+.annot-item[data-foreign] .annot-item__meta {
+  color: var(--color-text);
+}
+
+.settings-panel .settings-group {
+  gap: var(--space-4);
+}
+
+.settings-group h2 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  line-height: 1.4;
+}
+
+.settings-group h2 + p {
+  margin-block-start: var(--space-1);
+}
+
+.settings-group > h2:not(:first-child),
+.settings-group .settings-group__footer {
+  margin-block-start: var(--space-2);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.settings-group .settings-group__footer {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.settings-group :is(.settings-field__hint, .settings-field__value, .settings-field__status) {
+  font-size: var(--font-size-sm);
+}
+
+.document-area .reading-progress {
+  font-size: var(--font-size-sm);
+}
+
+.settings-group :is(.settings-field__label, .settings-choice) {
+  font-size: var(--font-size-md);
+}
+
+/* 선택한 패널은 강조색과 별도로 아래쪽에 선을 표시합니다. */
+.sidebar__tab[aria-selected='true'] {
+  border-block-end: 2px solid var(--color-accent);
+}

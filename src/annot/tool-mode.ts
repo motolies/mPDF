@@ -1,6 +1,6 @@
 // 도구의 동작 갈래와 도구 전환 규칙입니다.
 // 오버레이·주석 스토어(src/store/annots.ts)·테스트 대역이 같은 판정을 쓰도록 한곳에 둡니다.
-import type { HighlightMode, RestTool, Tool } from './contract';
+import type { RestTool, Tool } from './contract';
 
 /**
  * 도구의 동작 갈래입니다.
@@ -60,16 +60,14 @@ export function toolAfterRestChange(tool: Tool, previousRest: RestTool, nextRest
 /**
  * 오버레이의 도구별 기본 커서입니다. undefined 면 지정하지 않습니다.
  * 손 도구는 오버레이가 포인터를 받지 않으므로 지정하지 않아 뷰어의 grab 커서가 보이게 합니다.
- * 글자를 따라 긋는 형광펜·꺼내기는 글자가 있는 쪽에서 글자 커서, 글자가 없는 쪽(스캔)에서 영역을 끄는 십자 커서입니다.
- * 자유롭게 긋는 형광펜은 글자와 무관하므로 펜과 같은 십자 커서입니다.
+ * 꺼내기는 글자가 있는 쪽에서 글자 커서, 글자가 없는 쪽(스캔)에서 영역을 끄는 십자 커서입니다.
+ * 펜형·사각형 형광펜은 글자와 무관하므로 펜과 같은 십자 커서입니다.
  */
-export function toolCursor(tool: Tool, hasText: boolean, highlightMode: HighlightMode): string | undefined {
+export function toolCursor(tool: Tool, hasText: boolean): string | undefined {
   switch (tool) {
     case 'hand':
     case 'select':
       return undefined;
-    case 'highlight':
-      return hasText && highlightMode === 'text' ? 'text' : 'crosshair';
     case 'extract':
       return hasText ? 'text' : 'crosshair';
     case 'underline':

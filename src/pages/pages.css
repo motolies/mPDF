@@ -246,7 +246,7 @@
   align-items: baseline;
   gap: var(--space-1);
   block-size: 22px;
-  font-size: var(--font-size-xs);
+  font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
   line-height: 22px;
   color: var(--color-text-muted);

@@ -4,9 +4,11 @@
 // 자주 쓰지 않는 것(새 창·탭 분리·창 합치기, 나누기·합치기·인쇄·테마·설정, 다른 이름으로 저장)은 더보기 메뉴에 모아 한 줄을 지킵니다.
 // '보기 방식▾' 메뉴에는 보기 방식과 그 책의 보기 옵션(표지·여백 잘라 보기·돋보기·회전·전체 화면·책 쪽 번호)이 있습니다.
 // 창이 좁으면 가로로 스크롤하지 않고 우선순위가 낮은 항목부터 더보기 메뉴로 접습니다(`toolbar-overflow.ts`).
-// 접힌 항목은 더보기 메뉴의 맨 위에 같은 이름·단축키로 나타나고, 분할 단추(형광펜▾·도형▾)는 종류별 항목으로 풀립니다.
+// 더보기의 묶음은 창 너비와 무관하게 같은 이름과 순서를 유지합니다.
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 
+import { openQuickOcr } from './SearchOcr';
+import { openShortcutHelp } from './ShortcutHelp';
 import { openScan } from '../scan/bridge';
 import { isMacPlatform } from './shortcuts';
 import { getBackend } from '../ipc';
@@ -55,6 +57,9 @@ import {
   GearIcon,
   MergeIcon,
   MoreIcon,
+  NewWindowIcon,
+  PenIcon,
+  ListViewIcon,
   OpenIcon,
   OverviewIcon,
   PrintIcon,
@@ -68,12 +73,12 @@ import {
   ZoomInIcon,
   ZoomOutIcon,
 } from './icons';
-import { MenuButton, type MenuEntry } from './MenuButton';
+import { MenuButton, type MenuEntry, type MenuSection } from './MenuButton';
 import { pageLabel, parsePageInput } from './page-labels';
 import { ariaKeyShortcuts } from './shortcuts';
 import { setTheme, themeLabel, useSystemPrefersDark } from './theme';
 import { useToolbarFocus } from './toolbar-focus';
-import { LAYOUT_ICONS, cropButtonLabel, foldedMenuEntries, viewMenuEntries, type ToolbarState } from './toolbar-more-entries';
+import { LAYOUT_ICONS, cropButtonLabel, toolbarMenuGroups, viewMenuEntries, type ToolbarState } from './toolbar-more-entries';
 import { ToolbarFoldContext, foldIdForTool, useToolbarFolding, type FoldId } from './toolbar-overflow';
 import { Fold } from './ToolbarFold';
 import { ToolButton } from './ToolButton';
@@ -173,130 +178,130 @@ export function Toolbar({ toolSlot, endSlot }: ToolbarProps) {
             {/* 문서가 있으면 시작 화면을 켜고 끄는 단추입니다. 파일 고르기는 시작 화면의 'PDF 열기'와 Mod+O 가 맡습니다. */}
             {hasTabs ? (
               <ToolButton label="시작 화면" pressed={!hasDoc} onClick={toggleStart}>
-                <OpenIcon />
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M2 7 8 2l6 5v7H9.75V9.5h-3.5V14H2Z" />
+                </svg>
               </ToolButton>
             ) : (
               <ToolButton label="열기" shortcut="Mod+O" onClick={toggleStart}>
                 <OpenIcon />
               </ToolButton>
             )}
-            <Fold id="sidebar">
-              <ToolButton
-                label="사이드바"
-                shortcut={SIDEBAR_SHORTCUT}
-                pressed={hasDoc && sidebarOpen}
-                disabled={!hasDoc}
-                onClick={() => toggleSidebar()}
-              >
-                <SidebarIcon />
-              </ToolButton>
-            </Fold>
+            {hasDoc ? (
+              <Fold id="sidebar">
+                <ToolButton label="사이드바" shortcut={SIDEBAR_SHORTCUT} pressed={sidebarOpen} onClick={() => toggleSidebar()}>
+                  <SidebarIcon />
+                </ToolButton>
+              </Fold>
+            ) : null}
           </div>
 
-          <span role="separator" aria-orientation="vertical" className="toolbar__separator" />
-          <Fold id="history">
-            <ToolButton label="뒤로" shortcut={BACK_SHORTCUT} disabled={!history.canBack} onClick={goBackActive}>
-              <BackIcon />
-            </ToolButton>
-            <ToolButton label="앞으로" shortcut={FORWARD_SHORTCUT} disabled={!history.canForward} onClick={goForwardActive}>
-              <ForwardIcon />
-            </ToolButton>
-          </Fold>
-          <ToolButton label="이전 쪽" disabled={!step.prev} onClick={() => stepPage(-1)}>
-            <ChevronLeftIcon />
-          </ToolButton>
-          <PageNavigator tabId={activeTabId} state={viewerState} bookPageStart={view.bookPageStart} />
-          <ToolButton label="다음 쪽" disabled={!step.next} onClick={() => stepPage(1)}>
-            <ChevronRightIcon />
-          </ToolButton>
-          <Fold id="bookmark">
-            <ToolButton
-              label="현재 쪽 책갈피"
-              shortcut={BOOKMARK_SHORTCUT}
-              hint={bookmarked ? undefined : '— 달면 사이드바에서 이름을 바로 입력합니다'}
-              pressed={bookmarked}
-              disabled={!viewerState}
-              // 새로 달면 사이드바의 이름 입력란이 포커스를 받습니다(집중 모드에서는 입력란을 열지 않음).
-              keepFocus={!bookmarked && !focusMode}
-              onClick={toggleBookmarkAtCurrentPage}
-            >
-              <BookmarkIcon filled={bookmarked} />
-            </ToolButton>
-          </Fold>
-
-          <span role="separator" aria-orientation="vertical" className="toolbar__separator" />
-          <div role="group" aria-label="배율" className="toolbar__group">
-            <ToolButton label="축소" shortcut="Mod+-" disabled={!viewerState} onClick={() => viewer()?.zoomOut()}>
-              <ZoomOutIcon />
-            </ToolButton>
-            <button
-              type="button"
-              className="toolbar__zoom"
-              aria-label={viewerState ? `배율 ${zoomText}, 실제 크기로` : '실제 크기로'}
-              data-tooltip="실제 크기(100%)로"
-              aria-disabled={!viewerState || undefined}
-              onClick={viewerState ? () => viewer()?.setZoom(1) : undefined}
-            >
-              {zoomText}
-            </button>
-            <ToolButton label="확대" shortcut="Mod+=" disabled={!viewerState} onClick={() => viewer()?.zoomIn()}>
-              <ZoomInIcon />
-            </ToolButton>
-            <Fold id="fit-width">
-              <ToolButton
-                label="폭 맞춤"
-                shortcut={FIT_WIDTH_SHORTCUT}
-                pressed={viewerState?.zoomMode === 'fit-width'}
-                disabled={!viewerState}
-                onClick={() => viewer()?.setZoomMode('fit-width')}
-              >
-                <FitWidthIcon />
-              </ToolButton>
-            </Fold>
-            <Fold id="fit-page">
-              <ToolButton
-                label="쪽 맞춤"
-                shortcut={FIT_PAGE_SHORTCUT}
-                pressed={viewerState?.zoomMode === 'fit-page'}
-                disabled={!viewerState}
-                onClick={() => viewer()?.setZoomMode('fit-page')}
-              >
-                <FitPageIcon />
-              </ToolButton>
-            </Fold>
-            <Fold id="crop">
-              <ToolButton
-                label={cropButtonLabel(cropState)}
-                shortcut={CROP_SHORTCUT}
-                pressed={cropState !== 'off'}
-                busy={cropState === 'measuring'}
-                disabled={!hasDoc}
-                onClick={toggleCropMargins}
-              >
-                <CropIcon />
-              </ToolButton>
-            </Fold>
-            <Fold id="layout">
-              <MenuButton
-                label={`보기 방식: ${LAYOUT_LABELS[view.layoutMode]}`}
-                menuLabel="보기 방식"
-                icon={LAYOUT_ICONS[view.layoutMode]}
-                entries={viewEntries}
-                disabled={!hasDoc}
-              />
-            </Fold>
-          </div>
-
-          {toolSlot ? (
+          {hasDoc ? (
             <>
               <span role="separator" aria-orientation="vertical" className="toolbar__separator" />
-              {/* 슬롯 내용이 자기 role="group" 을 직접 정합니다. */}
-              <div className="toolbar__slot" data-slot="annotation-tools">
-                {toolSlot}
+              <Fold id="history">
+                <ToolButton label="뒤로" shortcut={BACK_SHORTCUT} disabled={!history.canBack} onClick={goBackActive}>
+                  <BackIcon />
+                </ToolButton>
+                <ToolButton label="앞으로" shortcut={FORWARD_SHORTCUT} disabled={!history.canForward} onClick={goForwardActive}>
+                  <ForwardIcon />
+                </ToolButton>
+              </Fold>
+              <ToolButton label="이전 쪽" disabled={!step.prev} onClick={() => stepPage(-1)}>
+                <ChevronLeftIcon />
+              </ToolButton>
+              <PageNavigator tabId={activeTabId} state={viewerState} bookPageStart={view.bookPageStart} />
+              <ToolButton label="다음 쪽" disabled={!step.next} onClick={() => stepPage(1)}>
+                <ChevronRightIcon />
+              </ToolButton>
+              <Fold id="bookmark">
+                <ToolButton
+                  label="현재 쪽 책갈피"
+                  shortcut={BOOKMARK_SHORTCUT}
+                  hint={bookmarked ? undefined : '— 달면 사이드바에서 이름을 바로 입력합니다'}
+                  pressed={bookmarked}
+                  disabled={!viewerState}
+                  // 새로 달면 사이드바의 이름 입력란이 포커스를 받습니다(집중 모드에서는 입력란을 열지 않음).
+                  keepFocus={!bookmarked && !focusMode}
+                  onClick={toggleBookmarkAtCurrentPage}
+                >
+                  <BookmarkIcon filled={bookmarked} />
+                </ToolButton>
+              </Fold>
+
+              <span role="separator" aria-orientation="vertical" className="toolbar__separator" />
+              <div role="group" aria-label="배율" className="toolbar__group">
+                <ToolButton label="축소" shortcut="Mod+-" disabled={!viewerState} onClick={() => viewer()?.zoomOut()}>
+                  <ZoomOutIcon />
+                </ToolButton>
+                <button
+                  type="button"
+                  className="toolbar__zoom"
+                  aria-label={viewerState ? `배율 ${zoomText}, 실제 크기로` : '실제 크기로'}
+                  data-tooltip="실제 크기(100%)로"
+                  aria-disabled={!viewerState || undefined}
+                  onClick={viewerState ? () => viewer()?.setZoom(1) : undefined}
+                >
+                  {zoomText}
+                </button>
+                <ToolButton label="확대" shortcut="Mod+=" disabled={!viewerState} onClick={() => viewer()?.zoomIn()}>
+                  <ZoomInIcon />
+                </ToolButton>
+                <Fold id="fit-width">
+                  <ToolButton
+                    label="폭 맞춤"
+                    shortcut={FIT_WIDTH_SHORTCUT}
+                    pressed={viewerState?.zoomMode === 'fit-width'}
+                    disabled={!viewerState}
+                    onClick={() => viewer()?.setZoomMode('fit-width')}
+                  >
+                    <FitWidthIcon />
+                  </ToolButton>
+                </Fold>
+                <Fold id="fit-page">
+                  <ToolButton
+                    label="쪽 맞춤"
+                    shortcut={FIT_PAGE_SHORTCUT}
+                    pressed={viewerState?.zoomMode === 'fit-page'}
+                    disabled={!viewerState}
+                    onClick={() => viewer()?.setZoomMode('fit-page')}
+                  >
+                    <FitPageIcon />
+                  </ToolButton>
+                </Fold>
+                <Fold id="crop">
+                  <ToolButton
+                    label={cropButtonLabel(cropState)}
+                    shortcut={CROP_SHORTCUT}
+                    pressed={cropState !== 'off'}
+                    busy={cropState === 'measuring'}
+                    disabled={!hasDoc}
+                    onClick={toggleCropMargins}
+                  >
+                    <CropIcon />
+                  </ToolButton>
+                </Fold>
+                <Fold id="layout">
+                  <MenuButton
+                    label={`보기 방식: ${LAYOUT_LABELS[view.layoutMode]}`}
+                    menuLabel="보기 방식"
+                    icon={LAYOUT_ICONS[view.layoutMode]}
+                    entries={viewEntries}
+                    disabled={!hasDoc}
+                  />
+                </Fold>
               </div>
+
+              {toolSlot ? <span role="separator" aria-orientation="vertical" className="toolbar__separator" /> : null}
             </>
           ) : null}
 
+          {/* 시작 화면에서도 도구별로 마지막에 고른 종류를 기억하도록 슬롯은 유지합니다. */}
+          {toolSlot ? (
+            <div className="toolbar__slot" data-slot="annotation-tools" hidden={!hasDoc}>
+              {toolSlot}
+            </div>
+          ) : null}
           <span className="toolbar__spacer" />
           <span role="status" className="toolbar__status">
             {opening ? (
@@ -309,38 +314,42 @@ export function Toolbar({ toolSlot, endSlot }: ToolbarProps) {
 
           {/* 접어도 모자랄 만큼 좁으면(엔진 경고 배지 등) 가로로 스크롤되며, 이때도 보기 묶음은 오른쪽 끝에 붙어 늘 보입니다. */}
           <div role="group" aria-label="보기" className="toolbar__group toolbar__group--end">
-            <ToolButton
-              label="검색"
-              shortcut="Mod+F"
-              hint={overviewOpen ? '— 쪽 개요를 닫은 뒤 쓸 수 있습니다' : undefined}
-              pressed={searchOpen}
-              disabled={!hasDoc || overviewOpen}
-              onClick={() => {
-                const search = useSearchStore.getState();
-                if (search.open) search.closeSearch();
-                else search.openSearch();
-              }}
-            >
-              <SearchIcon />
-            </ToolButton>
-            {/* 개요가 떠 있는 동안은 쪽 작업 화면이 'overview' 명령을 덮어 받아, 적용하지 않은 편집이 있으면 묻습니다. */}
-            <Fold id="overview">
-              <ToolButton
-                label="쪽 개요"
-                shortcut={OVERVIEW_SHORTCUT}
-                pressed={overviewOpen}
-                disabled={!hasDoc && !overviewOpen}
-                onClick={() => runCommand('overview', 'ui')}
-              >
-                <OverviewIcon />
-              </ToolButton>
-            </Fold>
+            {hasDoc ? (
+              <>
+                <ToolButton
+                  label="검색"
+                  shortcut="Mod+F"
+                  hint={overviewOpen ? '— 쪽 개요를 닫은 뒤 쓸 수 있습니다' : undefined}
+                  pressed={searchOpen}
+                  disabled={!hasDoc || overviewOpen}
+                  onClick={() => {
+                    const search = useSearchStore.getState();
+                    if (search.open) search.closeSearch();
+                    else search.openSearch();
+                  }}
+                >
+                  <SearchIcon />
+                </ToolButton>
+                {/* 개요가 떠 있는 동안은 쪽 작업 화면이 'overview' 명령을 덮어 받아, 적용하지 않은 편집이 있으면 묻습니다. */}
+                <Fold id="overview">
+                  <ToolButton
+                    label="쪽 개요"
+                    shortcut={OVERVIEW_SHORTCUT}
+                    pressed={overviewOpen}
+                    disabled={!hasDoc && !overviewOpen}
+                    onClick={() => runCommand('overview', 'ui')}
+                  >
+                    <OverviewIcon />
+                  </ToolButton>
+                </Fold>
+              </>
+            ) : null}
             <Fold id="focus">
               <ToolButton label="집중 모드" shortcut={FOCUS_SHORTCUT} pressed={focusMode} onClick={toggleFocusMode}>
                 <FocusIcon />
               </ToolButton>
             </Fold>
-            <MoreMenu folded={folded} state={state} viewEntries={viewEntries} />
+            <MoreMenu state={state} viewEntries={viewEntries} />
           </div>
           {endSlot}
         </div>
@@ -349,13 +358,11 @@ export function Toolbar({ toolSlot, endSlot }: ToolbarProps) {
   );
 }
 
-/** 더보기 메뉴입니다: 접힌 도구 막대 항목, 창(새 창·탭 분리·창 합치기), 다른 이름으로 저장·나누기·합치기·인쇄, 테마, 설정. */
+/** 더보기 메뉴입니다. 파일 작업과 설정은 첫 단계에, 자주 쓰는 도구의 목록은 기능별로 묶습니다. */
 function MoreMenu({
-  folded,
   state,
   viewEntries,
 }: {
-  folded: ReadonlySet<FoldId>;
   state: ToolbarState;
   viewEntries: readonly MenuEntry[];
 }) {
@@ -374,11 +381,28 @@ function MoreMenu({
     checked: theme === value,
     onSelect: () => setTheme(value),
   });
-  const foldedEntries = foldedMenuEntries(folded, state, viewEntries);
-  const entries: MenuEntry[] = [
-    ...foldedEntries,
-    ...(foldedEntries.length > 0 ? [{ kind: 'separator', id: 'sep-folded' } as const] : []),
-    ...windowMenuEntries({ supported: getBackend().supportsWindows(), canDetach, windowCount }),
+  const groups = toolbarMenuGroups(state, viewEntries);
+  const entries: (MenuEntry | MenuSection)[] = [
+    { kind: 'section', id: 'view', label: '보기', icon: <FitPageIcon />, entries: groups.view },
+    { kind: 'section', id: 'tools', label: '주석 도구', icon: <PenIcon />, entries: groups.tools },
+    {
+      kind: 'section',
+      id: 'pages',
+      label: '쪽 관리',
+      icon: <OverviewIcon />,
+      entries: [
+        ...groups.pages,
+        { kind: 'item', id: 'split', label: '나누기…', icon: <SplitIcon />, disabled: !hasDoc, keepsFocus: true, onSelect: splitActive },
+        { kind: 'item', id: 'merge', label: '합치기…', icon: <MergeIcon />, keepsFocus: true, onSelect: mergeDocuments },
+      ],
+    },
+    {
+      kind: 'section',
+      id: 'windows',
+      label: '창',
+      icon: <NewWindowIcon />,
+      entries: windowMenuEntries({ supported: getBackend().supportsWindows(), canDetach, windowCount }),
+    },
     { kind: 'separator', id: 'sep-window' },
     {
       kind: 'item',
@@ -392,6 +416,16 @@ function MoreMenu({
     },
     {
       kind: 'item',
+      id: 'print',
+      label: '인쇄…',
+      icon: <PrintIcon />,
+      shortcut: PRINT_SHORTCUT,
+      disabled: !hasDoc,
+      keepsFocus: true,
+      onSelect: printActive,
+    },
+    {
+      kind: 'item',
       id: 'scan', label: '북스캔 작업…', icon: <OpenIcon />, keepsFocus: true, onSelect: () => openScan(),
     },
     {
@@ -401,26 +435,29 @@ function MoreMenu({
       icon: <SearchIcon />,
       disabled: !hasDoc || saving || !isMacPlatform(),
       keepsFocus: true,
-      onSelect: () => openScan(true),
-    },
-    { kind: 'item', id: 'split', label: '나누기…', icon: <SplitIcon />, disabled: !hasDoc, keepsFocus: true, onSelect: splitActive },
-    { kind: 'item', id: 'merge', label: '합치기…', icon: <MergeIcon />, keepsFocus: true, onSelect: mergeDocuments },
-    {
-      kind: 'item',
-      id: 'print',
-      label: '인쇄…',
-      icon: <PrintIcon />,
-      shortcut: PRINT_SHORTCUT,
-      disabled: !hasDoc,
-      keepsFocus: true,
-      onSelect: printActive,
+      onSelect: () => void openQuickOcr(),
     },
     { kind: 'separator', id: 'sep-theme' },
-    { kind: 'group-label', id: 'theme-label', label: '테마' },
-    themeItem('system', <ThemeSystemIcon />),
-    themeItem('light', <ThemeLightIcon />),
-    themeItem('dark', <ThemeDarkIcon />),
-    { kind: 'separator', id: 'sep-settings' },
+    {
+      kind: 'section',
+      id: 'theme',
+      label: '테마',
+      icon: <ThemeSystemIcon />,
+      entries: [
+        themeItem('system', <ThemeSystemIcon />),
+        themeItem('light', <ThemeLightIcon />),
+        themeItem('dark', <ThemeDarkIcon />),
+      ],
+    },
+    {
+      kind: 'item',
+      id: 'shortcut-help',
+      label: '단축키 도움말…',
+      icon: <ListViewIcon />,
+      shortcut: 'F1',
+      keepsFocus: true,
+      onSelect: openShortcutHelp,
+    },
     {
       kind: 'item',
       id: 'settings',

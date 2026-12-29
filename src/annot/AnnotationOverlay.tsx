@@ -9,7 +9,7 @@
 // - 지우개: 끄는 동안 닿은 주석을 흐리게 보여 주고, 손을 뗄 때 한 번에 지웁니다(펜·자유 형광펜은 획 단위).
 // - 손 도구: 포인터를 받지 않아(annot.css) 끌기는 뷰어가 화면 이동으로 받습니다. 선택이 없는 것으로 그리고,
 //   메모를 더블클릭하면 읽기 전용으로 엽니다.
-// - 꺼내기 도구: 포인터는 받지만 주석은 손 도구처럼 건드리지 않습니다. 끌어서 글자(형광펜과 같은 방식)나
+// - 꺼내기 도구: 포인터는 받지만 주석은 손 도구처럼 건드리지 않습니다. 끌어서 글자(밑줄과 같은 방식)나
 //   영역(Alt 또는 글자 없는 쪽)을 고르고, 옆의 막대·⌘C 로 복사합니다(선택과 복사는 extract.ts·use-extract.ts).
 // - 좌표: 모든 변환은 coords.ts 에서 나온 행렬·함수(view-transform.ts)로만 합니다.
 import {
@@ -102,8 +102,8 @@ const KIND_LABEL: Record<Annotation['kind'], string> = {
   highlight: '형광펜',
   underline: '밑줄',
   strikeout: '취소선',
-  areaHighlight: '영역 형광펜',
-  marker: '자유 형광펜',
+  areaHighlight: '사각형 형광펜',
+  marker: '펜형 형광펜',
   freeText: '텍스트 상자',
   square: '사각형',
   circle: '타원',
@@ -115,7 +115,7 @@ const KIND_LABEL: Record<Annotation['kind'], string> = {
 
 /** 끌기 중인 동작입니다. 미리보기는 여기서만 바꾸고 놓을 때 한 번 기록합니다. */
 type Interaction =
-  | { type: 'box'; tool: 'square' | 'circle' | 'freeText'; pointerId: number; start: PdfPoint; current: PdfPoint; startView: ViewPoint; currentView: ViewPoint }
+  | { type: 'box'; tool: 'square' | 'circle' | 'freeText' | 'areaHighlight'; pointerId: number; start: PdfPoint; current: PdfPoint; startView: ViewPoint; currentView: ViewPoint }
   | { type: 'line'; tool: 'line' | 'arrow'; pointerId: number; start: PdfPoint; current: PdfPoint; startView: ViewPoint; currentView: ViewPoint }
   | {
       /** 펜·자유 형광펜의 한 획입니다. 직선으로 보이는 동안에도 `points` 에 자취를 모두 모아, Shift 를 떼면 자유 획으로 돌아갑니다. */
@@ -134,9 +134,8 @@ type Interaction =
     }
   | {
       type: 'text';
-      tool: 'highlight' | 'underline' | 'strikeout';
+      tool: 'underline' | 'strikeout';
       pointerId: number;
-      mode: 'text' | 'area';
       start: PdfPoint;
       current: PdfPoint;
       startView: ViewPoint;
@@ -167,7 +166,7 @@ type Interaction =
     }
   | { type: 'erase'; pointerId: number; /** 지우개 반지름(pt)입니다. */ radius: number; last: PdfPoint; marks: EraseMarks }
   | {
-      /** 꺼내기 도구의 끌기입니다. 'text' 는 글자 선택(형광펜과 같은 `textRects` 질의), 'area' 는 사각 영역입니다. */
+      /** 꺼내기 도구의 끌기입니다. 'text' 는 글자 선택(밑줄과 같은 `textRects` 질의), 'area' 는 사각 영역입니다. */
       type: 'extract';
       pointerId: number;
       mode: 'text' | 'area';
@@ -216,7 +215,7 @@ function viewDistance(a: ViewPoint, b: ViewPoint): number {
   return Math.hypot(b.x - a.x, b.y - a.y);
 }
 
-/** 끄는 동안 `textRects` 로 글자 영역을 물어야 하는 끌기인지 확인합니다(형광펜류·꺼내기의 글자 선택). */
+/** 끄는 동안 `textRects` 로 글자 영역을 물어야 하는 끌기인지 확인합니다(밑줄·취소선·꺼내기의 글자 선택). */
 function queriesText(interaction: Interaction | null): interaction is Extract<Interaction, { type: 'text' | 'extract' }> {
   return interaction?.type === 'text' || (interaction?.type === 'extract' && interaction.mode === 'text');
 }
@@ -482,7 +481,7 @@ function OverlaySurface({
     [commitUpdatedMany],
   );
 
-  // ───────────── 텍스트 선택(형광펜·밑줄·취소선·꺼내기) ─────────────
+  // ───────────── 텍스트 선택(밑줄·취소선·꺼내기) ─────────────
 
   /** `textRects` 를 부릅니다. 한 번에 하나만 보내고, 그사이 들어온 요청은 마지막 것만 이어서 보냅니다. */
   const queryTextRects = useCallback(
@@ -520,7 +519,7 @@ function OverlaySurface({
             // 늦게 온 응답(그사이 새로 보낸 요청이 있거나 끌기가 끝남)은 버립니다.
             if (seq === textQueryRef.current.seq && queriesText(current)) {
               current.quads = selection.rects;
-              // 꺼내기는 사각형과 함께 글자도 둡니다(형광펜은 사각형만 씀).
+              // 꺼내기는 사각형과 함께 글자도 둡니다(밑줄·취소선은 사각형만 씀).
               if (current.type === 'extract') current.text = selection.text;
               rerender();
             }
@@ -790,18 +789,18 @@ function OverlaySurface({
         interactionRef.current = { type: 'note', pointerId, at: pdf };
         break;
       case 'highlight':
-      case 'underline':
-      case 'strikeout': {
-        if (tool === 'highlight' && highlightMode === 'free') {
+        if (highlightMode === 'free') {
           startStroke('marker');
-          break;
+        } else {
+          // 사각형은 글자층 유무와 관계없이 끈 영역 전체를 칠합니다.
+          interactionRef.current = { type: 'box', tool: 'areaHighlight', pointerId, start: pdf, current: pdf, startView: view, currentView: view };
         }
-        const mode = pageInfo.hasText ? 'text' : 'area';
-        // 글자가 없는 쪽에서 밑줄·취소선은 만들 수 없습니다.
-        if (mode === 'area' && tool !== 'highlight') return;
-        interactionRef.current = { type: 'text', tool, pointerId, mode, start: pdf, current: pdf, startView: view, currentView: view, quads: [] };
         break;
-      }
+      case 'underline':
+      case 'strikeout':
+        if (!pageInfo.hasText) return;
+        interactionRef.current = { type: 'text', tool, pointerId, start: pdf, current: pdf, startView: view, currentView: view, quads: [] };
+        break;
       case 'eraser': {
         // 반지름은 화면 픽셀 기준이라 배율로 pt 로 바꿔 판정합니다. 누른 자리도 바로 지울 대상에 넣습니다(클릭 지우기).
         const radius = ERASER_RADIUS_PX * geometry.ptPerPx;
@@ -836,7 +835,7 @@ function OverlaySurface({
     switch (current.type) {
       case 'box':
         current.currentView = view;
-        current.current = shift && current.tool !== 'freeText' ? constrainSquare(current.start, pdf, bounds) : pdf;
+        current.current = shift && (current.tool === 'square' || current.tool === 'circle') ? constrainSquare(current.start, pdf, bounds) : pdf;
         break;
       case 'line':
         current.currentView = view;
@@ -856,7 +855,7 @@ function OverlaySurface({
       case 'extract':
         current.currentView = view;
         current.current = pdf;
-        if (current.mode === 'text') queryTextRects(current.start, pdf);
+        if (current.type === 'text' || current.mode === 'text') queryTextRects(current.start, pdf);
         break;
       case 'note':
         current.at = pdf;
@@ -1060,29 +1059,19 @@ function OverlaySurface({
     lastInk = { tabId, page, id: ink.id, endedAt: now, bounds: ink.rect };
   };
 
-  /**
-   * 텍스트 형광펜·밑줄·취소선을 마무리합니다. 놓은 위치로 글자 영역을 한 번 더 받아 씁니다.
-   * 형광펜은 글자가 없으면(쪽에 글자가 없거나 결과가 빔) 끈 사각형으로 영역 형광펜을 만듭니다.
-   */
+  /** 밑줄·취소선은 놓은 위치로 글자 영역을 한 번 더 받아 기록합니다. */
   const finishTextMarkup = async (current: Extract<Interaction, { type: 'text' }>) => {
-    const dragged = viewDistance(current.startView, current.currentView) >= MIN_DRAG_PX;
-    let quads: PdfRect[] = [];
     textQueryRef.current.pending = null;
-    if (current.mode === 'text') {
-      const token = ++finishTokenRef.current;
-      try {
-        quads = (await getBackend().textRects(tab.doc.docId, page, current.start, current.current)).rects;
-      } catch (error) {
-        console.warn('[annot] 글자 영역을 받지 못했습니다', error);
-      }
-      // 그사이 새 텍스트 끌기를 끝냈다면 이 결과는 버립니다.
-      if (token !== finishTokenRef.current) return;
+    const token = ++finishTokenRef.current;
+    let quads: PdfRect[];
+    try {
+      quads = (await getBackend().textRects(tab.doc.docId, page, current.start, current.current)).rects;
+    } catch (error) {
+      console.warn('[annot] 글자 영역을 받지 못했습니다', error);
+      return;
     }
-    if (quads.length > 0) {
-      commitCreated(buildMarkup(current.tool, draftContext(current.tool), quads));
-    } else if (current.tool === 'highlight' && dragged) {
-      commitCreated(buildBox('areaHighlight', draftContext('areaHighlight'), current.start, current.current));
-    }
+    if (token !== finishTokenRef.current || !quads.length) return;
+    commitCreated(buildMarkup(current.tool, draftContext(current.tool), quads));
   };
 
   /** 선택 도구에서 포인터 아래 대상에 맞춰 커서를 바꿉니다(다시 그리지 않고 스타일만). 손·그리기 도구는 바꾸지 않습니다. */
@@ -1303,7 +1292,7 @@ function OverlaySurface({
       data-tool={tool}
       data-drawing={drawing || extracting || undefined}
       data-marquee={interaction?.type === 'marquee' || undefined}
-      style={{ cursor: extractDrag?.mode === 'area' ? 'crosshair' : toolCursor(tool, pageInfo.hasText, highlightMode) }}
+      style={{ cursor: extractDrag?.mode === 'area' ? 'crosshair' : toolCursor(tool, pageInfo.hasText) }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -1323,7 +1312,7 @@ function OverlaySurface({
         widthPx={widthPx}
         heightPx={heightPx}
       >
-        {interaction?.type === 'text' && interaction.mode === 'text' && interaction.quads.length === 0 ? (
+        {interaction?.type === 'text' && interaction.quads.length === 0 ? (
           <TextSelectionHint interaction={interaction} />
         ) : null}
         {extractQuads.map((quad, index) => (
@@ -1425,11 +1414,8 @@ function draftPreview(
       return points.length > 1 ? buildInk(context(interaction.kind), [points], interaction.kind) : null;
     }
     case 'text':
-      if (interaction.mode === 'text' && interaction.quads.length > 0) {
+      if (interaction.quads.length > 0) {
         return buildMarkup(interaction.tool, context(interaction.tool), interaction.quads);
-      }
-      if (interaction.tool === 'highlight') {
-        return buildBox('areaHighlight', context('areaHighlight'), interaction.start, interaction.current);
       }
       return null;
     case 'note':

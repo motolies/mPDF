@@ -1,0 +1,57 @@
+/* 분할 단추의 오른쪽도 한 번에 누를 수 있게 하고 주 동작과의 경계를 드러냅니다. */
+.toolbar .split-tool__more {
+  position: relative;
+  min-inline-size: 24px;
+}
+
+.toolbar .split-tool__more::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -1px;
+  block-size: 14px;
+  border-inline-start: 1px solid var(--color-border);
+}
+
+/* 주석 도구는 채움으로, 보기 옵션과 도구 유지는 연한 바탕으로 구분합니다. */
+.toolbar .toolbar__tools :not([data-fold='pin']) > .tool-button[aria-pressed='true']:not([aria-disabled='true']),
+.toolbar .toolbar__tools > .tool-button[aria-pressed='true']:not([aria-disabled='true']) {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.toolbar .toolbar__separator {
+  block-size: 20px;
+  border-color: color-mix(in srgb, var(--color-text) 18%, var(--color-surface));
+}
+
+@container (min-width: 1240px) {
+  .toolbar .toolbar__separator {
+    margin-inline: var(--space-2);
+  }
+}
+
+@container (max-width: 700px) {
+  .toolbar .toolbar__separator {
+    margin-inline: 2px;
+  }
+}
+
+.toolbar .tool-button--attention {
+  position: relative;
+}
+
+.toolbar .tool-button--attention:not([data-busy])::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-end: 2px;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 1.5px var(--color-surface);
+}
+
+.toolbar .toolbar__slot[hidden] {
+  display: none;
+}

@@ -89,8 +89,7 @@ export function storedStrokeWidthLimits(kind: AnnotKind): NumberRange {
 }
 
 /**
- * 도구가 만드는 주석 종류입니다. 형광펜 도구는 자유롭게 긋는 방식이면 'marker', 글자를 따르는 방식이면
- * 글자 위에서 'highlight', 아니면 'areaHighlight' 를 만듭니다.
+ * 도구가 만드는 주석 종류입니다. 펜형은 'marker', 사각형은 'areaHighlight' 를 만듭니다.
  * 손·선택·지우개 도구는 주석을 만들지 않으므로 빈 배열입니다(속성 막대도 뜨지 않음).
  */
 export function kindsForTool(tool: Tool, highlightMode: HighlightMode): AnnotKind[] {
@@ -101,7 +100,7 @@ export function kindsForTool(tool: Tool, highlightMode: HighlightMode): AnnotKin
     case 'extract':
       return [];
     case 'highlight':
-      return highlightMode === 'free' ? ['marker'] : ['highlight', 'areaHighlight'];
+      return highlightMode === 'free' ? ['marker'] : ['areaHighlight'];
     default:
       return [tool];
   }
@@ -162,7 +161,7 @@ export function saveSticky(sticky: boolean): void {
   writePref(ANNOT_STICKY_PREF_KEY, sticky);
 }
 
-/** 기억된 형광펜 방식을 읽습니다. 없거나 틀린 값이면 자유롭게 긋기입니다. */
+/** 기억된 형광펜 방식을 읽습니다. 없거나 틀린 값이면 펜형입니다. */
 export function loadHighlightMode(): HighlightMode {
   return readPref(ANNOT_HIGHLIGHT_MODE_PREF_KEY) === 'text' ? 'text' : 'free';
 }

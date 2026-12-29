@@ -6,6 +6,7 @@
 import {
   Fragment,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -60,7 +61,7 @@ function useCloseOnDocumentPress(active: boolean): void {
     if (!active) return;
     const onPointerDown = (event: Event) => {
       const target = event.target as Element | null;
-      if (target && typeof target.closest === 'function' && target.closest('.document-area')) {
+      if (target && typeof target.closest === 'function' && target.closest('.document-area') && !target.closest('.document-bars')) {
         useUiStore.getState().toggleSidebar(false);
       }
     };
@@ -81,13 +82,25 @@ export function Sidebar({ panels, tab }: SidebarProps) {
   const [dragWidth, setDragWidth] = useState<number | null>(null);
   useCloseOnDocumentPress(open && overlay);
 
+  const width = dragWidth ?? storedWidth;
+  const sidebar = useRef<HTMLElement>(null);
+  // 겹쳐 띄운 동안만 형제인 문서 영역에 끌고 있는 실제 너비를 전달합니다.
+  useLayoutEffect(() => {
+    const workspace = sidebar.current?.parentElement;
+    if (!workspace || !open || !overlay) return;
+    workspace.style.setProperty('--sidebar-overlap', `${width}px`);
+    return () => {
+      workspace.style.removeProperty('--sidebar-overlap');
+    };
+  }, [open, overlay, width]);
+
   if (!open || panels.length === 0) return null;
   const active = panels.find((panel) => panel.id === panelId) ?? panels[0];
   if (!active) return null;
-  const width = dragWidth ?? storedWidth;
 
   return (
     <aside
+      ref={sidebar}
       className="sidebar"
       aria-label="사이드바"
       data-overlay={overlay || undefined}

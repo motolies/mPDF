@@ -7,6 +7,7 @@ import {
   annotationExcerpt,
   annotationFacets,
   annotationMeta,
+  annotationModifiedHint,
   buildAnnotationRows,
   colorKey,
   colorName,
@@ -57,10 +58,18 @@ describe('buildAnnotationRows', () => {
 });
 
 describe('발췌와 둘째 줄', () => {
+  it('긴 수정 일시 앞에 읽기 전용을 두고 전체 연도와 시각은 툴팁에 넣습니다', () => {
+    const note = annot('foreign', 0, { contents: '메모입니다', foreign: true, modified: '2026-12-24T09:00:00Z' });
+    expect(annotationMeta(note)).toMatch(/^읽기 전용 · 메모 · [^:]+$/);
+    expect(annotationModifiedHint(note)).toMatch(/2026.*:.*수정$/);
+    expect(annotationModifiedHint({ ...note, modified: '' })).toBeUndefined();
+    expect(annotationMeta({ ...note, foreign: false })).not.toContain('읽기 전용');
+  });
+
   it('내용이 있으면 발췌(60자)와 종류를, 없으면 종류 이름만 첫 줄에 씁니다', () => {
     const long = annot('t', 0, { contents: '가'.repeat(80), foreign: true });
     expect(annotationExcerpt(long)).toBe(`${'가'.repeat(60)}…`);
-    expect(annotationMeta(long)).toBe('메모 · 읽기 전용');
+    expect(annotationMeta(long)).toBe('읽기 전용 · 메모');
     const empty = annot('e', 0, { kind: 'square' });
     expect(annotationExcerpt(empty)).toBe('사각형');
     expect(annotationMeta(empty)).toBe('');

@@ -253,8 +253,8 @@ function Harness({ tab }: { tab: DocTab }) {
             value={highlightMode}
             onChange={(event) => api().setHighlightMode(event.target.value === 'text' ? 'text' : 'free')}
           >
-            <option value="free">자유롭게</option>
-            <option value="text">글자 따라</option>
+            <option value="free">펜형</option>
+            <option value="text">사각형</option>
           </select>
         </label>
         <label>

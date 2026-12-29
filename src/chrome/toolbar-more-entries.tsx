@@ -34,7 +34,7 @@ import {
   SpreadIcon,
 } from './icons';
 import type { MenuEntry, MenuItemEntry } from './MenuButton';
-import type { FoldId } from './toolbar-overflow';
+import { FOLD_ORDER, type FoldId } from './toolbar-overflow';
 import {
   BACK_SHORTCUT,
   BOOKMARK_SHORTCUT,
@@ -235,21 +235,6 @@ export function foldedMenuEntries(folded: ReadonlySet<FoldId>, state: ToolbarSta
   const entries: MenuEntry[] = [];
   const toolsDisabled = !state.hasDoc || state.overviewOpen || state.reference;
 
-  /** 주석 도구 하나의 항목입니다. */
-  const toolEntry = (tool: Tool): MenuItemEntry => {
-    const meta = TOOL_META[tool];
-    return {
-      kind: 'item',
-      id: `fold-tool-${tool}`,
-      label: meta.label,
-      icon: meta.icon,
-      shortcut: meta.shortcut,
-      checked: state.tool === tool,
-      disabled: toolsDisabled,
-      onSelect: () => useAnnotStore.getState().setTool(tool),
-    };
-  };
-
   if (folded.has('sidebar')) {
     entries.push({
       kind: 'item',
@@ -354,7 +339,7 @@ export function foldedMenuEntries(folded: ReadonlySet<FoldId>, state: ToolbarSta
   const foldedTools = toolFolds.filter(([id]) => folded.has(id)).flatMap(([, tools]) => tools);
   if (foldedTools.length > 0 || folded.has('pin')) {
     if (entries.length > 0) entries.push({ kind: 'separator', id: 'fold-sep-tools' });
-    entries.push({ kind: 'group-label', id: 'fold-tools-label', label: '주석 도구' }, ...foldedTools.map(toolEntry));
+    entries.push({ kind: 'group-label', id: 'fold-tools-label', label: '주석 도구' }, ...foldedTools.map((tool) => toolEntry(tool, state)));
   }
   if (folded.has('pin')) {
     entries.push({
@@ -405,4 +390,37 @@ export function foldedMenuEntries(folded: ReadonlySet<FoldId>, state: ToolbarSta
     entries.push(...viewItems);
   }
   return entries;
+}
+
+/** 주석 도구 하나의 항목입니다. */
+function toolEntry(tool: Tool, state: ToolbarState): MenuItemEntry {
+  const meta = TOOL_META[tool];
+  return {
+    kind: 'item',
+    id: `fold-tool-${tool}`,
+    label: meta.label,
+    icon: meta.icon,
+    shortcut: meta.shortcut,
+    checked: state.tool === tool,
+    disabled: !state.hasDoc || state.overviewOpen || state.reference,
+    onSelect: () => useAnnotStore.getState().setTool(tool),
+  };
+}
+
+/** 창 너비에 따라 위치가 바뀌지 않도록 접을 수 있는 항목을 모두 같은 묶음에 배치합니다. */
+export function toolbarMenuGroups(state: ToolbarState, viewEntries: readonly MenuEntry[]) {
+  const tools = new Set(FOLD_ORDER.filter((id) => id.startsWith('tool-') || id === 'pin'));
+  const view = new Set(FOLD_ORDER.filter((id) => !tools.has(id) && id !== 'overview'));
+  return {
+    view: foldedMenuEntries(view, state, viewEntries.filter((entry) => entry.id !== 'book-page')),
+    tools: [
+      toolEntry('hand', state),
+      toolEntry('select', state),
+      ...foldedMenuEntries(tools, state, []).filter((entry) => entry.kind !== 'group-label'),
+    ],
+    pages: [
+      ...foldedMenuEntries(new Set(['overview']), state, []),
+      ...viewEntries.filter((entry) => entry.id === 'book-page'),
+    ],
+  };
 }

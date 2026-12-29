@@ -10,6 +10,7 @@ import { useDocView, useSearchStore, type DocTab } from '../store';
 import { focusDocumentAfterPointer, listMayHandleKey } from './focus-document';
 import { pageLabelText } from './page-labels';
 import { buildSearchRows, highlightSnippet, searchRowLabel } from './search-results';
+import { needsOcr, SearchOcr } from './SearchOcr';
 import { prefixOffsets, scrollToRow, visibleRows } from './virtual-list';
 
 const HEADER_HEIGHT = 26;
@@ -23,6 +24,7 @@ function rowId(tabId: string, index: number): string {
 /** 검색 결과 패널입니다. */
 export function SearchResultsPanel({ tab }: { tab: DocTab }) {
   const open = useSearchStore((state) => state.open);
+  const offerOcr = useSearchStore((state) => needsOcr(state, tab.id));
   const resultTabId = useSearchStore((state) => state.tabId);
   const query = useSearchStore((state) => state.query);
 
@@ -43,7 +45,7 @@ export function SearchResultsPanel({ tab }: { tab: DocTab }) {
       </p>
     );
   }
-  return <SearchResultList tabId={tab.id} />;
+  return offerOcr ? <SearchOcr tabId={tab.id} /> : <SearchResultList tabId={tab.id} />;
 }
 
 /** 결과 목록 본문입니다. */
@@ -53,7 +55,6 @@ function SearchResultList({ tabId }: { tabId: string }) {
   const status = useSearchStore((state) => state.status);
   const searchedPages = useSearchStore((state) => state.searchedPages);
   const totalPages = useSearchStore((state) => state.totalPages);
-  const noTextLayer = useSearchStore((state) => state.noTextLayer);
   const query = useSearchStore((state) => state.query);
   const options = useSearchStore((state) => state.options);
   const bookPageStart = useDocView(tabId).bookPageStart;
@@ -116,9 +117,7 @@ function SearchResultList({ tabId }: { tabId: string }) {
         ? '검색하지 못했습니다. 다시 검색해 보세요.'
         : hits.length > 0
           ? `결과 ${hits.length}개 · ${pages}쪽`
-          : noTextLayer
-            ? '스캔한 문서라 글자 정보가 없어 검색할 수 없습니다.'
-            : '결과가 없습니다.';
+          : '결과가 없습니다.';
   const activeRendered = activeRow >= range.start && activeRow < range.end;
 
   return (

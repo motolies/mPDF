@@ -21,6 +21,7 @@ import {
   annotationExcerpt as excerpt,
   annotationFacets,
   annotationMeta,
+  annotationModifiedHint,
   buildAnnotationRows,
   colorName,
   effectiveFilter,
@@ -245,7 +246,9 @@ export function AnnotationListPanel({ tab }: { tab: DocTab }) {
                 </span>
                 <span className="annot-item__text" aria-hidden="true">
                   <span className="annot-item__title">{excerpt(annotation)}</span>
-                  <span className="annot-item__meta">{annotationMeta(annotation)}</span>
+                  <span className="annot-item__meta" data-tooltip={annotationModifiedHint(annotation)}>
+                    {annotationMeta(annotation)}
+                  </span>
                 </span>
                 <span className="annot-item__page" aria-hidden="true">
                   {pageLabel(annotation.page, bookPageStart)}

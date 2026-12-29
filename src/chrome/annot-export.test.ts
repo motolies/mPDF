@@ -139,7 +139,7 @@ describe('경로·이름', () => {
       exportedAt: new Date(),
       formatTime: fixedTime,
     });
-    expect(markdown.endsWith('## 1쪽\n\n- **자유 형광펜**\n')).toBe(true);
+    expect(markdown.endsWith('## 1쪽\n\n- **펜형 형광펜**\n')).toBe(true);
   });
 
   it('escapeMarkdown 은 서식 기호 앞에 역슬래시를 붙입니다', () => {

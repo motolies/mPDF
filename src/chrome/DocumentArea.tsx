@@ -99,8 +99,10 @@ export function DocumentArea({ renderPageOverlay }: DocumentAreaProps) {
       {activeTabId === null ? <StartScreen /> : null}
       {/* 두 막대만 담는 층입니다. 문서 영역 폭에 따라 자리를 바꾸는 컨테이너 쿼리의 기준입니다(chrome.css 의 .document-bars). */}
       <div className="document-bars">
-        <PropertiesBar />
-        <SearchBar />
+        <div className="document-bars__layout">
+          <PropertiesBar />
+          <SearchBar />
+        </div>
       </div>
       {activeTab ? <OverviewHost tab={activeTab} /> : null}
       {activeTabId ? <ReadingProgress tabId={activeTabId} /> : null}

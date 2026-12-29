@@ -15,7 +15,7 @@
 
   /* 색상: 텍스트 */
   --color-text: light-dark(#1d1d1f, #f2f2f7);
-  --color-text-muted: light-dark(#6e6e73, #a1a1a6);
+  --color-text-muted: light-dark(#606065, #a1a1a6);
 
   /* 색상: 의미 */
   --color-accent: light-dark(#0a66d8, #4c9dff);

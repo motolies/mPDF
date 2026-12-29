@@ -46,11 +46,6 @@ const DEFAULT_TOOL_CHOICES: ReadonlyArray<{ value: AnnotationSettings['defaultTo
   { value: 'select', label: '선택(주석 편집)' },
 ];
 
-/** 책마다 따로 바꿀 수 있는 보기 항목의 설명입니다. */
-const PER_BOOK_HINT = '책마다 따로 바꾼 값이 있으면 그것을 씁니다.';
-/** 여백 잘라 보기 기본값의 설명입니다. */
-const CROP_DEFAULT_HINT = '새로 여는 문서에 적용됩니다. 책마다 바꾼 값이 우선합니다.';
-
 /** 두 쪽 보기의 첫 쪽 선택지입니다('alone' 이면 표지를 오른쪽에 따로). */
 type CoverChoice = 'alone' | 'paired';
 const COVER_CHOICES: ReadonlyArray<{ value: CoverChoice; label: string }> = [
@@ -196,6 +191,7 @@ function SettingsDialogBody() {
           ))}
         </div>
         <div
+          key={section}
           role="tabpanel"
           id={`${baseId}-panel`}
           aria-labelledby={`${baseId}-tab-${section}`}
@@ -225,17 +221,19 @@ function ViewSection() {
   const update = (patch: Partial<ViewSettings>) => useSettingsStore.getState().update('view', patch);
   return (
     <SettingsGroup title="보기" onReset={resetViewSettings}>
+      <div>
+        <h2>문서 기본값</h2>
+        <p className="settings-field__hint">문서별로 저장한 보기 방식과 배율, 여백 설정이 우선합니다.</p>
+      </div>
       {/* 기본값을 바꾸면 따로 바꾼 적 없는 열린 문서가 따라가고, 배율 규칙(연속은 폭 맞춤, 한 쪽·두 쪽은 쪽 맞춤)도 함께 적용합니다. */}
       <ChoiceField
         legend="보기 방식"
-        hint={PER_BOOK_HINT}
         value={view.layoutMode}
         choices={LAYOUT_MODES.map((mode) => ({ value: mode, label: LAYOUT_LABELS[mode] }))}
         onChange={setDefaultLayoutMode}
       />
       <ChoiceField<CoverChoice>
         legend="두 쪽 보기의 첫 쪽"
-        hint={PER_BOOK_HINT}
         value={view.spreadCoverAlone ? 'alone' : 'paired'}
         choices={COVER_CHOICES}
         onChange={(choice) => update({ spreadCoverAlone: choice === 'alone' })}
@@ -243,13 +241,12 @@ function ViewSection() {
       {/* 기본값을 바꾸면 따로 바꾼 적 없는 열린 문서도 따라 켜지거나 꺼집니다(doc-view 스토어가 설정을 구독). */}
       <CheckField
         label="여백 잘라 보기"
-        hint={CROP_DEFAULT_HINT}
+        hint="새로 여는 문서에 적용합니다."
         checked={view.cropMargins}
         onChange={(cropMargins) => update({ cropMargins })}
       />
       <SelectField
         label="처음 열 때 배율"
-        hint="문서마다 기억한 배율이 있으면 그것을 씁니다."
         value={view.zoomMode}
         choices={[
           { value: 'fit-width', label: '폭 맞춤' },
@@ -266,16 +263,8 @@ function ViewSection() {
         ]}
         onChange={(openAt) => update({ openAt })}
       />
-      <SelectField<PaperTone>
-        label="종이색"
-        value={view.paperTone}
-        choices={[
-          { value: 'none', label: '원래 색' },
-          { value: 'sepia', label: '세피아' },
-          { value: 'night', label: '야간(어둡게)' },
-        ]}
-        onChange={(paperTone) => update({ paperTone })}
-      />
+      <h2>읽기 환경</h2>
+      <PaperToneField />
       <SelectField<TurnSensitivity>
         label="넘김 민감도"
         hint="한 쪽·두 쪽 보기에서 휠·트랙패드로 쪽을 넘기는 감도입니다."
@@ -304,12 +293,31 @@ function ViewSection() {
 
 // ----- 화면 -----
 
+/** 보기와 화면 양쪽에서 동일한 종이색을 읽고 저장합니다. */
+function PaperToneField() {
+  const value = useSettingsStore((state) => state.settings.view.paperTone);
+  return (
+    <SelectField<PaperTone>
+      label="종이색"
+      hint="화면에서만 바뀌며 원본 PDF에는 영향을 주지 않습니다."
+      value={value}
+      choices={[
+        { value: 'none', label: '원래 색' },
+        { value: 'sepia', label: '세피아' },
+        { value: 'night', label: '야간(어둡게)' },
+      ]}
+      onChange={(paperTone) => useSettingsStore.getState().update('view', { paperTone })}
+    />
+  );
+}
+
 /** 화면 묶음입니다. */
 function AppearanceSection() {
   const appearance = useSettingsStore((state) => state.settings.appearance);
   const update = useSettingsStore((state) => state.update);
   return (
-    <SettingsGroup title="화면" onReset={() => useSettingsStore.getState().reset('appearance')}>
+    <SettingsGroup title="화면" resetHint="종이색은 보기 설정을 되돌릴 때 초기화됩니다." onReset={() => useSettingsStore.getState().reset('appearance')}>
+      <h2>색상</h2>
       <ChoiceField<ThemeSetting>
         legend="테마"
         value={appearance.theme}
@@ -320,6 +328,8 @@ function AppearanceSection() {
         ]}
         onChange={setTheme}
       />
+      <PaperToneField />
+      <h2>도구와 진행률</h2>
       <CheckField
         label="툴팁 보이기"
         checked={appearance.tooltips}
@@ -341,6 +351,7 @@ function AppearanceSection() {
         checked={appearance.showProgress}
         onChange={(showProgress) => update('appearance', { showProgress })}
       />
+      <h2>탭과 사이드바</h2>
       <ChoiceField<AppearanceSettings['tabBar']>
         legend="탭 줄"
         hint="탭 줄이 없을 때는 문서 이름과 저장 안 됨 표시가 창 제목에 보입니다."
@@ -381,6 +392,7 @@ function AnnotationSection() {
   const stylesLabelId = useId();
   return (
     <SettingsGroup title="주석" onReset={() => useSettingsStore.getState().reset('annotation')}>
+      <h2>도구와 저장</h2>
       <ChoiceField<AnnotationSettings['defaultTool']>
         legend="기본 도구"
         hint="주석을 만든 뒤와 Esc를 눌렀을 때 이 도구로 돌아갑니다."
@@ -400,6 +412,7 @@ function AnnotationSection() {
         checked={annotation.confirmOnClose}
         onChange={(confirmOnClose) => update('annotation', { confirmOnClose })}
       />
+      <h2>주석 모양</h2>
       <div className="settings-field settings-styles" role="group" aria-labelledby={stylesLabelId}>
         <span id={stylesLabelId} className="settings-field__label">
           종류별 기본 색
@@ -650,11 +663,12 @@ export function UpdateSection() {
 // ----- 공용 항목 -----
 
 /** 설정 묶음 틀입니다. 아래에 '기본값으로 되돌리기' 단추가 붙습니다. */
-function SettingsGroup({ title, onReset, children }: { title: string; onReset: () => void; children: ReactNode }) {
+function SettingsGroup({ title, onReset, resetHint, children }: { title: string; onReset: () => void; resetHint?: string; children: ReactNode }) {
   return (
     <section className="settings-group" aria-label={title}>
       {children}
       <div className="settings-group__footer">
+        {resetHint ? <p className="settings-field__hint">{resetHint}</p> : null}
         <button type="button" className="dialog-button" onClick={onReset}>
           {title} 설정을 기본값으로 되돌리기
         </button>

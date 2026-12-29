@@ -3,7 +3,7 @@
 // - 선택한 주석이 하나면 그 주석을 commit(update)로 바꾸고, 같은 종류의 기본 모양도 함께 바꿉니다.
 // - 여러 개를 골랐으면 고른 종류들이 모두 가진 항목만 보여 주고 `restyleSelection` 으로 한꺼번에 바꿉니다
 //   (표시 값은 마지막에 고른 주석). 종류별 기본 모양도 함께 기억합니다.
-// - 형광펜 도구면 맨 앞에 방식(자유롭게 / 글자 따라) 단추를, 자유 형광펜이면 굵기 옆에 프리셋 단추를 둡니다.
+// - 형광펜 도구면 맨 앞에 방식(펜형 / 사각형) 단추를, 자유 형광펜이면 굵기 옆에 프리셋 단추를 둡니다.
 // - 슬라이더를 끄는 동안은 미리보기만 하고(코어 전송·실행 취소 기록 없음), 놓을 때 한 번 commit 합니다.
 // - 주석을 골랐으면 끝에 삭제 단추('삭제', 여러 개면 'N개 삭제')를 둡니다. 확인한 뒤 지우며 실행 취소로 되돌릴 수 있습니다.
 import { useEffect, useId, useRef, useState } from 'react';
@@ -22,7 +22,7 @@ import {
 import { useActivePane } from '../viewer/panes';
 import { KIND_LABELS, TOOL_META, commonStyleFields, styleFieldsFor, type StyleFields } from './annot-meta';
 import { confirmDeleteAnnotations } from './delete-confirm';
-import { TrashIcon } from './icons';
+import { ChevronDownIcon, ChevronUpIcon, TrashIcon } from './icons';
 
 /** 막대가 다루는 대상입니다. `key` 가 바뀌면 슬라이더 중간값을 버립니다. */
 type Target = { kinds: AnnotKind[]; fields: StyleFields; style: AnnotStyle; label: string; key: string } & (
@@ -33,8 +33,8 @@ type Target = { kinds: AnnotKind[]; fields: StyleFields; style: AnnotStyle; labe
 
 /** 형광펜 도구의 방식 단추입니다. */
 const HIGHLIGHT_MODES: readonly { value: HighlightMode; label: string; hint: string }[] = [
-  { value: 'free', label: '자유롭게', hint: '끈 자취대로 긋기' },
-  { value: 'text', label: '글자 따라', hint: '글자 줄에 맞춰 긋기' },
+  { value: 'free', label: '펜형', hint: '끈 자취대로 긋기' },
+  { value: 'text', label: '사각형', hint: '드래그한 사각 영역 전체 칠하기' },
 ];
 
 const TEXT_BACKGROUNDS = [
@@ -109,6 +109,7 @@ export function PropertiesBar() {
 /** 속성 막대의 내용입니다. */
 function PropertiesBarBody({ target, fields }: { target: Target; fields: StyleFields }) {
   const { style } = target;
+  const [expanded, setExpanded] = useState(false);
   const widthLimits = strokeWidthLimits(target.kinds);
   const textOnly = target.kinds.every((kind) => kind === 'freeText');
   const markerOnly = target.kinds.every((kind) => kind === 'marker');
@@ -128,7 +129,20 @@ function PropertiesBarBody({ target, fields }: { target: Target; fields: StyleFi
   };
 
   return (
-    <div className="props-bar" role="group" aria-label={`${target.label} 모양`}>
+    <div className="props-bar" role="group" aria-label={`${target.label} 모양`} data-expanded={expanded || undefined}>
+      <button
+        type="button"
+        className="tool-button props-bar__summary"
+        aria-label={`${target.label} 속성 ${expanded ? '접기' : '펼치기'}`}
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+      >
+        <span>{target.label}</span>
+        {fields.color ? <span className="swatch__chip" style={{ background: style.color }} /> : null}
+        {fields.strokeWidth ? <span>{style.strokeWidth}pt</span> : null}
+        {fields.fontSize ? <span>{style.fontSize}pt</span> : null}
+        {expanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
+      </button>
       <span className="props-bar__title" aria-hidden="true">
         {target.label}
       </span>

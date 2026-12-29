@@ -1,3 +1,4 @@
+import { ShortcutHelp } from './chrome/ShortcutHelp';
 import { useState } from 'react';
 
 import { renderAnnotationOverlay } from './annot';
@@ -58,6 +59,7 @@ export function App() {
       {focusMode ? <FocusReveal onRevealChange={setRevealed} /> : null}
       <Notices />
       <SettingsDialog />
+      <ShortcutHelp />
       <DialogHost />
       <PagesDialogHost />
       <OcrDialogHost />
