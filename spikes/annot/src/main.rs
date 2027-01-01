@@ -9,6 +9,7 @@
 //!   ap          검토 질문 5 보조(AP 동작 세부)
 //!   line        검토 질문 3(Line 방식 비교)
 //!   freetext    검토 질문 4(FreeText 한글, /DR 방식, 서브셋 Stamp)
+//!   freetext-ko FreeText 로 바꾼 글상자의 재저장·PDFKit 편집·저장 출력 치환(결과는 스크래치에만 씁니다)
 //!   preserve    검토 질문 6(기존 주석 보존)
 //!   extra       PDFKit 재저장 후 키 보존, 스캔 쪽 영역 형광펜
 //!   lopdf-book  lopdf 로 526MB 원본 읽기 비용(읽기 전용)
@@ -19,6 +20,7 @@ mod common;
 mod exp_ap;
 mod exp_extra;
 mod exp_freetext;
+mod exp_freetext_ko;
 mod exp_highlevel;
 mod exp_line;
 mod exp_preserve;
@@ -87,6 +89,7 @@ fn main() {
         }
         "freetext-dr" => println!("{}", serde_json::to_string_pretty(&exp_freetext::dr_trick(&ctx)).unwrap()),
         "freetext-subset" => println!("{}", serde_json::to_string_pretty(&exp_freetext::stamp_subset(&ctx)).unwrap()),
+        "freetext-ko" => exp_freetext_ko::run(&ctx),
         "preserve" => write_result("q6-preserve.json", &exp_preserve::run(&ctx)),
         "extra" => write_result("extra-pdfkit-resave-scan.json", &exp_extra::run(&ctx)),
         "all" => {

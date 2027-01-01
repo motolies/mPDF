@@ -206,6 +206,47 @@ func render(_ url: URL, outDir: URL, scale: CGFloat) {
     }
 }
 
+// JSON 파일을 읽어 배열로 돌려줍니다.
+func readJson(_ path: String) -> [Any] {
+    return try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: path))) as! [Any]
+}
+
+// 쪽마다 라벨 글만 있는 PDF 를 만듭니다. 설명은 [[{text,x,y,size}]] 형태의 JSON 입니다(바깥 배열이 쪽).
+func makeLabels(_ url: URL, spec: [Any]) {
+    var box = CGRect(x: 0, y: 0, width: pageW, height: pageH)
+    let ctx = CGContext(url as CFURL, mediaBox: &box, nil)!
+    for page in spec as! [[[String: Any]]] {
+        ctx.beginPDFPage(nil)
+        for l in page {
+            let n = { (k: String) in CGFloat((l[k] as! NSNumber).doubleValue) }
+            drawLine(ctx, l["text"] as! String, x: n("x"), y: n("y"), size: n("size"))
+        }
+        ctx.endPDFPage()
+    }
+    ctx.closePDF()
+}
+
+// /NM 이 같은 주석의 글·위치를 PDFKit 으로 바꿔 저장합니다(다른 뷰어의 편집 흉내).
+// 편집 목록은 [{nm, contents?, bounds?: [x, y, 너비, 높이]}] 이고, 비어 있으면 그대로 다시 저장만 합니다.
+func editFreeText(_ src: URL, _ dst: URL, edits: [Any]) {
+    let doc = PDFDocument(url: src)!
+    var touched: [String] = []
+    for i in 0..<doc.pageCount {
+        for a in doc.page(at: i)!.annotations {
+            let nm = a.value(forAnnotationKey: PDFAnnotationKey(rawValue: "/NM")) as? String
+            for e in edits as! [[String: Any]] where (e["nm"] as? String) == nm {
+                if let c = e["contents"] as? String { a.contents = c }
+                if let b = e["bounds"] as? [NSNumber] {
+                    let v = b.map { CGFloat($0.doubleValue) }
+                    a.bounds = CGRect(x: v[0], y: v[1], width: v[2], height: v[3])
+                }
+                touched.append(nm ?? "")
+            }
+        }
+    }
+    print("write=\(doc.write(to: dst)) touched=\(touched)")
+}
+
 let args = CommandLine.arguments
 switch args.count > 1 ? args[1] : "" {
 case "fixtures":
@@ -224,6 +265,15 @@ case "resave":
     let doc = PDFDocument(url: URL(fileURLWithPath: args[2]))!
     if let a = doc.page(at: 0)?.annotations.first { a.contents = (a.contents ?? "") + " (PDFKit 수정)" }
     print(doc.write(to: URL(fileURLWithPath: args[3])))
+case "labels":
+    makeLabels(URL(fileURLWithPath: args[2]), spec: readJson(args[3]))
+    print("ok")
+case "ftedit":
+    editFreeText(URL(fileURLWithPath: args[2]), URL(fileURLWithPath: args[3]), edits: readJson(args[4]))
+case "encrypt":
+    // 여는 암호 없이 소유자 암호만 건 사본을 만듭니다(문자열이 암호화된 문서 시험용).
+    let doc = PDFDocument(url: URL(fileURLWithPath: args[2]))!
+    print(doc.write(to: URL(fileURLWithPath: args[3]), withOptions: [.ownerPasswordOption: "owner"]))
 default:
-    print("usage: fixtures <dir> | dump <pdf> | render <pdf> <dir> <scale> | resave <in> <out>")
+    print("usage: fixtures <dir> | dump <pdf> | render <pdf> <dir> <scale> | resave <in> <out> | labels <out> <json> | ftedit <in> <out> <json> | encrypt <in> <out>")
 }
