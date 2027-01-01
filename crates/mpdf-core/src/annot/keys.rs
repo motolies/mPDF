@@ -24,7 +24,8 @@ pub(super) const STYLE: &str = "MPDFStyle";
 pub(super) const GEOM: &str = "MPDFGeom";
 /// 텍스트 박스 줄 목록 JSON 배열입니다.
 pub(super) const LINES: &str = "MPDFLines";
-/// 프런트가 준 `rect` `"l b r t"` 입니다. 외형이 잘리지 않게 `/Rect` 를 넓힌 종류(선·화살표·펜·자유 형광펜)에만 씁니다.
+/// 프런트가 준 `rect` `"l b r t"` 입니다. Ink 로 기록하는 종류에만 씁니다
+/// (선·화살표·펜·자유 형광펜은 외형이 잘리지 않게 `/Rect` 를 넓히고, 영역 형광펜은 `/Rect` 와 같습니다).
 pub(super) const RECT: &str = "MPDFRect";
 /// 프런트가 준 수정 시각(ISO 8601) 원문입니다. `/M` 은 PDF 날짜로 바꿔 함께 씁니다.
 pub(super) const MODIFIED: &str = "MPDFModified";
@@ -56,7 +57,7 @@ pub(super) struct Seal {
     pub(super) contents: String,
     /// 기록한 `/M` 입니다(없으면 빈 문자열).
     pub(super) m: String,
-    /// 기록한 `/InkList` 전체의 경계 `[l, b, r, t]` 입니다(Ink 로 기록하는 선·화살표·펜·자유 형광펜만).
+    /// 기록한 `/InkList` 전체의 경계 `[l, b, r, t]` 입니다(Ink 로 기록하는 선·화살표·펜·자유 형광펜·영역 형광펜만).
     /// PDFKit 처럼 `/Rect` 만 옮기고 `/InkList` 는 그대로 두는 프로그램을 가려내는 데 씁니다.
     pub(super) ink: Option<[f32; 4]>,
 }

@@ -5,8 +5,9 @@
 //! 2. 지울 주석과 다시 쓸 주석의 기존 객체를 `/NM` 으로 찾아 지웁니다(우리 주석만).
 //! 3. 새 주석을 만들고 표준 키 → 사용자 키 → 외형 순서로 씁니다. 외형이 생긴 뒤에는 PDFium 이
 //!    색 쓰기를 거부하고, `FPDFAnnot_SetBorder` 는 외형을 지우기 때문입니다.
-//!    자유 형광펜은 곱하기 혼합 경로 객체를 넣어 외형을 만듭니다(`write_marker`, 렌더하지 않음).
-//! 4. 글줄·영역 형광펜이 있으면 그 외형은 PDFium 생성기에 맡깁니다(곱하기 혼합 `/BM /Multiply`).
+//!    자유·영역 형광펜은 곱하기 혼합 경로 객체를 넣어 외형을 만듭니다(`write_marker`, `write_area_highlight`,
+//!    렌더하지 않음).
+//! 4. 글줄 형광펜이 있으면 그 외형은 PDFium 생성기에 맡깁니다(곱하기 혼합 `/BM /Multiply`).
 //!    외형이 없는 다른 주석을 잠시 숨기고 8×8 렌더한 뒤 플래그를 되돌립니다.
 //!    숨긴 주석에는 PDFium 이 외형을 만들지 않습니다(M2 실험). 숨길 수 없는 경우는
 //!    `generate_highlight_aps` 를 봅니다.
@@ -230,12 +231,7 @@ fn write_own_highlight_ap(annot: &Annot<'_>, a: &Annotation) -> Result<(), CoreE
         // `/Resources` 를 갖추려고 254/255 로 다시 씁니다(write_annotation 의 설명 참고).
         annot.set_stroke_color([rgb[0], rgb[1], rgb[2], 254]);
     }
-    let quads = if a.kind == AnnotKind::AreaHighlight {
-        area_quads(a)
-    } else {
-        a.quads.clone()
-    };
-    if annot.set_appearance(&appearance::highlight(&quads, rgb, translucent)) {
+    if annot.set_appearance(&appearance::highlight(&a.quads, rgb, translucent)) {
         Ok(())
     } else {
         Err(CoreError::InvalidArgument(format!(
@@ -330,27 +326,35 @@ fn validate(a: &Annotation) -> Result<(), CoreError> {
 /// 종류별 PDF 주석 종류 번호입니다(스펙 4.2).
 fn subtype_of(kind: AnnotKind) -> c_int {
     match kind {
-        AnnotKind::Highlight | AnnotKind::AreaHighlight => ffi::SUBTYPE_HIGHLIGHT,
+        AnnotKind::Highlight => ffi::SUBTYPE_HIGHLIGHT,
         AnnotKind::Underline => ffi::SUBTYPE_UNDERLINE,
         AnnotKind::Strikeout => ffi::SUBTYPE_STRIKEOUT,
         AnnotKind::FreeText => ffi::SUBTYPE_STAMP,
         AnnotKind::Square => ffi::SUBTYPE_SQUARE,
         AnnotKind::Circle => ffi::SUBTYPE_CIRCLE,
-        AnnotKind::Line | AnnotKind::Arrow | AnnotKind::Ink | AnnotKind::Marker => ffi::SUBTYPE_INK,
+        AnnotKind::Line
+        | AnnotKind::Arrow
+        | AnnotKind::Ink
+        | AnnotKind::Marker
+        | AnnotKind::AreaHighlight => ffi::SUBTYPE_INK,
         AnnotKind::Note => ffi::SUBTYPE_TEXT,
     }
 }
 
-/// 영역 형광펜의 쿼드포인트입니다. 비어 있으면 `rect` 하나를 씁니다.
-fn area_quads(a: &Annotation) -> Vec<PdfRect> {
-    if a.quads.is_empty() {
-        vec![a.rect]
-    } else {
-        a.quads.clone()
-    }
+/// 사각형의 네 모서리를 돌아 처음 점으로 닫은 획입니다(점 5개).
+fn rect_outline(r: PdfRect) -> Vec<PdfPoint> {
+    [
+        (r.left, r.bottom),
+        (r.right, r.bottom),
+        (r.right, r.top),
+        (r.left, r.top),
+        (r.left, r.bottom),
+    ]
+    .map(|(x, y)| PdfPoint { x, y })
+    .to_vec()
 }
 
-/// 선·화살표·펜이 실제로 그리는 획입니다(화살표는 화살촉 획이 더해집니다).
+/// Ink 로 기록하는 종류의 `/InkList` 획입니다(화살표는 화살촉 획이 더해지고, 영역 형광펜은 사각형 둘레입니다).
 fn drawn_strokes(a: &Annotation) -> Vec<Vec<PdfPoint>> {
     match a.kind {
         AnnotKind::Line => vec![a.points[0].clone()],
@@ -361,6 +365,7 @@ fn drawn_strokes(a: &Annotation) -> Vec<Vec<PdfPoint>> {
                 appearance::arrow_head(start, end, a.style.stroke_width),
             ]
         }
+        AnnotKind::AreaHighlight => vec![rect_outline(a.rect)],
         _ => a.points.iter().filter(|s| !s.is_empty()).cloned().collect(),
     }
 }
@@ -393,7 +398,7 @@ fn padded_bounds(strokes: &[Vec<PdfPoint>], pad: f32) -> PdfRect {
     }
 }
 
-/// 주석 하나를 새로 만듭니다. 외형을 PDFium 생성기에 맡겨야 하면(형광펜) true 입니다.
+/// 주석 하나를 새로 만듭니다. 외형을 PDFium 생성기에 맡겨야 하면(글줄 형광펜) true 입니다.
 fn write_annotation(
     b: &dyn PdfiumLibraryBindings,
     doc: FPDF_DOCUMENT,
@@ -410,7 +415,7 @@ fn write_annotation(
     let rgb = [stroke[0], stroke[1], stroke[2]];
     let fill = style.fill_color.as_deref().map(keys::parse_hex);
     // 형광펜 외형은 PDFium 생성기가 /C·/CA 로 만들므로(항상 /ExtGState 를 붙임) 실제 불투명도를 씁니다.
-    // 자유 형광펜도 넣은 경로 객체 때문에 외형에 항상 `/Resources` 가 생겨 같습니다.
+    // 자유·영역 형광펜도 넣은 경로 객체 때문에 외형에 항상 `/Resources` 가 생겨 같습니다.
     let generated = matches!(
         a.kind,
         AnnotKind::Highlight | AnnotKind::AreaHighlight | AnnotKind::Marker
@@ -443,12 +448,11 @@ fn write_annotation(
                 annot.append_quad(*q);
             }
         }
-        AnnotKind::AreaHighlight => {
-            for q in area_quads(a) {
-                annot.append_quad(q);
-            }
-        }
-        AnnotKind::Line | AnnotKind::Arrow | AnnotKind::Ink | AnnotKind::Marker => {
+        AnnotKind::Line
+        | AnnotKind::Arrow
+        | AnnotKind::Ink
+        | AnnotKind::Marker
+        | AnnotKind::AreaHighlight => {
             for s in &strokes {
                 annot.add_ink_stroke(s);
             }
@@ -469,6 +473,9 @@ fn write_annotation(
             | AnnotKind::Marker
     ) {
         annot.set_border(style.stroke_width.max(0.0));
+    } else if a.kind == AnnotKind::AreaHighlight {
+        // 채움만 있고 테두리가 없습니다. 키가 없으면 다른 뷰어가 기본 굵기 1 로 볼 수 있어 0 을 씁니다.
+        annot.set_border(0.0);
     }
     annot.set_flags(ffi::FLAG_PRINT);
 
@@ -488,7 +495,7 @@ fn write_annotation(
             annot.set_str(keys::GEOM, &keys::geom_text(a.points[0][0], a.points[0][1]));
             annot.set_str(keys::RECT, &keys::rect_text(a.rect));
         }
-        AnnotKind::Ink | AnnotKind::Marker => {
+        AnnotKind::Ink | AnnotKind::Marker | AnnotKind::AreaHighlight => {
             annot.set_str(keys::RECT, &keys::rect_text(a.rect));
         }
         AnnotKind::FreeText => {
@@ -497,10 +504,10 @@ fn write_annotation(
         _ => {}
     }
 
-    // 3) 외형. 형광펜은 쪽의 모든 연산이 끝난 뒤 generate_highlight_aps 가 만듭니다.
+    // 3) 외형. 글줄 형광펜은 쪽의 모든 연산이 끝난 뒤 generate_highlight_aps 가 만듭니다.
     let width = style.stroke_width;
     let content = match a.kind {
-        AnnotKind::Highlight | AnnotKind::AreaHighlight => return Ok(true),
+        AnnotKind::Highlight => return Ok(true),
         AnnotKind::Underline => appearance::underline(&a.quads, rgb, translucent),
         AnnotKind::Strikeout => appearance::strikeout(&a.quads, rgb, translucent),
         AnnotKind::Square => appearance::square(a.rect, rgb, fill, width, translucent),
@@ -510,6 +517,11 @@ fn write_annotation(
         }
         AnnotKind::Marker => {
             write_marker(b, &annot, a, &strokes)?;
+            write_seal(&annot);
+            return Ok(false);
+        }
+        AnnotKind::AreaHighlight => {
+            write_area_highlight(b, &annot, a)?;
             write_seal(&annot);
             return Ok(false);
         }
@@ -573,6 +585,24 @@ fn write_marker(
                 a.id
             )));
         }
+    }
+    Ok(())
+}
+
+/// 영역 형광펜(Ink)의 외형을 곱하기 혼합으로 채운 사각형 객체 하나로 만듭니다.
+fn write_area_highlight(
+    b: &dyn PdfiumLibraryBindings,
+    annot: &Annot<'_>,
+    a: &Annotation,
+) -> Result<(), CoreError> {
+    let color = keys::rgba(&a.style.color, a.style.opacity);
+    let obj = ffi::new_area_highlight(b, a.rect, color);
+    if obj.is_null() || !annot.append_object(obj) {
+        ffi::destroy_object(b, obj);
+        return Err(CoreError::InvalidArgument(format!(
+            "영역 형광펜 외형을 만들지 못했습니다: {}",
+            a.id
+        )));
     }
     Ok(())
 }

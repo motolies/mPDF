@@ -198,7 +198,7 @@ pub enum AnnotKind {
     Underline,
     /// 텍스트 선택 취소선 (StrikeOut)
     Strikeout,
-    /// 영역 형광펜 (Highlight, 사각형 하나)
+    /// 영역 형광펜 (Ink + 사용자 키, 곱하기 혼합으로 채운 사각형 하나)
     AreaHighlight,
     /// 텍스트 박스 (Stamp + 서브셋 글꼴)
     FreeText,

@@ -651,6 +651,9 @@ pub fn assert_no_pdfium_generated_ap(path: &Path) {
 }
 
 /// 우리 형광펜(highlight·areaHighlight) 외형의 혼합 방식(`/ExtGState` 의 `/BM`)을 NM 별로 돌려줍니다.
+///
+/// 내용이 부르는(`/이름 gs`) 상태만 봅니다. 객체를 넣은 외형에는 PDFium 이 쓰지 않는 기본 상태(`/GS`)도 남깁니다.
+/// 부르는 상태가 없으면(불투명한 대체 외형) 리소스의 상태를 모두 봅니다.
 pub fn highlight_blend_modes(path: &Path) -> Vec<(String, String)> {
     let doc = lopdf::Document::load(path).unwrap();
     let deref = |o: &Object| -> Object {
@@ -675,10 +678,18 @@ pub fn highlight_blend_modes(path: &Path) -> Vec<(String, String)> {
             let stream = n.as_stream().unwrap();
             let res = deref(stream.dict.get(b"Resources").unwrap());
             let gs = deref(res.as_dict().unwrap().get(b"ExtGState").unwrap());
+            let content = stream
+                .decompressed_content()
+                .unwrap_or_else(|_| stream.content.clone());
+            let content = String::from_utf8_lossy(&content).into_owned();
+            let used =
+                |name: &[u8]| content.contains(&format!("/{} gs", String::from_utf8_lossy(name)));
+            let any_used = gs.as_dict().unwrap().iter().any(|(name, _)| used(name));
             let modes: Vec<String> = gs
                 .as_dict()
                 .unwrap()
                 .iter()
+                .filter(|(name, _)| !any_used || used(name))
                 .map(|(_, v)| {
                     let state = deref(v);
                     state

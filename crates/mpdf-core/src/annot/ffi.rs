@@ -532,6 +532,19 @@ pub(super) fn new_text_background(
     obj
 }
 
+/// 영역 형광펜을 테두리 없이 채운 사각형 객체로 만듭니다(곱하기 혼합). 만들지 못하면 null 입니다.
+pub(super) fn new_area_highlight(
+    b: &dyn PdfiumLibraryBindings,
+    rect: PdfRect,
+    color: Rgba,
+) -> FPDF_PAGEOBJECT {
+    let obj = new_text_background(b, rect, color);
+    if !obj.is_null() {
+        unsafe { b.FPDFPageObj_SetBlendMode(obj, "Multiply") };
+    }
+    obj
+}
+
 /// CID 글꼴로 한 줄 텍스트 객체를 만듭니다.
 pub(super) fn new_text_object(
     b: &dyn PdfiumLibraryBindings,
@@ -632,7 +645,7 @@ pub(super) fn pdfium_generates_ap(subtype: c_int) -> bool {
 /// 쪽을 주석 포함(`FPDF_ANNOT`)으로 8×8 픽셀에 렌더합니다. 그림은 버립니다.
 ///
 /// PDFium 은 주석 포함 렌더에서 외형이 없고 숨기지 않은 주석의 외형을 만들어 문서에 기록합니다.
-/// 형광펜의 곱하기 혼합(`/BM /Multiply`) 외형은 이 경로로만 얻을 수 있습니다.
+/// 글줄 형광펜(Highlight)의 곱하기 혼합(`/BM /Multiply`) 외형은 이 경로로만 얻을 수 있습니다.
 pub(super) fn render_tiny(b: &dyn PdfiumLibraryBindings, page: FPDF_PAGE) {
     const SIDE: c_int = 8;
     const FPDF_ANNOT: c_int = 0x01;

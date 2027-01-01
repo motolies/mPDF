@@ -107,7 +107,7 @@ fn eleven_kinds_round_trip_with_foreign_untouched() {
     assert_ours_have_ap(&s1);
     assert_no_external_changes(&s1, 0);
     assert_no_pdfium_generated_ap(&s1);
-    // 형광펜 외형은 PDFium 생성기가 곱하기 혼합으로 만듭니다(오버레이의 mix-blend-mode: multiply 와 같음).
+    // 형광펜 외형은 글줄(PDFium 생성기)·영역(직접 넣은 객체) 모두 곱하기 혼합입니다(오버레이의 mix-blend-mode: multiply 와 같음).
     assert_eq!(
         highlight_blend_modes(&s1),
         vec![
@@ -136,7 +136,7 @@ fn eleven_kinds_round_trip_with_foreign_untouched() {
     assert_ours_have_ap(&s2);
     assert_no_external_changes(&s2, 0);
     assert_no_pdfium_generated_ap(&s2);
-    // 형광펜 외형은 PDFium 생성기가 곱하기 혼합으로 만듭니다(오버레이의 mix-blend-mode: multiply 와 같음).
+    // 형광펜 외형은 글줄(PDFium 생성기)·영역(직접 넣은 객체) 모두 곱하기 혼합입니다(오버레이의 mix-blend-mode: multiply 와 같음).
     assert_eq!(
         highlight_blend_modes(&s2),
         vec![

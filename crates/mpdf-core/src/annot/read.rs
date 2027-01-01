@@ -109,10 +109,11 @@ fn read_ours(a: &Annot<'_>, id: String, kind: AnnotKind, page: u32) -> Annotatio
 
     let mut annotation = blank(id, page, kind, rect, style, contents, modified, false);
     match kind {
-        AnnotKind::Highlight
-        | AnnotKind::Underline
-        | AnnotKind::Strikeout
-        | AnnotKind::AreaHighlight => annotation.quads = a.quads(),
+        AnnotKind::Highlight | AnnotKind::Underline | AnnotKind::Strikeout => {
+            annotation.quads = a.quads()
+        }
+        // Ink 로 기록해 쿼드포인트가 없습니다. 사각형 하나가 곧 위치입니다.
+        AnnotKind::AreaHighlight => annotation.quads = vec![rect],
         AnnotKind::Line | AnnotKind::Arrow => {
             annotation.points = match a.get_str(keys::GEOM).and_then(|t| keys::parse_geom(&t)) {
                 Some(ends) => vec![ends.to_vec()],
@@ -249,8 +250,9 @@ fn map_point(p: PdfPoint, from: PdfRect, to: PdfRect) -> PdfPoint {
 /// - `/Rect` 가 바뀜(이동·크기 조절): 사각형 계열은 이미 `/Rect` 를 읽습니다. 선·화살표·펜·자유 형광펜은
 ///   `/InkList` 가 기록 때 그대로면(PDFKit) 기록한 점을 옛 `/Rect` → 새 `/Rect` 로 옮기고,
 ///   `/InkList` 도 바뀌었으면 그 값을 씁니다(선·화살표는 첫 획의 양 끝). `rect` 는 점의 경계입니다.
+///   영역 형광펜은 `/InkList` 가 바뀌었으면 그 경계를, 그대로면 새 `/Rect` 를 `rect`·`quads` 로 씁니다.
 /// - 외형이 바뀜: 색을 외형에서 읽습니다(PDFium 은 외형이 있으면 `/C` 를 읽지 못합니다).
-///   형광펜·메모는 채움, 텍스트 박스는 글자, 그 밖은 선 색이고, 사각형·타원은 채움 색도 다시 읽습니다.
+///   형광펜·메모는 채움(영역 형광펜은 채움이 없으면 선), 텍스트 박스는 글자, 그 밖은 선 색이고, 사각형·타원은 채움 색도 다시 읽습니다.
 /// - `/CA`·`/Border` 가 바뀜: 불투명도·선 굵기를 그 값으로 바꿉니다.
 /// - `/Contents` 가 바뀜: 텍스트 박스 줄 목록을 내용의 줄바꿈으로 다시 나눕니다.
 /// - `/M` 이 바뀜: 수정 시각을 `/M` 으로 바꿉니다(PDFKit 은 `/M` 을 갱신하지 않습니다).
@@ -276,13 +278,14 @@ fn apply_external_changes(a: &Annot<'_>, seal: &keys::Seal, ann: &mut Annotation
     } = changed;
 
     if rect_changed {
+        let ink = a.ink_strokes();
+        let ink_bounds = keys::points_bounds(&ink);
+        let ink_untouched = match (ink_bounds, seal.ink) {
+            (Some(now), Some(then)) => rect_close(now, rect_of(then)),
+            _ => true,
+        };
         match ann.kind {
             AnnotKind::Line | AnnotKind::Arrow | AnnotKind::Ink | AnnotKind::Marker => {
-                let ink = a.ink_strokes();
-                let ink_untouched = match (keys::points_bounds(&ink), seal.ink) {
-                    (Some(now), Some(then)) => rect_close(now, rect_of(then)),
-                    _ => true,
-                };
                 ann.points = if ink_untouched {
                     ann.points
                         .iter()
@@ -305,13 +308,22 @@ fn apply_external_changes(a: &Annot<'_>, seal: &keys::Seal, ann: &mut Annotation
                     ann.rect = bounds;
                 }
             }
+            AnnotKind::AreaHighlight => {
+                ann.rect = match ink_bounds {
+                    Some(bounds) if !ink_untouched => bounds,
+                    _ => current_rect,
+                };
+                ann.quads = vec![ann.rect];
+            }
             _ => ann.rect = current_rect,
         }
     }
     if ap_changed {
         let paint = a.appearance_paint();
         let color = match ann.kind {
-            AnnotKind::Highlight | AnnotKind::AreaHighlight | AnnotKind::Note => paint.fill,
+            AnnotKind::Highlight | AnnotKind::Note => paint.fill,
+            // PDFKit 은 Ink 의 색을 바꾸면 채움을 버리고 `/InkList` 둘레만 새 색으로 긋습니다.
+            AnnotKind::AreaHighlight => paint.fill.or(paint.stroke),
             AnnotKind::FreeText => paint.text,
             _ => paint.stroke,
         };

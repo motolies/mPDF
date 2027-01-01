@@ -5,8 +5,8 @@
 //!   `/PDFIUM_HasGeneratedAP` 를 끼워 넣습니다(M0 스파이크 q6). 직접 쓰면 저장 경로에서 렌더하지 않습니다.
 //! - 자동 생성은 Text 의 `/C` 를 무시하고(항상 노랑) Ink·Text 의 `/Rect` 를 바꿉니다.
 //!
-//! 예외: 형광펜·영역 강조는 곱하기 혼합이 필요해 PDFium 생성기를 씁니다(`write.rs` 의 쪽 렌더).
-//! 자유 형광펜은 곱하기 혼합 경로 객체를 주석에 넣어 만듭니다(`write.rs` 의 `write_marker`).
+//! 예외: 글줄 형광펜은 곱하기 혼합이 필요해 PDFium 생성기를 씁니다(`write.rs` 의 쪽 렌더).
+//! 자유·영역 형광펜은 곱하기 혼합 경로 객체를 주석에 넣어 만듭니다(`write.rs` 의 `write_marker`, `write_area_highlight`).
 //! 여기의 `highlight` 는 렌더할 수 없는 쪽에서 쓰는 Normal 혼합 대체 외형입니다.
 //!
 //! 모양 수치는 `geometry.rs` 한 곳에 두고 프런트 오버레이(`src/annot/geometry.ts`, `render.tsx`)와
@@ -59,7 +59,7 @@ fn rect_op(r: PdfRect) -> String {
     )
 }
 
-/// 형광펜·영역 형광펜: 사각형마다 색을 채웁니다.
+/// 글줄 형광펜: 사각형마다 색을 채웁니다.
 pub(super) fn highlight(quads: &[PdfRect], color: [u8; 3], translucent: bool) -> String {
     let mut s = prologue(translucent);
     s.push_str(&fill_op(color));

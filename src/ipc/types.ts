@@ -421,7 +421,7 @@ export type AnnotKind =
   | 'highlight' // 텍스트 선택 형광펜 (Highlight)
   | 'underline' // 텍스트 선택 밑줄 (Underline)
   | 'strikeout' // 텍스트 선택 취소선 (StrikeOut)
-  | 'areaHighlight' // 영역 형광펜 (Highlight, 사각형 하나)
+  | 'areaHighlight' // 영역 형광펜 (Ink + 사용자 키, 사각형 하나)
   | 'marker' // 자유 긋기 형광펜 (Ink + 사용자 키)
   | 'freeText' // 텍스트 박스 (Stamp + 서브셋 글꼴)
   | 'square' // 사각형 (Square)
@@ -450,7 +450,7 @@ export interface AnnotStyle {
  *
  * 종류별로 쓰는 위치 값:
  * - highlight·underline·strikeout: `quads`(줄·글꼴 단위 사각형 여러 개). `rect` 는 그 합집합입니다.
- * - areaHighlight: `quads` 에 사각형 하나, `rect` 와 같습니다.
+ * - areaHighlight: `quads` 에 사각형 하나, `rect` 와 같습니다. PDF 에는 쿼드포인트 없이 Ink 로 저장하고 읽을 때 `rect` 로 채웁니다.
  * - freeText: `rect`(상자), `contents`(원문), `textLines`(화면에서 줄바꿈한 결과).
  * - square·circle: `rect`.
  * - line·arrow: `points` 에 획 하나, 점 두 개(시작, 끝). `rect` 는 그 경계입니다.
