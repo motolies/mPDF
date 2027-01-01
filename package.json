@@ -30,6 +30,7 @@
     "test:release": "node --test scripts/__tests__/release.test.mjs",
     "test:runtime": "node --test scripts/__tests__/dev.test.mjs",
     "test:artifacts": "node --test scripts/__tests__/artifacts.test.mjs",
+    "manual:shots": "node scripts/manual-shots.mjs",
     "test:signing": "node --test scripts/signing-tests/signing.test.mjs"
   },
   "dependencies": {
